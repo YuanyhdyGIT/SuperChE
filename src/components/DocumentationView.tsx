@@ -1,0 +1,1082 @@
+import React, { useMemo, useState } from 'react';
+import { CASE_MAP, SUB_PACKAGE_META } from '../engine/constants';
+import {
+  buildCostEstimate,
+  buildDefaultOpenPoints,
+  buildEngineeringGaps,
+  buildInstrumentIndex,
+  OpenPointItem,
+} from '../engine/docGenerator';
+import {
+  exportCostEstimateCSV,
+  exportEquipmentListCSV,
+  exportInstrumentIndexCSV,
+  exportMasterEngineeringBookMD,
+} from '../engine/exporters';
+import { EngineeringBranch, SolvedPlantModel } from '../engine/types';
+import {
+  AlertCircle,
+  BookOpen,
+  ClipboardCheck,
+  ClipboardList,
+  Cpu,
+  DollarSign,
+  Download,
+  FileText,
+  Flame,
+  Gauge,
+  ListChecks,
+  Plus,
+  ShieldAlert,
+  Sliders,
+  Wrench,
+  Zap,
+} from 'lucide-react';
+
+type DocSectionId =
+  | 'DESIGN_BASIS'
+  | 'PROCESS_DESC'
+  | 'EQUIP_LIST'
+  | 'INST_VALVES'
+  | 'CONTROL_NARRATIVE'
+  | 'UTILITIES'
+  | 'SAFETY'
+  | 'COST_EST'
+  | 'OPEN_POINTS'
+  | 'GAPS'
+  | 'SOPS';
+
+interface DocumentationViewProps {
+  model: SolvedPlantModel;
+  activeBranch: EngineeringBranch;
+  onSelectEquipment: (eqId: string) => void;
+}
+
+const DOC_SECTIONS: { id: DocSectionId; num: string; title: string; icon: React.ReactNode }[] = [
+  { id: 'DESIGN_BASIS', num: '01', title: 'Design Basis (DBM)', icon: <FileText className="w-3.5 h-3.5" /> },
+  { id: 'PROCESS_DESC', num: '02', title: 'Process Description', icon: <BookOpen className="w-3.5 h-3.5" /> },
+  { id: 'EQUIP_LIST', num: '03', title: 'Equipment List', icon: <Wrench className="w-3.5 h-3.5" /> },
+  { id: 'INST_VALVES', num: '04', title: 'Instruments & Control Valves', icon: <Gauge className="w-3.5 h-3.5" /> },
+  { id: 'CONTROL_NARRATIVE', num: '05', title: 'Control Narrative', icon: <Sliders className="w-3.5 h-3.5" /> },
+  { id: 'UTILITIES', num: '06', title: 'Utilities Summary', icon: <Zap className="w-3.5 h-3.5" /> },
+  { id: 'SAFETY', num: '07', title: 'Process Safety & HAZOP', icon: <ShieldAlert className="w-3.5 h-3.5" /> },
+  { id: 'COST_EST', num: '08', title: 'Cost Est. (Class 3 & 2)', icon: <DollarSign className="w-3.5 h-3.5" /> },
+  { id: 'OPEN_POINTS', num: '09', title: 'Open Points Register', icon: <AlertCircle className="w-3.5 h-3.5" /> },
+  { id: 'GAPS', num: '10', title: 'Engineering Gaps', icon: <ClipboardList className="w-3.5 h-3.5" /> },
+  { id: 'SOPS', num: '11', title: 'Operations SOPs', icon: <ListChecks className="w-3.5 h-3.5" /> },
+];
+
+export const DocumentationView: React.FC<DocumentationViewProps> = ({
+  model,
+  activeBranch,
+  onSelectEquipment,
+}) => {
+  const [activeDoc, setActiveDoc] = useState<DocSectionId>('DESIGN_BASIS');
+  const [instFilter, setInstFilter] = useState<string>('ALL');
+  const [pkgFilter, setPkgFilter] = useState<string>('ALL');
+  const [customOpenPoints, setCustomOpenPoints] = useState<OpenPointItem[]>([]);
+  const [statusOverrides, setStatusOverrides] = useState<Record<string, OpenPointItem['status']>>({});
+  const [newOpTitle, setNewOpTitle] = useState('');
+  const [newOpDisc, setNewOpDisc] = useState<OpenPointItem['discipline']>('Process');
+
+  const { basis, active, allCases } = model;
+  const kNom = allCases.NOMINAL.kpis;
+  const k50 = allCases.TURNDOWN_50.kpis;
+  const k120 = allCases.TURNUP_120.kpis;
+  const isLiq = basis.co2ExportMode === 'LIQUEFACTION_MINUS28C';
+
+  const instruments = useMemo(() => buildInstrumentIndex(model), [model]);
+  const cost = useMemo(() => buildCostEstimate(model), [model]);
+  const gaps = useMemo(() => buildEngineeringGaps(model), [model]);
+
+  const openPoints = useMemo(() => {
+    const base = buildDefaultOpenPoints(model);
+    return [...base, ...customOpenPoints].map((o) => ({
+      ...o,
+      status: statusOverrides[o.id] ?? o.status,
+    }));
+  }, [model, customOpenPoints, statusOverrides]);
+
+  const cycleOpStatus = (id: string, cur: OpenPointItem['status']) => {
+    const next: OpenPointItem['status'] =
+      cur === 'Open' ? 'In Review' : cur === 'In Review' ? 'Closed' : 'Open';
+    setStatusOverrides((prev) => ({ ...prev, [id]: next }));
+  };
+
+  const handleAddOpenPoint = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newOpTitle.trim()) return;
+    const nextNum = openPoints.length + 1;
+    setCustomOpenPoints((prev) => [
+      ...prev,
+      {
+        id: `OP-${String(nextNum).padStart(2, '0')}`,
+        discipline: newOpDisc,
+        priority: 'Medium',
+        status: 'Open',
+        title: newOpTitle.trim(),
+        detail: 'Added interactively by project engineer during FEED/EPC review.',
+        owner: `${newOpDisc} Lead`,
+        targetGate: 'IFA',
+      },
+    ]);
+    setNewOpTitle('');
+  };
+
+  const eqById = (id: string) => active.equipment.find((e) => e.id === id);
+
+  const TagBtn: React.FC<{ id: string; label?: string }> = ({ id, label }) => {
+    const eq = eqById(id);
+    return (
+      <button
+        onClick={() => onSelectEquipment(id)}
+        className="font-mono font-bold text-cyan-300 hover:text-amber-300 underline decoration-cyan-700 mx-0.5"
+      >
+        {label ?? eq?.tag ?? id}
+      </button>
+    );
+  };
+
+  return (
+    <div className="w-full h-full flex bg-[#080d1a] overflow-hidden">
+      {/* Left Document Index Navigator */}
+      <div className="w-60 shrink-0 bg-slate-950 border-r border-slate-800 flex flex-col overflow-hidden">
+        <div className="px-3.5 py-3 border-b border-slate-800 bg-slate-900/70">
+          <div className="text-xs font-bold text-slate-100 flex items-center gap-1.5">
+            <ClipboardCheck className="w-4 h-4 text-emerald-400" />
+            Live EPC Document Book
+          </div>
+          <div className="text-[10px] font-mono text-slate-400 mt-0.5">
+            {activeBranch.revCode} · {activeBranch.gate} · Auto-Synced from 3D
+          </div>
+        </div>
+
+        <nav className="flex-1 overflow-y-auto p-2 space-y-0.5">
+          {DOC_SECTIONS.map((s) => {
+            const isSel = activeDoc === s.id;
+            return (
+              <button
+                key={s.id}
+                onClick={() => setActiveDoc(s.id)}
+                className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-left text-xs transition-colors ${
+                  isSel
+                    ? 'bg-blue-600 text-white font-semibold shadow'
+                    : 'text-slate-300 hover:bg-slate-900 hover:text-slate-100'
+                }`}
+              >
+                <span className={`font-mono text-[10px] ${isSel ? 'text-blue-200' : 'text-slate-500'}`}>
+                  {s.num}
+                </span>
+                {s.icon}
+                <span className="truncate">{s.title}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Export Full Package Button */}
+        <div className="p-2.5 border-t border-slate-800 space-y-1.5 bg-slate-900/50">
+          <button
+            onClick={() => exportMasterEngineeringBookMD(model, activeBranch, openPoints)}
+            className="w-full py-1.5 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow"
+          >
+            <Download className="w-3.5 h-3.5" /> Export Full 11-Doc Book (.md)
+          </button>
+          <div className="grid grid-cols-2 gap-1">
+            <button
+              onClick={() => exportInstrumentIndexCSV(model)}
+              className="py-1 px-1.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-mono text-slate-200"
+            >
+              Inst. CSV
+            </button>
+            <button
+              onClick={() => exportCostEstimateCSV(model)}
+              className="py-1 px-1.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-mono text-slate-200"
+            >
+              Cost C3/C2 CSV
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Document Reader / Interactive Workspace */}
+      <div className="flex-1 overflow-y-auto p-6 space-y-6">
+        {/* ================= 01. DESIGN BASIS MEMORANDUM ================= */}
+        {activeDoc === 'DESIGN_BASIS' && (
+          <div className="max-w-5xl space-y-5">
+            <div className="border-b border-slate-800 pb-3 flex items-center justify-between">
+              <div>
+                <div className="text-[11px] font-mono text-blue-400">DOC 01 · SC-DBM-001 · {activeBranch.revCode} ({activeBranch.gate})</div>
+                <h2 className="text-xl font-bold text-slate-100 mt-0.5">Design Basis Memorandum (DBM)</h2>
+              </div>
+              <span className="text-xs font-mono px-2.5 py-1 rounded bg-slate-900 border border-slate-700 text-emerald-400">
+                Nameplate: {kNom.co2Captured_tpd} TPD CO₂
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-cyan-400 font-mono">1.1 Feedstock &amp; Capture Performance</h3>
+                <div className="divide-y divide-slate-800 font-mono text-[11px]">
+                  {[
+                    ['Nominal Flue Gas Rate', `${basis.flueGasFlow_tph} t/h (50%: ${basis.flueGasFlow_tph * 0.5} | 120%: ${basis.flueGasFlow_tph * 1.2})`],
+                    ['Inlet Flue Gas Temp / Press', `${basis.flueGasTemp_C} °C / 1.05 bara`],
+                    ['Feed CO₂ / H₂O / Inerts', `${basis.flueGasCO2_wtPct}% / 7.5% / ${(100 - basis.flueGasCO2_wtPct - 7.5).toFixed(1)} wt%`],
+                    ['Design Capture Efficiency', `${basis.captureTarget_pct}% (${kNom.co2Captured_tph} t/h = ${kNom.co2Captured_tpd} TPD)`],
+                    ['Solvent Formulation', `${basis.amineConc_wtPct} wt% Aqueous MEA (α_lean=${basis.leanLoading}, α_rich=${basis.richLoading})`],
+                    ['Specific Reboiler Duty', `${kNom.specificReboilerDuty_GJpt} GJ/tCO₂ (Cross-HX ΔT = ${basis.crossApproachDT_C} °C)`],
+                  ].map(([k, v]) => (
+                    <div key={k} className="py-1.5 flex justify-between gap-2">
+                      <span className="text-slate-400 font-sans">{k}</span>
+                      <span className="text-slate-100 text-right">{v}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-pink-400 font-mono">1.2 CO₂ Product Export &amp; Utility Basis</h3>
+                <div className="divide-y divide-slate-800 font-mono text-[11px]">
+                  {[
+                    ['Selected Export Mode', isLiq ? 'Ship/Truck Cryogenic Liquefaction' : 'Dense-Phase Sequestration Pipeline'],
+                    ['Product Battery-Limit P / T', isLiq ? '15.5 bara / -28 °C (Liquid)' : `${basis.pipelineExportP_bara} bara / 38 °C (Dense-Phase)`],
+                    ['Product Purity / Moisture', '≥ 99.7 mol% CO₂ (dry) · < 25 ppmv H₂O'],
+                    ['LP Steam Supply Spec', `3.5 bara sat. (139 °C) · Net ${kNom.lpSteamFlow_tph} t/h`],
+                    ['Heat Pump Integration', basis.heatPumpEnabled ? `ON (${basis.heatPumpShare_pct}% Reboiler Share, COP ${basis.heatPumpCOP})` : 'OFF (100% Boiler Steam)'],
+                    ['Cooling Water Supply / Return', `${basis.cwSupplyTemp_C} °C / ${basis.cwSupplyTemp_C + basis.cwDeltaT_C} °C (ΔT = ${basis.cwDeltaT_C} K)`],
+                  ].map(([k, v]) => (
+                    <div key={k} className="py-1.5 flex justify-between gap-2">
+                      <span className="text-slate-400 font-sans">{k}</span>
+                      <span className="text-slate-100 text-right">{v}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-2 text-xs">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-amber-400 font-mono">1.3 Design Margins, Turndown Envelope &amp; Governing Codes</h3>
+              <p className="text-slate-300 leading-relaxed">
+                All process vessels, columns, heat exchangers, rotating machinery, and piping are sized to the governing envelope across <strong>Nominal (100%)</strong>, <strong>Turndown (50%)</strong>, <strong>Turn-Up (120%)</strong>, and four <strong>Safety Relief Cases</strong> (Blocked Stripper Outlet, Cooling Water Failure, API 521 External Pool Fire, and CO₂ Compressor Trip), plus an additional <strong>+{basis.designMargin_pct}% mechanical/hydraulic design margin</strong>.
+              </p>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-2 pt-2 font-mono text-[11px]">
+                {[
+                  ['Pressure Vessels', 'ASME BPVC Sec. VIII Div. 1'],
+                  ['Process Piping', 'ASME B31.3 / WRC-107'],
+                  ['Pressure Relief', 'API STD 520 / 521 / 526'],
+                  ['Rotating Equip.', 'API 610 / API 617'],
+                  ['Heat Exchangers', 'TEMA Class R / ASME'],
+                  ['Instrumentation', 'ISA-5.1 / IEC 61511 (SIL)'],
+                  ['Cost Estimation', 'AACE RP 18R-97 (Class 3 & 2)'],
+                  ['CAD Exchange', 'AutoCAD DXF / STEP / DEXPI'],
+                ].map(([k, v]) => (
+                  <div key={k} className="p-2 rounded bg-slate-950 border border-slate-800">
+                    <div className="text-slate-500 text-[10px]">{k}</div>
+                    <div className="text-slate-200 font-semibold mt-0.5">{v}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ================= 02. PROCESS DESCRIPTION ================= */}
+        {activeDoc === 'PROCESS_DESC' && (
+          <div className="max-w-4xl space-y-4 text-xs leading-relaxed text-slate-300">
+            <div className="border-b border-slate-800 pb-3">
+              <div className="text-[11px] font-mono text-blue-400">DOC 02 · SC-PD-001 · LIVE FROM HMB</div>
+              <h2 className="text-xl font-bold text-slate-100 mt-0.5">Process Description</h2>
+            </div>
+
+            {[
+              {
+                title: '2.1 Flue Gas Conditioning & Direct Contact Cooling (PKG 1 — CORE)',
+                body: (
+                  <>
+                    Raw industrial flue gas ({basis.flueGasFlow_tph} t/h at {basis.flueGasTemp_C} °C, {basis.flueGasCO2_wtPct} wt% CO₂) enters Booster Blower <TagBtn id="B-101" /> (shaft power {eqById('B-101')?.power_kW} kWe), which overcomes downstream column and duct pressure drop. Discharged gas flows to Direct Contact Cooler <TagBtn id="C-101" /> (Ø{eqById('C-101')?.geometry.diameter_m}m × {eqById('C-101')?.geometry.height_m}m), where circulating quench water cools the flue gas to 40 °C ({eqById('C-101')?.duty_MW} MWth), condensing excess moisture to preserve water balance in the amine circuit.
+                  </>
+                ),
+              },
+              {
+                title: '2.2 CO₂ Absorption & Water Wash Section (PKG 1 — CORE)',
+                body: (
+                  <>
+                    Cooled flue gas enters the bottom of CO₂ Absorber <TagBtn id="C-102" /> (Ø{eqById('C-102')?.geometry.diameter_m}m × {eqById('C-102')?.geometry.height_m}m structured packing) and contacts descending {basis.amineConc_wtPct} wt% lean MEA solvent at 40 °C. Exothermic carbamate absorption captures {basis.captureTarget_pct}% of inlet CO₂ ({kNom.co2Captured_tph} t/h = <strong>{kNom.co2Captured_tpd} TPD</strong>). An integrated top water-wash section scrubs entrained amine mist before treated flue gas exits to the stack.
+                  </>
+                ),
+              },
+              {
+                title: '2.3 Rich/Lean Heat Recovery & Amine Regeneration (PKG 1 — CORE)',
+                body: (
+                  <>
+                    Rich amine ({active.streams.find(s => s.id === 'S-03')?.massFlow_tph} t/h at {eqById('C-102')?.operatingTemp_C} °C) is pumped by <TagBtn id="P-101" /> through Plate Cross-Heat Exchanger <TagBtn id="E-101" /> ({eqById('E-101')?.duty_MW} MWth, {basis.crossApproachDT_C} °C approach), preheating rich solvent before entering Stripper <TagBtn id="C-103" /> ({basis.stripperPressure_bara} bara, MAWP {eqById('C-103')?.designPressure_bara} bara). Kettle Reboiler <TagBtn id="E-102" /> supplies {kNom.reboilerDuty_MW} MWth of stripping boil-up. Overhead wet CO₂ vapor is cooled in <TagBtn id="E-103" /> and separated in Reflux Drum <TagBtn id="V-101" />. Regenerated hot lean amine is pumped by <TagBtn id="P-102" /> back through <TagBtn id="E-101" /> and Lean Trim Cooler <TagBtn id="E-104" /> to return at 40 °C to <TagBtn id="C-102" />.
+                  </>
+                ),
+              },
+              {
+                title: '2.4 LP Steam & Industrial Heat Pump Integration (PKG 2 & PKG 3)',
+                body: basis.heatPumpEnabled ? (
+                  <>
+                    To cut fossil steam demand and cooling water consumption simultaneously, Industrial Heat Pump / MVR skid <TagBtn id="HP-301" /> recovers low-grade waste heat from <TagBtn id="E-103" /> and upgrades it at COP {basis.heatPumpCOP} to deliver <strong>{kNom.heatPumpDuty_MW} MWth ({kNom.steamSavedByHP_pct}%)</strong> of Reboiler <TagBtn id="E-102" /> duty. Packaged Boiler <TagBtn id="BLR-201" /> supplies the remaining {kNom.lpSteamFlow_tph} t/h of 3.5 bara LP steam, with hot condensate returned closed-loop via <TagBtn id="V-201" />.
+                  </>
+                ) : (
+                  <>
+                    Heat Pump <TagBtn id="HP-301" /> is currently bypassed; Packaged Boiler <TagBtn id="BLR-201" /> provides 100% of Stripper Reboiler <TagBtn id="E-102" /> thermal load ({kNom.lpSteamFlow_tph} t/h at 3.5 bara), returning condensate via <TagBtn id="V-201" />.
+                  </>
+                ),
+              },
+              {
+                title: `2.5 CO₂ Compression & Conditioning Train (PKG 6 — ${isLiq ? 'Ship/Truck Liquefaction' : 'Pipeline Dense-Phase'})`,
+                body: isLiq ? (
+                  <>
+                    Wet CO₂ from <TagBtn id="V-101" /> crosses Battery-Limit Tie-Point <strong>TP-08</strong> into 2-stage Integrally Geared Compressor <TagBtn id="K-601" /> ({eqById('K-601')?.power_kW} kWe, discharge 17 bara). Twin-bed 3A Molecular Sieve Dryer <TagBtn id="D-601" /> dehydrates gas to &lt;25 ppmv H₂O to prevent hydrate icing. Cryogenic NH₃ Chiller &amp; Liquefier <TagBtn id="U-601" /> condenses CO₂ at <strong>-28 °C / 15.5 bara</strong> into Twin 48-hour Refrigerated Bullet Tanks <TagBtn id="V-602" /> for ship or truck export.
+                  </>
+                ) : (
+                  <>
+                    Wet CO₂ from <TagBtn id="V-101" /> crosses Battery-Limit Tie-Point <strong>TP-08</strong> into 4-stage Integrally Geared Compressor <TagBtn id="K-601" /> ({eqById('K-601')?.power_kW} kWe, discharge 85 bara). Twin-bed 3A Molecular Sieve Dryer <TagBtn id="D-601" /> removes moisture below 25 ppmv H₂O to protect downstream carbon steel from carbonic acid corrosion. Dense-Phase Booster Pump <TagBtn id="U-601" /> boosts supercritical CO₂ to <strong>{basis.pipelineExportP_bara} bara</strong> (ASME 900#), passing through Custody Metering &amp; ESDV Skid <TagBtn id="V-602" /> to the sequestration pipeline.
+                  </>
+                ),
+              },
+            ].map((sec) => (
+              <div key={sec.title} className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-1.5">
+                <h3 className="text-sm font-bold text-slate-100">{sec.title}</h3>
+                <p>{sec.body}</p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* ================= 03. MASTER EQUIPMENT LIST ================= */}
+        {activeDoc === 'EQUIP_LIST' && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+              <div>
+                <div className="text-[11px] font-mono text-blue-400">DOC 03 · SC-EQ-001 · {active.equipment.length} TAGGED UNITS</div>
+                <h2 className="text-xl font-bold text-slate-100 mt-0.5">Master Equipment List &amp; Mechanical Schedule</h2>
+              </div>
+              <div className="flex items-center gap-2">
+                <select
+                  value={pkgFilter}
+                  onChange={(e) => setPkgFilter(e.target.value)}
+                  className="bg-slate-900 border border-slate-700 rounded px-2.5 py-1 text-xs font-mono text-slate-200"
+                >
+                  <option value="ALL">All Packages ({active.equipment.length})</option>
+                  {active.packages.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.id} — {p.shortName} ({p.equipmentIds.length})
+                    </option>
+                  ))}
+                </select>
+                <button
+                  onClick={() => exportEquipmentListCSV(model)}
+                  className="px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium flex items-center gap-1"
+                >
+                  <Download className="w-3.5 h-3.5" /> CSV
+                </button>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-slate-800 bg-slate-900/70 overflow-x-auto">
+              <table className="w-full text-xs text-left">
+                <thead className="bg-slate-950 text-slate-400 font-mono text-[10px] uppercase border-b border-slate-800">
+                  <tr>
+                    <th className="px-3 py-2">Tag</th>
+                    <th className="px-3 py-2">Description</th>
+                    <th className="px-3 py-2">Package</th>
+                    <th className="px-3 py-2">Material</th>
+                    <th className="px-3 py-2 text-right">Design P/T</th>
+                    <th className="px-3 py-2 text-right">Dimensions (m)</th>
+                    <th className="px-3 py-2 text-right">Duty / Power</th>
+                    <th className="px-3 py-2">Governing Case</th>
+                    <th className="px-3 py-2 text-right">PEC ($k)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/70 font-mono text-[11px]">
+                  {active.equipment
+                    .filter((e) => pkgFilter === 'ALL' || e.subPackage === pkgFilter)
+                    .map((eq) => (
+                      <tr
+                        key={eq.id}
+                        onClick={() => onSelectEquipment(eq.id)}
+                        className="hover:bg-slate-800/60 cursor-pointer"
+                      >
+                        <td className="px-3 py-2 font-bold text-cyan-300">{eq.tag}</td>
+                        <td className="px-3 py-2 font-sans text-slate-200">{eq.name}</td>
+                        <td className="px-3 py-2">
+                          <span
+                            className="px-1.5 py-0.5 rounded text-[10px] font-bold"
+                            style={{
+                              color: SUB_PACKAGE_META[eq.subPackage].color,
+                              backgroundColor: `${SUB_PACKAGE_META[eq.subPackage].color}22`,
+                            }}
+                          >
+                            {eq.subPackage}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2 text-slate-300">{eq.material}</td>
+                        <td className="px-3 py-2 text-right text-orange-300">
+                          {eq.designPressure_bara}b / {eq.designTemp_C}°C
+                        </td>
+                        <td className="px-3 py-2 text-right text-slate-300">
+                          {eq.geometry.diameter_m && eq.geometry.height_m
+                            ? `Ø${eq.geometry.diameter_m}×${eq.geometry.height_m}`
+                            : `${eq.geometry.boundingBox.width.toFixed(1)}×${eq.geometry.boundingBox.depth.toFixed(1)}×${eq.geometry.boundingBox.height.toFixed(1)}`}
+                        </td>
+                        <td className="px-3 py-2 text-right text-slate-100">
+                          {eq.duty_MW > 0 ? `${eq.duty_MW} MWth` : eq.power_kW > 0 ? `${eq.power_kW} kWe` : '—'}
+                        </td>
+                        <td className="px-3 py-2 text-slate-400">{CASE_MAP[eq.governingCase].code}</td>
+                        <td className="px-3 py-2 text-right text-emerald-400 font-semibold">${eq.capex_kUSD}</td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* ================= 04. INSTRUMENT & CONTROL VALVES LIST ================= */}
+        {activeDoc === 'INST_VALVES' && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+              <div>
+                <div className="text-[11px] font-mono text-blue-400">DOC 04 · SC-IN-001 · ISA-5.1 AUTO-EXTRACTED</div>
+                <h2 className="text-xl font-bold text-slate-100 mt-0.5">
+                  Instrument &amp; Control Valves Index ({instruments.length} Devices)
+                </h2>
+              </div>
+              <div className="flex items-center gap-2">
+                <select
+                  value={instFilter}
+                  onChange={(e) => setInstFilter(e.target.value)}
+                  className="bg-slate-900 border border-slate-700 rounded px-2.5 py-1 text-xs font-mono text-slate-200"
+                >
+                  <option value="ALL">All Categories ({instruments.length})</option>
+                  <option value="Control Valve">Control Valves &amp; ESDVs</option>
+                  <option value="Transmitter">Process Transmitters</option>
+                  <option value="Safety Valve">Safety Relief Valves (PSV)</option>
+                  <option value="Analyzer">Online Analyzers</option>
+                  <option value="Drive / Switch">VFDs &amp; Safety Switches</option>
+                </select>
+                <button
+                  onClick={() => exportInstrumentIndexCSV(model)}
+                  className="px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium flex items-center gap-1"
+                >
+                  <Download className="w-3.5 h-3.5" /> CSV
+                </button>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-slate-800 bg-slate-900/70 overflow-x-auto">
+              <table className="w-full text-xs text-left">
+                <thead className="bg-slate-950 text-slate-400 font-mono text-[10px] uppercase border-b border-slate-800">
+                  <tr>
+                    <th className="px-3 py-2">ISA Tag</th>
+                    <th className="px-3 py-2">Category</th>
+                    <th className="px-3 py-2">Service Description</th>
+                    <th className="px-3 py-2">Equip / Line</th>
+                    <th className="px-3 py-2">Normal Condition</th>
+                    <th className="px-3 py-2">Fail Action</th>
+                    <th className="px-3 py-2">I/O Signal</th>
+                    <th className="px-3 py-2">SIL</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/70 font-mono text-[11px]">
+                  {instruments
+                    .filter((i) => instFilter === 'ALL' || i.category === instFilter)
+                    .map((row) => (
+                      <tr key={row.tag} className="hover:bg-slate-800/50">
+                        <td className="px-3 py-2 font-bold text-sky-300">{row.tag}</td>
+                        <td className="px-3 py-2 text-slate-300">{row.category}</td>
+                        <td className="px-3 py-2 font-sans text-slate-200">{row.service}</td>
+                        <td className="px-3 py-2 text-slate-400">
+                          <span className="text-cyan-400">{row.equipmentTag}</span> · {row.lineNumber}
+                        </td>
+                        <td className="px-3 py-2 text-slate-300">{row.normalCondition}</td>
+                        <td className="px-3 py-2 text-amber-300">{row.failAction}</td>
+                        <td className="px-3 py-2 text-slate-400">{row.ioType}</td>
+                        <td className="px-3 py-2">
+                          <span
+                            className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                              row.silRating === 'SIL-2'
+                                ? 'bg-red-500/20 text-red-300'
+                                : row.silRating === 'SIL-1'
+                                ? 'bg-amber-500/20 text-amber-300'
+                                : 'bg-slate-800 text-slate-400'
+                            }`}
+                          >
+                            {row.silRating}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* ================= 05. CONTROL NARRATIVE ================= */}
+        {activeDoc === 'CONTROL_NARRATIVE' && (
+          <div className="max-w-4xl space-y-4 text-xs text-slate-300 leading-relaxed">
+            <div className="border-b border-slate-800 pb-3">
+              <div className="text-[11px] font-mono text-blue-400">DOC 05 · SC-CN-001 · BPCS + SIS PHILOSOPHY</div>
+              <h2 className="text-xl font-bold text-slate-100 mt-0.5">Process Control Narrative</h2>
+            </div>
+
+            {[
+              {
+                loop: 'Loop 100 — Plant Load & L/G Amine Ratio Master Control',
+                tags: 'FT-101 → FCV-103 / VFD-109 / AT-102',
+                body: `Flue gas mass flow transmitter FT-101 provides feedforward demand to Rich Amine flow controller FCV-103 and Lean Amine VFD-109 to hold the target L/G ratio (${eqById('C-102')?.parameters['L/G Ratio']}). Online stack CO₂ analyzer AT-102 trims the ratio slowly (cascade outer loop) to hold ${basis.captureTarget_pct}% capture across 50%–120% load swings.`,
+              },
+              {
+                loop: 'Loop 102 — Absorber Sump Level & Rich Pump Turndown Protection',
+                tags: 'LT-102 → LCV-102 | FT-103 → Min-Flow Spillback',
+                body: 'Absorber sump radar level LT-102 modulates LCV-102 to prevent gas blow-through to Rich Pump P-101. During 50% Turndown (flow <58% nominal), the DCS automatically opens the P-101 minimum-flow recirculation valve back to the C-102 sump to protect the impeller from cavitation and overheating.',
+              },
+              {
+                loop: 'Loop 105 / 106 — Stripper Pressure & Lead-Lag Reboiler Thermal Control',
+                tags: 'PT-105 → PCV-105 | TT-105 → TCV-106 + HP-301',
+                body: `Stripper pressure PT-105 controls overhead pressure valve PCV-105 at ${basis.stripperPressure_bara} bara. Stripper bottom temperature TT-105 governs reboiler heat input: Industrial Heat Pump HP-301 operates as base-load lead (${basis.heatPumpEnabled ? `${basis.heatPumpShare_pct}% share` : 'currently bypassed'}), while LP Steam control valve TCV-106 from Boiler BLR-201 trims fast load disturbances.`,
+              },
+              {
+                loop: 'Loop 400 — Cooling Water Supply Temp & Chemistry Control',
+                tags: 'TT-401 → VFD-401 | LT-401 | AT-401',
+                body: `Cooling tower fan VFDs (VFD-401 across ${eqById('CT-401')?.geometry.cells} cells) modulate to maintain CW supply at ${basis.cwSupplyTemp_C} °C. Basin level LT-401 controls fresh make-up water (${kNom.cwMakeup_m3h} m³/h nominal), while conductivity analyzer AT-401 regulates blowdown to maintain 4 cycles of concentration.`,
+              },
+              {
+                loop: 'Loop 600 — CO₂ Compressor Anti-Surge & Dual-Mode Export Control',
+                tags: 'FT-601 / PT-601 → ASV-601 | ESDV-605 / TCV-605',
+                body: isLiq
+                  ? 'Compressor K-601 suction pressure controls inlet guide vanes (IGV) while dedicated high-speed anti-surge controller (<1.5s stroke) protects against surge via ASV-601. Cryogenic liquefier E-605 modulates NH₃ suction pressure via TCV-605 to hold liquid CO₂ at -28 °C / 15.5 bara feeding bullet tanks V-602A/B.'
+                  : `4-stage Integrally Geared Compressor K-601 matches Stripper export pressure via IGV control with fast-acting anti-surge valve ASV-601. Dense-Phase Pump P-601 holds export pipeline pressure at ${basis.pipelineExportP_bara} bara; analyzer AT-602/606 trips ESDV-605 if moisture exceeds 30 ppmv H₂O.`,
+              },
+            ].map((l) => (
+              <div key={l.loop} className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold text-slate-100">{l.loop}</h3>
+                  <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-slate-950 border border-slate-700 text-cyan-300">
+                    {l.tags}
+                  </span>
+                </div>
+                <p>{l.body}</p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* ================= 06. UTILITIES SUMMARY ================= */}
+        {activeDoc === 'UTILITIES' && (
+          <div className="max-w-5xl space-y-5">
+            <div className="border-b border-slate-800 pb-3">
+              <div className="text-[11px] font-mono text-blue-400">DOC 06 · SC-UT-001 · MULTI-CASE UTILITY BALANCE</div>
+              <h2 className="text-xl font-bold text-slate-100 mt-0.5">Utilities Summary &amp; Consumption Schedule</h2>
+            </div>
+
+            <div className="rounded-xl border border-slate-800 bg-slate-900/70 overflow-x-auto">
+              <table className="w-full text-xs text-left font-mono">
+                <thead className="bg-slate-950 text-slate-400 text-[10px] uppercase border-b border-slate-800">
+                  <tr>
+                    <th className="px-4 py-2.5">Utility Service</th>
+                    <th className="px-4 py-2.5 text-right text-sky-300">50% Turndown</th>
+                    <th className="px-4 py-2.5 text-right text-emerald-300">100% Nominal</th>
+                    <th className="px-4 py-2.5 text-right text-amber-300">120% Turn-Up</th>
+                    <th className="px-4 py-2.5">Supply Source / Spec</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/70">
+                  <tr>
+                    <td className="px-4 py-2.5 font-sans text-slate-200 font-medium">LP Saturated Steam (3.5 bara)</td>
+                    <td className="px-4 py-2.5 text-right">{k50.lpSteamFlow_tph} t/h</td>
+                    <td className="px-4 py-2.5 text-right font-bold text-orange-300">{kNom.lpSteamFlow_tph} t/h</td>
+                    <td className="px-4 py-2.5 text-right">{k120.lpSteamFlow_tph} t/h</td>
+                    <td className="px-4 py-2.5 font-sans text-slate-400">BLR-201 Boiler ({kNom.steamSavedByHP_pct}% saved by HP-301)</td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-2.5 font-sans text-slate-200 font-medium">Electrical Power (Total Plant)</td>
+                    <td className="px-4 py-2.5 text-right">{k50.totalPower_MW} MWe</td>
+                    <td className="px-4 py-2.5 text-right font-bold text-yellow-300">{kNom.totalPower_MW} MWe</td>
+                    <td className="px-4 py-2.5 text-right">{k120.totalPower_MW} MWe</td>
+                    <td className="px-4 py-2.5 font-sans text-slate-400">SWG-501 ({eqById('SWG-501')?.parameters['Rated Transformer']}, 11 kV / 480 V)</td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-2.5 font-sans text-slate-200 font-medium">Cooling Water Circulation</td>
+                    <td className="px-4 py-2.5 text-right">{k50.cwCirculation_m3h} m³/h</td>
+                    <td className="px-4 py-2.5 text-right font-bold text-cyan-300">{kNom.cwCirculation_m3h} m³/h</td>
+                    <td className="px-4 py-2.5 text-right">{k120.cwCirculation_m3h} m³/h</td>
+                    <td className="px-4 py-2.5 font-sans text-slate-400">CT-401 ({eqById('CT-401')?.geometry.cells} cells) + P-401 ({basis.cwSupplyTemp_C}→{basis.cwSupplyTemp_C + basis.cwDeltaT_C}°C)</td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-2.5 font-sans text-slate-200 font-medium">Raw Make-Up Water (Evap + Blowdown)</td>
+                    <td className="px-4 py-2.5 text-right">{k50.cwMakeup_m3h} m³/h</td>
+                    <td className="px-4 py-2.5 text-right font-bold text-sky-300">{kNom.cwMakeup_m3h} m³/h</td>
+                    <td className="px-4 py-2.5 text-right">{k120.cwMakeup_m3h} m³/h</td>
+                    <td className="px-4 py-2.5 font-sans text-slate-400">Filtered industrial water (COC = 4.0)</td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-2.5 font-sans text-slate-200 font-medium">MEA Solvent Make-Up</td>
+                    <td className="px-4 py-2.5 text-right">{(k50.co2Captured_tph * 1.6).toFixed(1)} kg/h</td>
+                    <td className="px-4 py-2.5 text-right font-bold text-emerald-300">{(kNom.co2Captured_tph * 1.6).toFixed(1)} kg/h</td>
+                    <td className="px-4 py-2.5 text-right">{(k120.co2Captured_tph * 1.6).toFixed(1)} kg/h</td>
+                    <td className="px-4 py-2.5 font-sans text-slate-400">TK-501 Storage Tank (~1.6 kg MEA / tCO₂)</td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-2.5 font-sans text-slate-200 font-medium">Instrument Air &amp; N₂ Blanketing</td>
+                    <td className="px-4 py-2.5 text-right">140 / 35 Nm³/h</td>
+                    <td className="px-4 py-2.5 text-right font-bold text-slate-200">180 / 45 Nm³/h</td>
+                    <td className="px-4 py-2.5 text-right">210 / 55 Nm³/h</td>
+                    <td className="px-4 py-2.5 font-sans text-slate-400">Oil-free IA @ 7 barg (-40°C dewpoint) + 99.5% N₂</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            {/* Power Breakdown by Sub-Package */}
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2.5">
+              {active.packages.map((p) => (
+                <div key={p.id} className="rounded-lg bg-slate-900/70 border border-slate-800 p-3">
+                  <div className="text-[10px] font-mono font-bold" style={{ color: p.color }}>
+                    {p.id}
+                  </div>
+                  <div className="text-base font-mono font-bold text-slate-100 mt-1">
+                    {Math.round(p.totalPower_kW)} kWe
+                  </div>
+                  <div className="text-[10px] text-slate-400 mt-0.5">{p.totalThermalDuty_MW} MWth duty</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ================= 07. PROCESS SAFETY & HAZOP ================= */}
+        {activeDoc === 'SAFETY' && (
+          <div className="max-w-5xl space-y-5 text-xs">
+            <div className="border-b border-slate-800 pb-3">
+              <div className="text-[11px] font-mono text-red-400">DOC 07 · SC-HSE-001 · API 520/521 + IEC 61511 + HAZOP</div>
+              <h2 className="text-xl font-bold text-slate-100 mt-0.5">Process Safety, Relief Sizing &amp; Preliminary HAZOP</h2>
+            </div>
+
+            {/* Relief Scenario Table */}
+            <div className="rounded-xl border border-red-900/50 bg-slate-900/80 overflow-hidden">
+              <div className="px-4 py-2.5 bg-red-950/40 border-b border-red-900/50 font-bold text-red-200 flex items-center justify-between">
+                <span className="flex items-center gap-1.5">
+                  <Flame className="w-4 h-4 text-red-400" /> PSV-103 Stripper Relief Load Comparison (API 520 / 521)
+                </span>
+                <span className="font-mono text-amber-300">Selected API 526 Orifice: &quot;{kNom.psvOrificeLetter}&quot;</span>
+              </div>
+              <table className="w-full text-left font-mono text-[11px]">
+                <thead className="bg-slate-950 text-slate-400 text-[10px] uppercase border-b border-slate-800">
+                  <tr>
+                    <th className="px-3 py-2">Safety Scenario</th>
+                    <th className="px-3 py-2 text-right">Relief Load (t/h)</th>
+                    <th className="px-3 py-2 text-right">Relieving P (bara)</th>
+                    <th className="px-3 py-2">Governing Effect &amp; Safeguard</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800">
+                  {(
+                    [
+                      ['SAFETY_BLOCKED_OUTLET', 'Full reboiler vapor generation; PAH-105 trips BLR-201 & HP-301 (SIL-2).'],
+                      ['SAFETY_CW_FAILURE', 'Loss of E-103 overhead condensation; PAL-402 trips K-601 & cuts steam.'],
+                      ['SAFETY_COMP_TRIP', 'Downstream K-601 trip / ESDV closure; ASV-601 & PSV-103 relieve CO₂.'],
+                      ['SAFETY_FIRE', 'API 521 external pool fire on C-103 insulated wetted surface (F=0.3).'],
+                    ] as const
+                  ).map(([cid, note]) => {
+                    const snap = allCases[cid];
+                    const psv = snap.equipment.find((e) => e.id === 'PSV-103');
+                    return (
+                      <tr key={cid}>
+                        <td className="px-3 py-2 font-sans font-semibold text-slate-200">{CASE_MAP[cid].shortLabel}</td>
+                        <td className="px-3 py-2 text-right font-bold text-red-300">{snap.kpis.psvReliefLoad_tph} t/h</td>
+                        <td className="px-3 py-2 text-right text-amber-300">{psv?.operatingPressure_bara} bara</td>
+                        <td className="px-3 py-2 font-sans text-slate-400">{note}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Preliminary HAZOP Register */}
+            <div className="rounded-xl border border-slate-800 bg-slate-900/70 overflow-x-auto">
+              <div className="px-4 py-2.5 bg-slate-950 border-b border-slate-800 font-bold text-slate-200">
+                Preliminary HAZOP &amp; Safety Instrumented Function (SIF) Summary
+              </div>
+              <table className="w-full text-left text-[11px]">
+                <thead className="bg-slate-950/60 text-slate-400 font-mono text-[10px] uppercase border-b border-slate-800">
+                  <tr>
+                    <th className="px-3 py-2">Node / Deviation</th>
+                    <th className="px-3 py-2">Credible Cause</th>
+                    <th className="px-3 py-2">Consequence</th>
+                    <th className="px-3 py-2">Engineered Safeguards (BPCS / SIS)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800 text-slate-300">
+                  <tr>
+                    <td className="px-3 py-2 font-semibold text-cyan-300">C-103 · High Pressure</td>
+                    <td className="px-3 py-2">Blocked overhead PCV-105 or K-601 compressor trip</td>
+                    <td className="px-3 py-2">Stripper overpressure &gt; {eqById('C-103')?.designPressure_bara} bara MAWP</td>
+                    <td className="px-3 py-2">PAH-105 (SIL-2) steam/HP cutoff + PSV-103 (API Orifice &quot;{kNom.psvOrificeLetter}&quot;)</td>
+                  </tr>
+                  <tr>
+                    <td className="px-3 py-2 font-semibold text-cyan-300">CT-401 · No CW Flow</td>
+                    <td className="px-3 py-2">Power outage or CW pump P-401 trip</td>
+                    <td className="px-3 py-2">E-103 / K-601 intercoolers overheat; PSV-103 lifts</td>
+                    <td className="px-3 py-2">2×50%+1 spare P-401, PAL-402 auto-trip of K-601 &amp; reboiler turndown</td>
+                  </tr>
+                  <tr>
+                    <td className="px-3 py-2 font-semibold text-cyan-300">D-601 · High Moisture</td>
+                    <td className="px-3 py-2">Mol-sieve bed breakthrough (&gt;30 ppmv H₂O)</td>
+                    <td className="px-3 py-2">Carbonic acid corrosion / cryogenic hydrate plugging</td>
+                    <td className="px-3 py-2">Online dewpoint analyzer AT-602 high-high alarm + ESDV-605 isolation</td>
+                  </tr>
+                  <tr>
+                    <td className="px-3 py-2 font-semibold text-cyan-300">
+                      {isLiq ? 'E-605 · NH₃ / Cold Leak' : 'P-601 · Dense CO₂ Release'}
+                    </td>
+                    <td className="px-3 py-2">Flange/seal leak on {isLiq ? 'NH₃ chiller or -28°C CO₂' : `${basis.pipelineExportP_bara} bara 900# CO₂ line`}</td>
+                    <td className="px-3 py-2">CO₂ asphyxiation plume / Joule-Thomson dry-ice embrittlement</td>
+                    <td className="px-3 py-2">Perimeter CO₂{isLiq ? '/NH₃' : ''} gas detectors, ESDV-605/606 sectionalization, LTCS piping</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* ================= 08. COST ESTIMATION (AACE CLASS 3 & CLASS 2) ================= */}
+        {activeDoc === 'COST_EST' && (
+          <div className="max-w-5xl space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+              <div>
+                <div className="text-[11px] font-mono text-emerald-400">DOC 08 · SC-CE-001 · AACE RP 18R-97</div>
+                <h2 className="text-xl font-bold text-slate-100 mt-0.5">
+                  CAPEX &amp; OPEX Cost Estimation — AACE Class 3 (FEED) vs Class 2 (3D MTO)
+                </h2>
+              </div>
+              <button
+                onClick={() => exportCostEstimateCSV(model)}
+                className="px-2.5 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium flex items-center gap-1"
+              >
+                <Download className="w-3.5 h-3.5" /> Export Cost CSV
+              </button>
+            </div>
+
+            {/* Executive Summary Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+              <div className="rounded-xl border border-blue-900/60 bg-blue-950/25 p-3.5">
+                <div className="text-[10px] font-mono text-blue-400 uppercase font-bold">AACE Class 3 (FEED)</div>
+                <div className="text-2xl font-mono font-bold text-white mt-1">${cost.totalCapex_c3_MUSD}M</div>
+                <div className="text-[11px] font-mono text-slate-400 mt-0.5">
+                  Range (-20/+30%): ${cost.c3Low_MUSD}M – ${cost.c3High_MUSD}M
+                </div>
+              </div>
+              <div className="rounded-xl border border-emerald-900/60 bg-emerald-950/25 p-3.5">
+                <div className="text-[10px] font-mono text-emerald-400 uppercase font-bold">AACE Class 2 (3D MTO)</div>
+                <div className="text-2xl font-mono font-bold text-emerald-300 mt-1">${cost.totalCapex_c2_MUSD}M</div>
+                <div className="text-[11px] font-mono text-slate-400 mt-0.5">
+                  Range (-15/+20%): ${cost.c2Low_MUSD}M – ${cost.c2High_MUSD}M
+                </div>
+              </div>
+              <div className="rounded-xl border border-amber-900/60 bg-amber-950/25 p-3.5">
+                <div className="text-[10px] font-mono text-amber-400 uppercase font-bold">Annual Operating Cost</div>
+                <div className="text-2xl font-mono font-bold text-amber-300 mt-1">${cost.annualOpex_MUSD}M/yr</div>
+                <div className="text-[11px] font-mono text-slate-400 mt-0.5">8,000 h/yr · $65/MWh · $18/t stm</div>
+              </div>
+              <div className="rounded-xl border border-purple-900/60 bg-purple-950/25 p-3.5">
+                <div className="text-[10px] font-mono text-purple-400 uppercase font-bold">Levelized Capture Cost</div>
+                <div className="text-2xl font-mono font-bold text-purple-300 mt-1">${cost.lcoc_USD_per_tCO2}/t</div>
+                <div className="text-[11px] font-mono text-slate-400 mt-0.5">CAPEX (15y @ 7%) + OPEX</div>
+              </div>
+            </div>
+
+            {/* WBS Comparison Table */}
+            <div className="rounded-xl border border-slate-800 bg-slate-900/70 overflow-x-auto">
+              <table className="w-full text-xs text-left font-mono">
+                <thead className="bg-slate-950 text-slate-400 text-[10px] uppercase border-b border-slate-800">
+                  <tr>
+                    <th className="px-3 py-2.5">WBS</th>
+                    <th className="px-3 py-2.5">Cost Element</th>
+                    <th className="px-3 py-2.5">Live 3D / Model Basis</th>
+                    <th className="px-3 py-2.5 text-right text-blue-300">Class 3 FEED ($k)</th>
+                    <th className="px-3 py-2.5 text-right text-emerald-300">Class 2 MTO ($k)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/70">
+                  {cost.lines.map((l) => (
+                    <tr key={l.wbs}>
+                      <td className="px-3 py-2 text-slate-500">{l.wbs}</td>
+                      <td className="px-3 py-2 font-sans text-slate-200 font-medium">{l.category}</td>
+                      <td className="px-3 py-2 font-sans text-slate-400 text-[11px]">{l.basis}</td>
+                      <td className="px-3 py-2 text-right text-slate-200">${l.class3_kUSD.toLocaleString()}</td>
+                      <td className="px-3 py-2 text-right text-emerald-200">${l.class2_kUSD.toLocaleString()}</td>
+                    </tr>
+                  ))}
+                  <tr className="bg-slate-950/60 font-bold">
+                    <td className="px-3 py-2" />
+                    <td className="px-3 py-2 font-sans text-slate-100">Subtotal — Direct Field Costs (DFC)</td>
+                    <td className="px-3 py-2" />
+                    <td className="px-3 py-2 text-right text-blue-300">${cost.directTotal_c3.toLocaleString()}</td>
+                    <td className="px-3 py-2 text-right text-emerald-300">${cost.directTotal_c2.toLocaleString()}</td>
+                  </tr>
+                  <tr>
+                    <td className="px-3 py-2 text-slate-500">800</td>
+                    <td className="px-3 py-2 font-sans text-slate-300">Indirects (EPCM Engineering, CM, Freight, Spares)</td>
+                    <td className="px-3 py-2 font-sans text-slate-500 text-[11px]">24% DFC (Class 3) / 22% DFC (Class 2)</td>
+                    <td className="px-3 py-2 text-right text-slate-300">${cost.indirectTotal_c3.toLocaleString()}</td>
+                    <td className="px-3 py-2 text-right text-slate-300">${cost.indirectTotal_c2.toLocaleString()}</td>
+                  </tr>
+                  <tr>
+                    <td className="px-3 py-2 text-slate-500">900</td>
+                    <td className="px-3 py-2 font-sans text-slate-300">Project Contingency</td>
+                    <td className="px-3 py-2 font-sans text-slate-500 text-[11px]">20% (Class 3) vs 10% (Class 2 MTO)</td>
+                    <td className="px-3 py-2 text-right text-amber-300">${cost.contingency_c3.toLocaleString()}</td>
+                    <td className="px-3 py-2 text-right text-amber-300">${cost.contingency_c2.toLocaleString()}</td>
+                  </tr>
+                  <tr className="bg-slate-950 font-bold text-sm">
+                    <td className="px-3 py-2.5 text-cyan-400">TIC</td>
+                    <td className="px-3 py-2.5 font-sans text-white">TOTAL INSTALLED COST (CAPEX)</td>
+                    <td className="px-3 py-2.5 font-sans text-[11px] text-slate-400">2026 USD Basis</td>
+                    <td className="px-3 py-2.5 text-right text-blue-400">${cost.totalCapex_c3_MUSD} M</td>
+                    <td className="px-3 py-2.5 text-right text-emerald-400">${cost.totalCapex_c2_MUSD} M</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            {/* Annual OPEX Breakdown */}
+            <div className="rounded-xl border border-slate-800 bg-slate-900/70 overflow-hidden">
+              <div className="px-4 py-2.5 bg-slate-950 border-b border-slate-800 text-xs font-bold text-slate-200">
+                Annual OPEX Breakdown (Nominal {kNom.co2Captured_tpd} TPD · 8,000 h/yr)
+              </div>
+              <table className="w-full text-xs text-left font-mono">
+                <tbody className="divide-y divide-slate-800/70">
+                  {cost.opexBreakdown.map((o) => (
+                    <tr key={o.item}>
+                      <td className="px-4 py-2 font-sans text-slate-200">{o.item}</td>
+                      <td className="px-4 py-2 font-sans text-slate-400 text-[11px]">{o.basis}</td>
+                      <td className="px-4 py-2 text-right text-amber-300">${o.annual_kUSD.toLocaleString()} k/yr</td>
+                      <td className="px-4 py-2 text-right text-slate-200 font-bold">${o.perTonne_USD} /tCO₂</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* ================= 09. OPEN POINTS REGISTER ================= */}
+        {activeDoc === 'OPEN_POINTS' && (
+          <div className="max-w-5xl space-y-4">
+            <div className="border-b border-slate-800 pb-3 flex items-center justify-between">
+              <div>
+                <div className="text-[11px] font-mono text-amber-400">DOC 09 · SC-OP-001 · LIVE MODEL + USER TRACKED</div>
+                <h2 className="text-xl font-bold text-slate-100 mt-0.5">
+                  Open Points &amp; Technical Hold Register ({openPoints.filter((o) => o.status !== 'Closed').length} Active)
+                </h2>
+              </div>
+            </div>
+
+            <form onSubmit={handleAddOpenPoint} className="flex flex-wrap gap-2 bg-slate-900/70 border border-slate-800 rounded-xl p-3">
+              <select
+                value={newOpDisc}
+                onChange={(e) => setNewOpDisc(e.target.value as OpenPointItem['discipline'])}
+                className="bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-xs font-mono text-slate-200"
+              >
+                {['Process', 'Piping / CAD', 'Mechanical', 'Safety / HSE', 'Electrical / I&C', 'Commercial'].map((d) => (
+                  <option key={d} value={d}>{d}</option>
+                ))}
+              </select>
+              <input
+                type="text"
+                placeholder="Log new technical query / design hold..."
+                value={newOpTitle}
+                onChange={(e) => setNewOpTitle(e.target.value)}
+                className="flex-1 min-w-[220px] bg-slate-950 border border-slate-700 rounded px-3 py-1.5 text-xs text-slate-100"
+              />
+              <button
+                type="submit"
+                className="px-3 py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center gap-1"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add Open Point
+              </button>
+            </form>
+
+            <div className="space-y-2">
+              {openPoints.map((op) => (
+                <div
+                  key={op.id}
+                  className={`rounded-xl border p-3.5 flex items-start justify-between gap-3 ${
+                    op.status === 'Closed'
+                      ? 'bg-slate-950/40 border-slate-800/60 opacity-60'
+                      : 'bg-slate-900/80 border-slate-800'
+                  }`}
+                >
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2 font-mono text-[10px]">
+                      <span className="font-bold text-amber-400">{op.id}</span>
+                      <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">{op.discipline}</span>
+                      <span
+                        className={`px-1.5 py-0.5 rounded font-bold ${
+                          op.priority === 'High'
+                            ? 'bg-red-500/20 text-red-300'
+                            : 'bg-amber-500/20 text-amber-300'
+                        }`}
+                      >
+                        {op.priority}
+                      </span>
+                      <span className="text-slate-500">Target: {op.targetGate}</span>
+                      {op.autoTriggered && (
+                        <span className="px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                          AUTO-FLAGGED BY 3D/HMB
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-xs font-bold text-slate-100">{op.title}</div>
+                    <div className="text-[11px] text-slate-400">{op.detail}</div>
+                  </div>
+
+                  <button
+                    onClick={() => cycleOpStatus(op.id, op.status)}
+                    className={`px-2.5 py-1 rounded text-[11px] font-mono font-bold shrink-0 border ${
+                      op.status === 'Closed'
+                        ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
+                        : op.status === 'In Review'
+                        ? 'bg-sky-500/20 border-sky-500/40 text-sky-300'
+                        : 'bg-red-500/20 border-red-500/40 text-red-300'
+                    }`}
+                    title="Click to cycle status: Open → In Review → Closed"
+                  >
+                    {op.status}
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ================= 10. ENGINEERING GAPS ================= */}
+        {activeDoc === 'GAPS' && (
+          <div className="max-w-5xl space-y-4">
+            <div className="border-b border-slate-800 pb-3">
+              <div className="text-[11px] font-mono text-purple-400">DOC 10 · SC-GAP-001 · FEED → EPC MATURITY ASSESSMENT</div>
+              <h2 className="text-xl font-bold text-slate-100 mt-0.5">Engineering Gaps &amp; Class 3 / Class 2 Readiness</h2>
+            </div>
+
+            <div className="space-y-3">
+              {gaps.map((g) => (
+                <div key={g.id} className="rounded-xl border border-slate-800 bg-slate-900/75 p-4 space-y-2.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-[11px] font-bold text-purple-400">{g.id}</span>
+                      <h3 className="text-sm font-bold text-slate-100">{g.area}</h3>
+                    </div>
+                    <span className="font-mono text-xs font-bold text-cyan-300">{g.readinessPct}% Ready</span>
+                  </div>
+                  <div className="h-2 bg-slate-950 rounded-full overflow-hidden">
+                    <div
+                      className={`h-full ${
+                        g.readinessPct >= 75 ? 'bg-emerald-500' : g.readinessPct >= 50 ? 'bg-amber-400' : 'bg-red-500'
+                      }`}
+                      style={{ width: `${g.readinessPct}%` }}
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2 pt-1 text-[11px]">
+                    <div className="p-2 rounded bg-slate-950/70 border border-slate-800">
+                      <div className="text-[10px] font-mono text-slate-500 uppercase">Current Digital Plant</div>
+                      <div className="text-slate-300 mt-0.5">{g.currentState}</div>
+                    </div>
+                    <div className="p-2 rounded bg-slate-950/70 border border-slate-800">
+                      <div className="text-[10px] font-mono text-blue-400 uppercase">Required for Class 3 (FEED)</div>
+                      <div className="text-slate-300 mt-0.5">{g.targetForClass3}</div>
+                    </div>
+                    <div className="p-2 rounded bg-slate-950/70 border border-slate-800">
+                      <div className="text-[10px] font-mono text-emerald-400 uppercase">Required for Class 2 (IFC)</div>
+                      <div className="text-slate-300 mt-0.5">{g.targetForClass2}</div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ================= 11. OPERATIONS SOPs ================= */}
+        {activeDoc === 'SOPS' && (
+          <div className="max-w-4xl space-y-4 text-xs text-slate-300 leading-relaxed">
+            <div className="border-b border-slate-800 pb-3">
+              <div className="text-[11px] font-mono text-emerald-400">DOC 11 · SC-SOP-001 · FIELD &amp; DCS OPERATOR MANUAL</div>
+              <h2 className="text-xl font-bold text-slate-100 mt-0.5">Standard Operating Procedures (SOPs)</h2>
+            </div>
+
+            {[
+              {
+                code: 'SOP-01',
+                title: 'Cold Start-Up & Solvent Loop Commissioning',
+                steps: [
+                  <>Verify Instrument Air (7 barg), N₂ blanketing on <TagBtn id="TK-501" /> (+20 mbar), and Substation <TagBtn id="SWG-501" /> switchgear readiness.</>,
+                  <>Start Cooling Tower <TagBtn id="CT-401" /> fans and CW Circulation Pumps <TagBtn id="P-401" />; confirm CW header pressure 4.2 bara and supply temp ≤ {basis.cwSupplyTemp_C} °C.</>,
+                  <>Transfer {basis.amineConc_wtPct} wt% MEA solvent from <TagBtn id="TK-501" /> to establish 50% sump levels in <TagBtn id="C-102" /> and <TagBtn id="C-103" />. Start Rich Pump <TagBtn id="P-101" /> (min-flow open) and Lean Pump <TagBtn id="P-102" /> at 50% circulation.</>,
+                  <>Warm Stripper <TagBtn id="C-103" /> via Boiler <TagBtn id="BLR-201" /> at ≤ 2 °C/min until bottom reaches 115 °C and pressure stabilizes at {basis.stripperPressure_bara} bara.</>,
+                  <>Start Flue Gas Blower <TagBtn id="B-101" /> at 40% VFD speed; confirm <TagBtn id="C-101" /> DCC outlet ≤ 40 °C before routing gas into Absorber <TagBtn id="C-102" />.</>,
+                  <>Once overhead CO₂ purity exceeds 99% at <TagBtn id="V-101" />, start Compressor <TagBtn id="K-601" /> on full anti-surge recycle (ASV-601), align Dryer <TagBtn id="D-601" />, bring {basis.heatPumpEnabled ? <><TagBtn id="HP-301" /> and </> : null}<TagBtn id="U-601" /> online, and open export to <TagBtn id="V-602" />.</>,
+                ],
+              },
+              {
+                code: 'SOP-02',
+                title: 'Normal Steady-State Operation (100% Nominal)',
+                steps: [
+                  <>Monitor CO₂ capture rate ({kNom.co2Captured_tpd} TPD target) via AT-102 and maintain Absorber <TagBtn id="C-102" /> flooding in 55–72% optimal band.</>,
+                  <>Check Cross-HX <TagBtn id="E-101" /> approach ΔT ({basis.crossApproachDT_C} °C design) daily for amine fouling; verify Lean Amine return temp at <TagBtn id="E-104" /> holds 40 °C.</>,
+                  <>Verify Dryer <TagBtn id="D-601" /> moisture analyzer AT-602 reads &lt; 25 ppmv H₂O and inspect condensate quality returning to <TagBtn id="V-201" />.</>,
+                ],
+              },
+              {
+                code: 'SOP-03',
+                title: 'Load Following — 50% Turndown & 120% Turn-Up Ramp',
+                steps: [
+                  <>Limit flue gas ramp rate to ≤ 3%/min on <TagBtn id="B-101" /> so Stripper <TagBtn id="C-103" /> thermal inertia and L/G ratio track without foaming.</>,
+                  <><strong>At 50% Turndown ({k50.co2Captured_tpd} TPD):</strong> Confirm <TagBtn id="P-101" /> minimum-flow spillback opens automatically below 58% flow, <TagBtn id="B-101" /> surge margin stays &gt;15%, and <TagBtn id="K-601" /> IGV/ASV-601 prevents surge.</>,
+                  <><strong>At 120% Turn-Up ({k120.co2Captured_tpd} TPD):</strong> Verify <TagBtn id="C-102" /> ΔP remains below 82% flood limit, <TagBtn id="CT-401" /> fans run at full speed ({k120.cwCirculation_m3h} m³/h CW), and <TagBtn id="SWG-501" /> transformer loading stays &lt;95%.</>,
+                ],
+              },
+              {
+                code: 'SOP-04',
+                title: 'Normal Planned Shutdown & Solvent Preservation',
+                steps: [
+                  <>Ramp flue gas down to 50% and divert upstream damper to bypass <TagBtn id="B-101" />. Unload <TagBtn id="K-601" /> via ASV-601, stop <TagBtn id="U-601" />, and close export ESDV at <TagBtn id="V-602" />.</>,
+                  <>Shut down Heat Pump <TagBtn id="HP-301" /> first, then ramp Boiler <TagBtn id="BLR-201" /> steam to zero while keeping <TagBtn id="P-101" /> / <TagBtn id="P-102" /> circulating until <TagBtn id="C-103" /> cools below 60 °C.</>,
+                  <>Stop circulation pumps, maintain positive N₂ blanket on <TagBtn id="TK-501" /> and columns to prevent oxidative amine degradation during outage.</>,
+                ],
+              },
+              {
+                code: 'SOP-05',
+                title: 'Emergency Shutdown (ESD) — CW Loss, Blocked Outlet & Compressor Trip',
+                steps: [
+                  <><strong>Initiation:</strong> Automatic SIS trip via PAL-402 (CW Loss), PAH-105 (Stripper High-High P), or <TagBtn id="K-601" /> mechanical trip — OR manual ESD pushbutton.</>,
+                  <>Confirm immediate fuel cut on <TagBtn id="BLR-201" />, trip of <TagBtn id="HP-301" /> and <TagBtn id="K-601" />, closure of export ESDV at <TagBtn id="V-602" />, and flue gas bypass ahead of <TagBtn id="B-101" />.</>,
+                  <>If Stripper pressure exceeds MAWP ({eqById('C-103')?.designPressure_bara} bara), verify <TagBtn id="PSV-103" /> lifts cleanly (ZSO-103 open) and monitor area CO₂{isLiq ? '/NH₃' : ''} detectors before re-entry.</>,
+                ],
+              },
+            ].map((sop) => (
+              <div key={sop.code} className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-2">
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                    {sop.code}
+                  </span>
+                  <h3 className="text-sm font-bold text-slate-100">{sop.title}</h3>
+                </div>
+                <ol className="list-decimal list-inside space-y-1.5 pl-1">
+                  {sop.steps.map((st, idx) => (
+                    <li key={idx}>{st}</li>
+                  ))}
+                </ol>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

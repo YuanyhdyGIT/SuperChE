@@ -1,0 +1,325 @@
+import React, { useState } from 'react';
+import { CASE_MAP, OPERATING_CASES } from '../engine/constants';
+import { exportEquipmentListCSV, exportHMBCSV } from '../engine/exporters';
+import { OperatingCaseId, SolvedPlantModel } from '../engine/types';
+import {
+  Activity,
+  AlertTriangle,
+  CheckCircle2,
+  Download,
+  Flame,
+  ShieldAlert,
+  Table2,
+} from 'lucide-react';
+
+interface HMBViewProps {
+  model: SolvedPlantModel;
+  onSelectCase: (caseId: OperatingCaseId) => void;
+  onSelectStream: (streamId: string) => void;
+  onSelectEquipment: (eqId: string) => void;
+}
+
+export const HMBView: React.FC<HMBViewProps> = ({
+  model,
+  onSelectCase,
+  onSelectStream,
+  onSelectEquipment,
+}) => {
+  const [tableMode, setTableMode] = useState<'ACTIVE' | 'COMPARE'>('ACTIVE');
+  const activeCase = CASE_MAP[model.activeCaseId];
+  const activeSnap = model.active;
+
+  // Choose which safety case to include in the 4-column comparison table
+  const compareSafetyId: OperatingCaseId =
+    activeCase.category === 'safety' ? model.activeCaseId : 'SAFETY_CW_FAILURE';
+
+  const snap50 = model.allCases.TURNDOWN_50;
+  const snap100 = model.allCases.NOMINAL;
+  const snap120 = model.allCases.TURNUP_120;
+  const snapSafe = model.allCases[compareSafetyId];
+
+  return (
+    <div className="w-full h-full overflow-y-auto bg-[#080d1a] p-5 space-y-5">
+      {/* Header + Export Controls */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold text-slate-100 flex items-center gap-2">
+            <Activity className="w-5 h-5 text-emerald-400" />
+            Multi-Case Heat &amp; Material Balance (HMB) &amp; Design Envelope
+          </h2>
+          <p className="text-xs text-slate-400 mt-0.5">
+            Live process simulation coupled to 3D piping lengths &amp; mechanical sizing across Nominal (100%), Turndown (50%), Turn-Up (120%), and Safety Relief cases.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <div className="flex bg-slate-900 rounded-md p-0.5 border border-slate-800">
+            <button
+              onClick={() => setTableMode('ACTIVE')}
+              className={`px-2.5 py-1 rounded text-xs font-medium flex items-center gap-1 ${
+                tableMode === 'ACTIVE' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <Table2 className="w-3.5 h-3.5" /> Active Case HMB
+            </button>
+            <button
+              onClick={() => setTableMode('COMPARE')}
+              className={`px-2.5 py-1 rounded text-xs font-medium ${
+                tableMode === 'COMPARE' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              50% / 100% / 120% / Safety Matrix
+            </button>
+          </div>
+          <button
+            onClick={() => exportHMBCSV(model)}
+            className="px-2.5 py-1.5 rounded text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1"
+          >
+            <Download className="w-3.5 h-3.5" /> HMB CSV
+          </button>
+          <button
+            onClick={() => exportEquipmentListCSV(model)}
+            className="px-2.5 py-1.5 rounded text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center gap-1"
+          >
+            <Download className="w-3.5 h-3.5" /> Equip. List
+          </button>
+        </div>
+      </div>
+
+      {/* 7-Case Interactive Summary Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-2">
+        {OPERATING_CASES.map((c) => {
+          const snap = model.allCases[c.id];
+          const isActive = c.id === model.activeCaseId;
+          return (
+            <button
+              key={c.id}
+              onClick={() => onSelectCase(c.id)}
+              style={{
+                borderColor: isActive ? c.color : undefined,
+                boxShadow: isActive ? `0 0 0 1px ${c.color}` : undefined,
+              }}
+              className={`text-left rounded-xl p-3 border transition-all ${
+                isActive
+                  ? 'bg-slate-900 border-slate-500'
+                  : 'bg-slate-900/50 border-slate-800 hover:border-slate-700 hover:bg-slate-900/80'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-1">
+                <span
+                  className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded"
+                  style={{ backgroundColor: `${c.color}25`, color: c.color }}
+                >
+                  {c.code}
+                </span>
+                {snap.kpis.criticalCount > 0 ? (
+                  <ShieldAlert className="w-3.5 h-3.5 text-red-400" />
+                ) : snap.kpis.warningCount > 0 ? (
+                  <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
+                ) : (
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                )}
+              </div>
+              <div className="text-xs font-bold text-slate-100 mt-1.5 truncate">{c.shortLabel}</div>
+              <div className="mt-2 space-y-0.5 text-[11px] font-mono">
+                <div className="flex justify-between text-slate-400">
+                  <span>CO₂:</span>
+                  <span className="text-slate-100 font-semibold">{snap.kpis.co2Captured_tpd} TPD</span>
+                </div>
+                <div className="flex justify-between text-slate-400">
+                  <span>Steam:</span>
+                  <span className="text-orange-300">{snap.kpis.lpSteamFlow_tph} t/h</span>
+                </div>
+                <div className="flex justify-between text-slate-400">
+                  <span>Power:</span>
+                  <span className="text-amber-300">{snap.kpis.totalPower_MW} MW</span>
+                </div>
+                {c.category === 'safety' && (
+                  <div className="flex justify-between text-red-300 font-bold">
+                    <span>PSV:</span>
+                    <span>{snap.kpis.psvReliefLoad_tph} t/h</span>
+                  </div>
+                )}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Governing Design Envelope Callout Strip */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className="rounded-lg border border-sky-900/60 bg-sky-950/25 p-3">
+          <div className="text-[11px] font-mono font-bold text-sky-400 uppercase">
+            Turndown 50% Governing Checks
+          </div>
+          <p className="text-xs text-slate-300 mt-1">
+            Rich Pump <button onClick={() => onSelectEquipment('P-101')} className="text-sky-300 underline font-mono">P-101</button> activates minimum-flow spillback recycle (&ge;58% Q_nom); Absorber <button onClick={() => onSelectEquipment('C-102')} className="text-sky-300 underline font-mono">C-102</button> checked for packing weeping &amp; Blower <button onClick={() => onSelectEquipment('B-101')} className="text-sky-300 underline font-mono">B-101</button> checked for surge margin.
+          </p>
+        </div>
+
+        <div className="rounded-lg border border-amber-900/60 bg-amber-950/25 p-3">
+          <div className="text-[11px] font-mono font-bold text-amber-400 uppercase">
+            Turn-Up 120% Hydraulic &amp; Thermal Sizing
+          </div>
+          <p className="text-xs text-slate-300 mt-1">
+            Peak 120% load governs Absorber diameter ({activeSnap.equipment.find((e) => e.id === 'C-102')?.geometry.diameter_m} m), Reboiler &amp; Cross-HX area, Cooling Tower cells ({activeSnap.equipment.find((e) => e.id === 'CT-401')?.geometry.cells} cells), and Transformer rating ({activeSnap.equipment.find((e) => e.id === 'SWG-501')?.parameters['Rated Transformer']}).
+          </p>
+        </div>
+
+        <div className="rounded-lg border border-red-900/60 bg-red-950/25 p-3">
+          <div className="text-[11px] font-mono font-bold text-red-400 uppercase flex items-center gap-1">
+            <Flame className="w-3.5 h-3.5" /> Safety / Relief Governing Envelope
+          </div>
+          <p className="text-xs text-slate-300 mt-1">
+            Evaluates Blocked Outlet, CW Failure &amp; API 521 Fire Case → sizes <button onClick={() => onSelectEquipment('PSV-103')} className="text-red-300 underline font-mono">PSV-103</button> to API 526 Orifice <strong className="text-red-200">&quot;{activeSnap.kpis.psvOrificeLetter}&quot;</strong> and sets Stripper <button onClick={() => onSelectEquipment('C-103')} className="text-red-300 underline font-mono">C-103</button> MAWP ({activeSnap.equipment.find((e) => e.id === 'C-103')?.designPressure_bara} bara).
+          </p>
+        </div>
+      </div>
+
+      {/* Main HMB Stream Matrix Table */}
+      <div className="rounded-xl border border-slate-800 bg-slate-900/80 overflow-hidden shadow-xl">
+        <div className="px-4 py-2.5 border-b border-slate-800 flex items-center justify-between bg-slate-950/70">
+          <div className="text-xs font-bold text-slate-100">
+            {tableMode === 'ACTIVE'
+              ? `Stream Heat & Material Balance — ${activeCase.label}`
+              : `Multi-Case Stream Swing Comparison (50% vs 100% vs 120% vs ${CASE_MAP[compareSafetyId].shortLabel})`}
+          </div>
+          <div className="text-[11px] text-slate-400 font-mono">
+            Click any stream row to inspect hydraulics &amp; 3D pipe length
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          {tableMode === 'ACTIVE' ? (
+            <table className="w-full text-xs text-left">
+              <thead className="bg-slate-950 text-slate-400 font-mono text-[11px] uppercase border-b border-slate-800">
+                <tr>
+                  <th className="px-3 py-2">Stream</th>
+                  <th className="px-3 py-2">Service / Line #</th>
+                  <th className="px-3 py-2">Phase</th>
+                  <th className="px-3 py-2 text-right">NPS</th>
+                  <th className="px-3 py-2 text-right">Mass (t/h)</th>
+                  <th className="px-3 py-2 text-right">T (°C)</th>
+                  <th className="px-3 py-2 text-right">P (bara)</th>
+                  <th className="px-3 py-2 text-right">Vel (m/s)</th>
+                  <th className="px-3 py-2 text-right">3D Len / ΔP</th>
+                  <th className="px-3 py-2 text-right">B31.3 Stress</th>
+                  <th className="px-3 py-2 text-right">CO₂ / H₂O / MEA %</th>
+                  <th className="px-3 py-2 text-right">Duty (MW)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/70 font-mono">
+                {activeSnap.streams.map((s) => (
+                  <tr
+                    key={s.id}
+                    onClick={() => onSelectStream(s.id)}
+                    className={`cursor-pointer hover:bg-slate-800/60 ${
+                      !s.activeInCase ? 'opacity-45' : s.status === 'critical' ? 'bg-red-950/30' : ''
+                    }`}
+                  >
+                    <td className="px-3 py-2 font-bold text-blue-400">
+                      <div className="flex items-center gap-1.5">
+                        <span>{s.id}</span>
+                        {s.tiePointId && (
+                          <span className="text-[9px] px-1 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                            {s.tiePointId}
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-3 py-2">
+                      <div className="font-sans text-slate-200 font-medium">{s.name}</div>
+                      <div className="text-[10px] text-slate-500">{s.lineNumber}</div>
+                    </td>
+                    <td className="px-3 py-2 text-slate-300">{s.phase}</td>
+                    <td className="px-3 py-2 text-right text-cyan-300">{s.nominalSize_in}&quot;</td>
+                    <td className="px-3 py-2 text-right font-bold text-slate-100">{s.massFlow_tph}</td>
+                    <td className="px-3 py-2 text-right text-orange-300">{s.temp_C}</td>
+                    <td className="px-3 py-2 text-right text-slate-200">{s.pressure_bara}</td>
+                    <td
+                      className={`px-3 py-2 text-right font-semibold ${
+                        s.status === 'critical'
+                          ? 'text-red-400'
+                          : s.status === 'warning'
+                          ? 'text-amber-400'
+                          : 'text-emerald-400'
+                      }`}
+                    >
+                      {s.velocity_ms}
+                    </td>
+                    <td className="px-3 py-2 text-right text-slate-400">
+                      {s.length_m}m / {s.pressureDrop_bar}b
+                    </td>
+                    <td
+                      className={`px-3 py-2 text-right font-semibold ${
+                        s.stress.governingRatio > 1.0
+                          ? 'text-red-400'
+                          : s.stress.governingRatio > 0.75
+                          ? 'text-amber-400'
+                          : 'text-emerald-400'
+                      }`}
+                    >
+                      {Math.round(s.stress.governingRatio * 100)}%
+                    </td>
+                    <td className="px-3 py-2 text-right text-slate-400">
+                      {s.co2_wtPct} / {s.h2o_wtPct} / {s.amine_wtPct}
+                    </td>
+                    <td className="px-3 py-2 text-right text-purple-300">{s.enthalpy_MW}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <table className="w-full text-xs text-left">
+              <thead className="bg-slate-950 text-slate-400 font-mono text-[11px] uppercase border-b border-slate-800">
+                <tr>
+                  <th className="px-3 py-2">Stream</th>
+                  <th className="px-3 py-2">Service</th>
+                  <th className="px-3 py-2 text-right text-sky-400">50% Turndown (t/h · °C)</th>
+                  <th className="px-3 py-2 text-right text-emerald-400">100% Nominal (t/h · °C)</th>
+                  <th className="px-3 py-2 text-right text-amber-400">120% Turn-Up (t/h · °C)</th>
+                  <th className="px-3 py-2 text-right text-red-400">
+                    {CASE_MAP[compareSafetyId].code} (t/h · °C · bara)
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/70 font-mono">
+                {snap100.streams.map((s100, idx) => {
+                  const s50 = snap50.streams[idx];
+                  const s120 = snap120.streams[idx];
+                  const sSafe = snapSafe.streams[idx];
+                  return (
+                    <tr
+                      key={s100.id}
+                      onClick={() => onSelectStream(s100.id)}
+                      className="cursor-pointer hover:bg-slate-800/60"
+                    >
+                      <td className="px-3 py-2 font-bold text-blue-400">{s100.id}</td>
+                      <td className="px-3 py-2 font-sans text-slate-200">{s100.name}</td>
+                      <td className="px-3 py-2 text-right text-sky-200">
+                        {s50.massFlow_tph} t/h · {s50.temp_C}°C
+                      </td>
+                      <td className="px-3 py-2 text-right font-bold text-emerald-200">
+                        {s100.massFlow_tph} t/h · {s100.temp_C}°C
+                      </td>
+                      <td className="px-3 py-2 text-right text-amber-200">
+                        {s120.massFlow_tph} t/h · {s120.temp_C}°C
+                      </td>
+                      <td
+                        className={`px-3 py-2 text-right ${
+                          sSafe.status === 'critical' ? 'text-red-400 font-bold bg-red-950/30' : 'text-slate-300'
+                        }`}
+                      >
+                        {sSafe.massFlow_tph} t/h · {sSafe.temp_C}°C · {sSafe.pressure_bara}b
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

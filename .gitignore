@@ -1,0 +1,26 @@
+# Dependencies & Virtual Environments
+node_modules/
+backend/.venv/
+backend/__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+
+# Build & Cache Outputs
+dist/
+dist-ssr/
+*.tsbuildinfo
+.vite/
+
+# Logs & Environment
+*.log
+npm-debug.log*
+.env
+.env.local
+.env.*.local
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

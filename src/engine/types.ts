@@ -1,0 +1,347 @@
+export type OperatingCaseId =
+  | 'NOMINAL'
+  | 'TURNDOWN_50'
+  | 'TURNUP_120'
+  | 'SAFETY_BLOCKED_OUTLET'
+  | 'SAFETY_CW_FAILURE'
+  | 'SAFETY_FIRE'
+  | 'SAFETY_COMP_TRIP';
+
+export type SubPackageId =
+  | 'CORE'
+  | 'STEAM'
+  | 'HEATPUMP'
+  | 'COOLING'
+  | 'UTILITIES'
+  | 'CO2_COND';
+
+export type CO2ExportMode = 'PIPELINE_150BAR' | 'LIQUEFACTION_MINUS28C';
+
+export type MaturityGate = 'WIP' | 'IFR' | 'IFA' | 'IFC';
+
+export type EquipmentKind =
+  | 'blower'
+  | 'column'
+  | 'exchanger'
+  | 'reboiler'
+  | 'vessel'
+  | 'pump'
+  | 'psv'
+  | 'boiler'
+  | 'heatpump'
+  | 'coolingtower'
+  | 'tank'
+  | 'substation'
+  | 'compressor'
+  | 'dryer'
+  | 'chiller'
+  | 'bullet';
+
+export type CheckSeverity = 'ok' | 'warning' | 'critical';
+
+export interface DesignCheck {
+  id: string;
+  label: string;
+  value: string;
+  limit: string;
+  severity: CheckSeverity;
+  caseId: OperatingCaseId;
+  detail: string;
+}
+
+export interface EngineeringFormula {
+  name: string;
+  expression: string;
+  result: string;
+  governingCase: OperatingCaseId;
+}
+
+export interface Vec3 {
+  x: number;
+  y: number;
+  z: number;
+}
+
+export interface EquipmentGeometry {
+  diameter_m?: number;
+  height_m?: number;
+  length_m?: number;
+  width_m?: number;
+  cells?: number;
+  boundingBox: {
+    width: number;
+    height: number;
+    depth: number;
+  };
+}
+
+export interface EquipmentParamOverride {
+  position?: Vec3;
+  subPackage?: SubPackageId;
+  material?: string;
+  designMarginPct?: number;
+  customTag?: string;
+  hasBypassValve?: boolean;
+  hasControlLoop?: boolean;
+  insulation?: boolean;
+}
+
+export type PipeSupportType = 'ANCHOR' | 'GUIDE' | 'SHOE' | 'SPRING';
+
+export interface PipeSupport {
+  id: string;
+  streamId: string;
+  type: PipeSupportType;
+  position: Vec3;
+  segmentIndex: number;
+  t: number; // 0..1 along segment
+  load_kN: number;
+}
+
+export interface PipeRouteOverride {
+  customWaypoints?: Vec3[];
+  rackElevationOffset_m?: number;
+  lateralOffset_m?: number;
+  hasExpansionLoop?: boolean;
+  extraSupports?: { type: PipeSupportType; segmentIndex: number; t: number }[];
+  insulation_mm?: number;
+}
+
+export interface PipeStressResult {
+  streamId: string;
+  thermalGrowth_mm: number;
+  sustainedStress_MPa: number;
+  allowableHot_MPa: number;
+  sustainedRatio: number;
+  expansionStress_MPa: number;
+  allowableExpansion_MPa: number;
+  expansionRatio: number;
+  nozzleLoadRatio: number; // WRC-107 / API 610 screening ratio
+  maxSpan_m: number;
+  allowableSpan_m: number;
+  governingRatio: number;
+  status: CheckSeverity;
+  recommendation: string;
+}
+
+export interface ClashItem {
+  id: string;
+  severity: 'hard' | 'soft';
+  entityAId: string;
+  entityAType: 'equipment' | 'stream' | 'structure';
+  entityBId: string;
+  entityBType: 'equipment' | 'stream' | 'structure';
+  position: Vec3;
+  clearance_m: number; // negative = solid overlap
+  description: string;
+  fixableStreamId?: string;
+}
+
+export interface EquipmentNode {
+  id: string;
+  tag: string;
+  name: string;
+  kind: EquipmentKind;
+  subPackage: SubPackageId;
+  position: Vec3;
+  pfdPos: { x: number; y: number };
+  material: string;
+  designPressure_bara: number;
+  designTemp_C: number;
+  operatingPressure_bara: number;
+  operatingTemp_C: number;
+  duty_MW: number;
+  power_kW: number;
+  governingCase: OperatingCaseId;
+  governingReason: string;
+  capex_kUSD: number;
+  geometry: EquipmentGeometry;
+  parameters: Record<string, string | number>;
+  formulas: EngineeringFormula[];
+  checks: DesignCheck[];
+  hasBypassValve: boolean;
+  hasControlLoop: boolean;
+  insulation: boolean;
+  instruments: string[];
+  nozzleCount: number;
+  status: CheckSeverity;
+  activeInMode?: boolean;
+}
+
+export type FluidPhase =
+  | 'Gas'
+  | 'Liquid'
+  | 'Two-Phase'
+  | 'Steam'
+  | 'Utility'
+  | 'Dense-Phase'
+  | 'Cryo-Liquid'
+  | 'Electrical';
+
+export interface StreamEdge {
+  id: string;
+  lineNumber: string;
+  name: string;
+  fromId: string;
+  toId: string;
+  phase: FluidPhase;
+  pipeSpec: string;
+  nominalSize_in: number;
+  nominalDN: number;
+  insulation_mm: number;
+  massFlow_tph: number;
+  volFlow_m3h: number;
+  temp_C: number;
+  pressure_bara: number;
+  velocity_ms: number;
+  pressureDrop_bar: number;
+  length_m: number;
+  elbowCount: number;
+  waypoints: Vec3[];
+  supports: PipeSupport[];
+  hasExpansionLoop: boolean;
+  stress: PipeStressResult;
+  co2_wtPct: number;
+  h2o_wtPct: number;
+  amine_wtPct: number;
+  other_wtPct: number;
+  enthalpy_MW: number;
+  isTiePoint: boolean;
+  tiePointId?: string;
+  isReliefLine?: boolean;
+  activeInCase: boolean;
+  status: CheckSeverity;
+  controlValveTag?: string;
+}
+
+export interface TiePoint {
+  id: string;
+  streamId: string;
+  lineNumber: string;
+  fluid: string;
+  fromPackage: SubPackageId;
+  toPackage: SubPackageId;
+  fromTag: string;
+  toTag: string;
+  nominalSize_in: number;
+  flangeRating: string;
+  nominalFlow_tph: number;
+  maxFlow_tph: number;
+  designPressure_bara: number;
+  designTemp_C: number;
+  coord3D: Vec3;
+}
+
+export interface SubPackageSummary {
+  id: SubPackageId;
+  name: string;
+  shortName: string;
+  color: string;
+  vendorCategory: string;
+  selectedVendor: string;
+  vendorOptions: string[];
+  scopeDescription: string;
+  equipmentIds: string[];
+  tiePointsIn: TiePoint[];
+  tiePointsOut: TiePoint[];
+  totalCapex_kUSD: number;
+  totalPower_kW: number;
+  totalThermalDuty_MW: number;
+  envelope3D: {
+    minX: number;
+    maxX: number;
+    minZ: number;
+    maxZ: number;
+    maxY: number;
+    footprint_m2: number;
+    volume_m3: number;
+  };
+  ioCount: number;
+}
+
+export interface DesignBasis {
+  flueGasFlow_tph: number;
+  flueGasCO2_wtPct: number;
+  flueGasTemp_C: number;
+  captureTarget_pct: number;
+  amineConc_wtPct: number;
+  leanLoading: number;
+  richLoading: number;
+  crossApproachDT_C: number;
+  specificReboilerDuty_GJpt: number;
+  heatPumpEnabled: boolean;
+  heatPumpShare_pct: number;
+  heatPumpCOP: number;
+  cwSupplyTemp_C: number;
+  cwDeltaT_C: number;
+  designMargin_pct: number;
+  stripperPressure_bara: number;
+  co2ExportMode: CO2ExportMode;
+  pipelineExportP_bara: number; // Default 150 bara
+}
+
+export interface CaseDefinition {
+  id: OperatingCaseId;
+  code: string;
+  label: string;
+  shortLabel: string;
+  category: 'normal' | 'turndown' | 'turnup' | 'safety';
+  loadFactor: number;
+  description: string;
+  color: string;
+}
+
+export interface PlantKPIs {
+  co2Captured_tph: number;
+  co2Captured_tpd: number;
+  captureEfficiency_pct: number;
+  reboilerDuty_MW: number;
+  lpSteamFlow_tph: number;
+  steamSavedByHP_pct: number;
+  heatPumpDuty_MW: number;
+  coolingDuty_MW: number;
+  cwCirculation_m3h: number;
+  cwMakeup_m3h: number;
+  totalPower_MW: number;
+  co2CondPower_MW: number;
+  specificReboilerDuty_GJpt: number;
+  totalCapex_MUSD: number;
+  psvReliefLoad_tph: number;
+  psvOrificeLetter: string;
+  warningCount: number;
+  criticalCount: number;
+  hardClashCount: number;
+  softClashCount: number;
+  maxStressRatio: number;
+  overstressedLineCount: number;
+}
+
+export interface SolvedCaseSnapshot {
+  caseId: OperatingCaseId;
+  equipment: EquipmentNode[];
+  streams: StreamEdge[];
+  tiePoints: TiePoint[];
+  packages: SubPackageSummary[];
+  clashes: ClashItem[];
+  kpis: PlantKPIs;
+}
+
+export interface SolvedPlantModel {
+  basis: DesignBasis;
+  activeCaseId: OperatingCaseId;
+  active: SolvedCaseSnapshot;
+  allCases: Record<OperatingCaseId, SolvedCaseSnapshot>;
+}
+
+export interface EngineeringBranch {
+  id: string;
+  name: string;
+  revCode: string; // e.g., "REV 0A", "REV B"
+  gate: MaturityGate;
+  description: string;
+  timestamp: string;
+  basis: DesignBasis;
+  overrides: Record<string, EquipmentParamOverride>;
+  routeOverrides: Record<string, PipeRouteOverride>;
+  vendorSelections: Record<SubPackageId, string>;
+}
