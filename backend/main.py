@@ -15,6 +15,9 @@ from cad_exporters import generate_ifc43, generate_step_ap214
 from interop_bridges import (
     generate_aspen_plus_inp,
     generate_dexpi_pid_xml,
+    generate_dwsim_dwxmz,
+    generate_hysys_automation_py,
+    generate_hysys_hmb_xml,
     parse_aspen_hysys_csv,
 )
 from thermo_engine import run_rigorous_validation
@@ -45,6 +48,8 @@ def health() -> Dict[str, Any]:
             "ISO 10303-21 STEP AP214 B-Rep",
             "ISO 16739 IFC 4.3 Plant BIM",
             "DEXPI 1.3 P&ID XML",
+            "DWSIM Native .dwxmz Simulation",
+            "Aspen HYSYS Case Builder (.py) & XML",
             "Aspen Plus .INP & CSV Sync",
         ],
     }
@@ -91,10 +96,46 @@ def export_dexpi(payload: Dict[str, Any] = Body(...)) -> Response:
 @app.post("/api/export/aspen-inp")
 def export_aspen_inp(payload: Dict[str, Any] = Body(...)) -> PlainTextResponse:
     content = generate_aspen_plus_inp(payload)
+    plant_code = payload.get("plantCode", "SuperChE")
     case_id = payload.get("activeCaseId", "NOMINAL")
     return PlainTextResponse(
         content=content,
-        headers={"Content-Disposition": f'attachment; filename="SuperChE_CCUS_{case_id}.inp"'},
+        headers={"Content-Disposition": f'attachment; filename="SuperChE_{plant_code}_{case_id}.inp"'},
+    )
+
+
+@app.post("/api/export/dwsim")
+def export_dwsim(payload: Dict[str, Any] = Body(...)) -> Response:
+    content = generate_dwsim_dwxmz(payload)
+    plant_code = payload.get("plantCode", "SuperChE")
+    case_id = payload.get("activeCaseId", "NOMINAL")
+    return Response(
+        content=content,
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="SuperChE_{plant_code}_{case_id}.dwxmz"'},
+    )
+
+
+@app.post("/api/export/hysys-script")
+def export_hysys_script(payload: Dict[str, Any] = Body(...)) -> PlainTextResponse:
+    content = generate_hysys_automation_py(payload)
+    plant_code = payload.get("plantCode", "SuperChE")
+    case_id = payload.get("activeCaseId", "NOMINAL")
+    return PlainTextResponse(
+        content=content,
+        headers={"Content-Disposition": f'attachment; filename="SuperChE_{plant_code}_{case_id}_HYSYS.py"'},
+    )
+
+
+@app.post("/api/export/hysys-xml")
+def export_hysys_xml(payload: Dict[str, Any] = Body(...)) -> Response:
+    content = generate_hysys_hmb_xml(payload)
+    plant_code = payload.get("plantCode", "SuperChE")
+    case_id = payload.get("activeCaseId", "NOMINAL")
+    return Response(
+        content=content,
+        media_type="application/xml",
+        headers={"Content-Disposition": f'attachment; filename="SuperChE_{plant_code}_{case_id}_HYSYS_HMB.xml"'},
     )
 
 

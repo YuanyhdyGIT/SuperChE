@@ -155,7 +155,7 @@ export const ComputeInteropView: React.FC<ComputeInteropViewProps> = ({
     checkHealth().then((ok) => {
       if (ok) runValidation();
     });
-  }, [model.basis.co2ExportMode, model.activeCaseId]);
+  }, [model.plantId, model.basis.co2ExportMode, model.basis.safProductMode, model.activeCaseId]);
 
   const downloadFromBackend = async (endpoint: string, fallbackName: string, key: string) => {
     setExporting(key);
@@ -256,16 +256,46 @@ export const ComputeInteropView: React.FC<ComputeInteropViewProps> = ({
         </div>
       )}
 
-      {/* ================= 1. ENTERPRISE CAD / BIM / P&ID / SIMULATOR EXPORTERS ================= */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+      {/* ================= 1. ENTERPRISE CAD / BIM / P&ID / HMB SIMULATOR EXPORTERS ================= */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
         {[
+          {
+            key: 'dwsim',
+            title: 'DWSIM Simulation (.dwxmz)',
+            sub: 'Open-Source DWSIM Native Archive',
+            desc: 'Compressed DWSIM XML flowsheet with compounds, PropertyPackage, all MaterialStreams (T, P, Flow, Fracs), UnitOps & PFD layout.',
+            endpoint: '/api/export/dwsim',
+            filename: `SuperChE_${model.plantCode}_${model.activeCaseId}.dwxmz`,
+            icon: <FlaskConical className="w-4 h-4 text-sky-400" />,
+            btnColor: 'bg-sky-600 hover:bg-sky-500',
+          },
+          {
+            key: 'hysys_py',
+            title: 'Aspen HYSYS Builder (.py)',
+            sub: 'HYSYS ActiveX/COM → .hsc Case',
+            desc: 'Ready-to-run Python COM automation script that launches Aspen HYSYS, sets Fluid Package, creates all HMB streams & saves .hsc.',
+            endpoint: '/api/export/hysys-script',
+            filename: `SuperChE_${model.plantCode}_${model.activeCaseId}_HYSYS.py`,
+            icon: <Activity className="w-4 h-4 text-rose-400" />,
+            btnColor: 'bg-rose-600 hover:bg-rose-500',
+          },
+          {
+            key: 'hysys_xml',
+            title: 'HYSYS Multi-Case HMB (.xml)',
+            sub: 'All 7 Cases Structured XML',
+            desc: 'Complete 7-case HYSYS HMB workbook XML (50%, 100%, 120% & Safety) for stream auditing and commercial simulator import.',
+            endpoint: '/api/export/hysys-xml',
+            filename: `SuperChE_${model.plantCode}_HYSYS_HMB.xml`,
+            icon: <FileCode2 className="w-4 h-4 text-teal-400" />,
+            btnColor: 'bg-teal-600 hover:bg-teal-500',
+          },
           {
             key: 'step',
             title: 'STEP AP214 (.stp)',
             sub: 'SolidWorks / Inventor / FreeCAD',
-            desc: 'Exact ISO 10303-21 B-Rep manifold solids for all 23 equipment units + 3D routed pipes & U-loops.',
+            desc: 'Exact ISO 10303-21 B-Rep manifold solids for all equipment units + 3D routed pipes & Thermal Expansion U-loops.',
             endpoint: '/api/export/step',
-            filename: `SuperChE_3DPlant_${model.activeCaseId}.stp`,
+            filename: `SuperChE_${model.plantCode}_${model.activeCaseId}.stp`,
             icon: <Box className="w-4 h-4 text-amber-400" />,
             btnColor: 'bg-amber-600 hover:bg-amber-500',
           },
@@ -275,29 +305,21 @@ export const ComputeInteropView: React.FC<ComputeInteropViewProps> = ({
             sub: 'Autodesk Plant 3D / Navisworks / Revit',
             desc: 'ISO 16739 BIM with 6 Sub-Package IFCSYSTEM groups, extruded 3D solids & Engineering PropertySets.',
             endpoint: '/api/export/ifc',
-            filename: `SuperChE_PlantBIM_${model.activeCaseId}.ifc`,
+            filename: `SuperChE_${model.plantCode}_${model.activeCaseId}.ifc`,
             icon: <Cpu className="w-4 h-4 text-cyan-400" />,
             btnColor: 'bg-cyan-600 hover:bg-cyan-500',
           },
           {
             key: 'dexpi',
-            title: 'DEXPI 1.3 P&ID (.xml)',
-            sub: 'Plant 3D / AVEVA / SmartPlant',
-            desc: 'ProteusXML P&ID graph with POSC Caesar classes, nozzles, piping segments, control valves & tie-points.',
+            title: 'DEXPI 1.3 P&ID + Aspen (.xml/.inp)',
+            sub: 'Plant 3D / AVEVA / Aspen Plus',
+            desc: 'Download standards-compliant DEXPI 1.3 ProteusXML P&ID or ready-to-run Aspen Plus ENRTL-RK / PR-BM .INP deck.',
             endpoint: '/api/export/dexpi',
-            filename: `SuperChE_DEXPI13_PID_${model.activeCaseId}.xml`,
+            filename: `SuperChE_${model.plantCode}_DEXPI13.xml`,
+            secondaryEndpoint: '/api/export/aspen-inp',
+            secondaryFilename: `SuperChE_${model.plantCode}_${model.activeCaseId}.inp`,
             icon: <GitBranch className="w-4 h-4 text-purple-400" />,
             btnColor: 'bg-purple-600 hover:bg-purple-500',
-          },
-          {
-            key: 'aspen',
-            title: 'Aspen Plus Input (.inp)',
-            sub: 'ENRTL-RK + PR-BM Flowsheet',
-            desc: 'Ready-to-run Aspen Plus keyword deck with RadFrac Absorber/Stripper, MCompr & Dual-Mode CO₂ export.',
-            endpoint: '/api/export/aspen-inp',
-            filename: `SuperChE_CCUS_${model.activeCaseId}.inp`,
-            icon: <FileCode2 className="w-4 h-4 text-emerald-400" />,
-            btnColor: 'bg-emerald-600 hover:bg-emerald-500',
           },
         ].map((card) => (
           <div
@@ -312,14 +334,35 @@ export const ComputeInteropView: React.FC<ComputeInteropViewProps> = ({
               <div className="text-[10px] font-mono text-slate-400 mt-0.5">{card.sub}</div>
               <p className="text-[11px] text-slate-400 mt-2 leading-relaxed">{card.desc}</p>
             </div>
-            <button
-              onClick={() => downloadFromBackend(card.endpoint, card.filename, card.key)}
-              disabled={!health || exporting === card.key}
-              className={`w-full py-1.5 px-3 rounded-lg text-xs font-semibold text-white flex items-center justify-center gap-1.5 disabled:opacity-40 ${card.btnColor}`}
-            >
-              <Download className="w-3.5 h-3.5" />
-              {exporting === card.key ? 'Generating...' : `Export ${card.title.split(' ')[0]}`}
-            </button>
+            {'secondaryEndpoint' in card && card.secondaryEndpoint ? (
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  onClick={() => downloadFromBackend(card.endpoint, card.filename, card.key)}
+                  disabled={!health || exporting === card.key}
+                  className="py-1.5 px-2 rounded-lg text-xs font-semibold text-white flex items-center justify-center gap-1 disabled:opacity-40 bg-purple-600 hover:bg-purple-500"
+                >
+                  <Download className="w-3.5 h-3.5" /> DEXPI
+                </button>
+                <button
+                  onClick={() =>
+                    downloadFromBackend(card.secondaryEndpoint!, card.secondaryFilename!, 'aspen_inp')
+                  }
+                  disabled={!health || exporting === 'aspen_inp'}
+                  className="py-1.5 px-2 rounded-lg text-xs font-semibold text-white flex items-center justify-center gap-1 disabled:opacity-40 bg-emerald-600 hover:bg-emerald-500"
+                >
+                  <Download className="w-3.5 h-3.5" /> Aspen .INP
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={() => downloadFromBackend(card.endpoint, card.filename, card.key)}
+                disabled={!health || exporting === card.key}
+                className={`w-full py-1.5 px-3 rounded-lg text-xs font-semibold text-white flex items-center justify-center gap-1.5 disabled:opacity-40 ${card.btnColor}`}
+              >
+                <Download className="w-3.5 h-3.5" />
+                {exporting === card.key ? 'Generating...' : `Export ${card.title.split(' ')[0]}`}
+              </button>
+            )}
           </div>
         ))}
       </div>
@@ -331,7 +374,7 @@ export const ComputeInteropView: React.FC<ComputeInteropViewProps> = ({
             {/* Steam IAPWS-95 Card */}
             <div className="rounded-xl border border-orange-900/50 bg-slate-900/80 p-4 space-y-2 text-xs">
               <div className="text-[10px] font-mono uppercase font-bold text-orange-400 flex items-center gap-1.5">
-                <FlaskConical className="w-3.5 h-3.5" /> IAPWS-95 Saturated Steam (3.5 bara)
+                <FlaskConical className="w-3.5 h-3.5" /> IAPWS-95 Saturated Steam ({validation.steamValidation.pressure_bara} bara)
               </div>
               <div className="grid grid-cols-2 gap-2 font-mono">
                 <div className="p-2 rounded bg-slate-950 border border-slate-800">

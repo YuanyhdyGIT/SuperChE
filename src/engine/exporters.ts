@@ -1,4 +1,4 @@
-import { CASE_MAP, OPERATING_CASES } from './constants';
+import { getCaseDef } from './plantRegistry';
 import {
   buildCostEstimate,
   buildInstrumentIndex,
@@ -161,7 +161,7 @@ export function exportHMBCSV(model: SolvedPlantModel) {
   ];
 
   const rows: string[] = [headers.join(',')];
-  for (const c of OPERATING_CASES) {
+  for (const c of model.caseDefinitions) {
     const snap = model.allCases[c.id];
     for (const s of snap.streams) {
       rows.push(
@@ -234,7 +234,7 @@ export function exportEquipmentListCSV(model: SolvedPlantModel) {
         eq.designTemp_C,
         eq.duty_MW,
         eq.power_kW,
-        CASE_MAP[eq.governingCase].code,
+        getCaseDef(model, eq.governingCase).code,
         eq.position.x,
         eq.position.y,
         eq.position.z,
@@ -284,7 +284,7 @@ export function exportVendorRFQMarkdown(model: SolvedPlantModel, pkgId: SubPacka
     `| :--- | :--- | :--- | ---: | ---: | :--- | :--- |`,
     ...pkgEq.map(
       (e) =>
-        `| **${e.tag}** | ${e.name} | ${e.material} | ${e.designPressure_bara} | ${e.designTemp_C} | ${CASE_MAP[e.governingCase].shortLabel} | ${e.governingReason} |`
+        `| **${e.tag}** | ${e.name} | ${e.material} | ${e.designPressure_bara} | ${e.designTemp_C} | ${getCaseDef(model, e.governingCase).shortLabel} | ${e.governingReason} |`
     ),
     ``,
     `## 4. Managed Battery-Limit Tie-Points`,

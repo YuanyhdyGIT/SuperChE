@@ -1,12 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import {
-  CASE_MAP,
-  DEFAULT_DESIGN_BASIS,
-  DEFAULT_VENDOR_SELECTIONS,
-  INITIAL_BRANCHES,
-  OPERATING_CASES,
-} from './engine/constants';
-import {
   exportCostEstimateCSV,
   exportEquipmentListCSV,
   exportHMBCSV,
@@ -16,7 +9,13 @@ import {
   exportPlotPlanDXF,
 } from './engine/exporters';
 import { buildDefaultOpenPoints } from './engine/docGenerator';
-import { solvePlantModel } from './engine/plantSolver';
+import {
+  getCaseDef,
+  getDefaultBasisForPlant,
+  PLANT_LIST,
+  PLANT_TEMPLATES,
+  solvePlant,
+} from './engine/plantRegistry';
 import {
   DesignBasis,
   EngineeringBranch,
@@ -24,6 +23,7 @@ import {
   MaturityGate,
   OperatingCaseId,
   PipeRouteOverride,
+  PlantId,
   SubPackageId,
 } from './engine/types';
 import { ComputeInteropView } from './components/ComputeInteropView';
@@ -57,32 +57,65 @@ import {
 type WorkspaceView = '3D' | 'PFD' | 'PID' | '2D' | 'PACKAGES' | 'HMB' | 'DOCS' | 'COMPUTE' | 'REVISIONS';
 
 export function App() {
-  const [branches, setBranches] = useState<EngineeringBranch[]>(INITIAL_BRANCHES);
-  const [activeBranchId, setActiveBranchId] = useState<string>(INITIAL_BRANCHES[0].id);
+  const [plantId, setPlantId] = useState<PlantId>('BIOGAS_SAF');
+  const plantTemplate = PLANT_TEMPLATES[plantId];
 
-  const [basis, setBasis] = useState<DesignBasis>(DEFAULT_DESIGN_BASIS);
+  const [branchesByPlant, setBranchesByPlant] = useState<Record<PlantId, EngineeringBranch[]>>({
+    AMINE_CO2CCS: PLANT_TEMPLATES.AMINE_CO2CCS.initialBranches,
+    BIOGAS_SAF: PLANT_TEMPLATES.BIOGAS_SAF.initialBranches,
+  });
+  const [activeBranchIdByPlant, setActiveBranchIdByPlant] = useState<Record<PlantId, string>>({
+    AMINE_CO2CCS: PLANT_TEMPLATES.AMINE_CO2CCS.initialBranches[0].id,
+    BIOGAS_SAF: PLANT_TEMPLATES.BIOGAS_SAF.initialBranches[0].id,
+  });
+
+  const [basis, setBasis] = useState<DesignBasis>(() => getDefaultBasisForPlant('BIOGAS_SAF'));
   const [activeCaseId, setActiveCaseId] = useState<OperatingCaseId>('NOMINAL');
   const [activeView, setActiveView] = useState<WorkspaceView>('3D');
   const [overrides, setOverrides] = useState<Record<string, EquipmentParamOverride>>({});
   const [routeOverrides, setRouteOverrides] = useState<Record<string, PipeRouteOverride>>({});
-  const [vendorSelections, setVendorSelections] =
-    useState<Record<SubPackageId, string>>(DEFAULT_VENDOR_SELECTIONS);
+  const [vendorSelections, setVendorSelections] = useState<Record<SubPackageId, string>>(
+    PLANT_TEMPLATES.BIOGAS_SAF.defaultVendors
+  );
 
-  const [selectedId, setSelectedId] = useState<string | null>('C-102');
+  const [selectedId, setSelectedId] = useState<string | null>(
+    PLANT_TEMPLATES.BIOGAS_SAF.defaultSelectedId
+  );
   const [selectedType, setSelectedType] = useState<'equipment' | 'stream' | null>('equipment');
   const [highlightPackage, setHighlightPackage] = useState<SubPackageId | null>(null);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
 
+  const branches = branchesByPlant[plantId];
+  const activeBranchId = activeBranchIdByPlant[plantId];
   const activeBranch = branches.find((b) => b.id === activeBranchId) ?? branches[0];
 
-  // Single Source of Truth — solves all 7 cases + CCUS train + 3D clashes + B31.3 stress live
+  // Switch between Amine-CO2CCS and Biogas-SAF seamlessly!
+  const handleSwitchPlant = (nextId: PlantId) => {
+    if (nextId === plantId) return;
+    const tmpl = PLANT_TEMPLATES[nextId];
+    const nextBranches = branchesByPlant[nextId];
+    const nextBranch =
+      nextBranches.find((b) => b.id === activeBranchIdByPlant[nextId]) ?? nextBranches[0];
+    setPlantId(nextId);
+    setBasis({ ...nextBranch.basis });
+    setOverrides({ ...nextBranch.overrides });
+    setRouteOverrides({ ...nextBranch.routeOverrides });
+    setVendorSelections({ ...nextBranch.vendorSelections });
+    setActiveCaseId('NOMINAL');
+    setSelectedId(tmpl.defaultSelectedId);
+    setSelectedType('equipment');
+    setHighlightPackage(null);
+  };
+
+  // Single Source of Truth — solves active plant across all 7 cases + 3D clashes + B31.3 stress
   const model = useMemo(
-    () => solvePlantModel(basis, activeCaseId, overrides, vendorSelections, routeOverrides),
-    [basis, activeCaseId, overrides, vendorSelections, routeOverrides]
+    () => solvePlant(plantId, basis, activeCaseId, overrides, vendorSelections, routeOverrides),
+    [plantId, basis, activeCaseId, overrides, vendorSelections, routeOverrides]
   );
 
-  const activeCase = CASE_MAP[activeCaseId];
+  const activeCase = getCaseDef(model, activeCaseId);
   const { kpis } = model.active;
+  const isSaf = plantId === 'BIOGAS_SAF';
 
   const handleChangeBasis = (patch: Partial<DesignBasis>) => {
     setBasis((prev) => ({ ...prev, ...patch }));
@@ -111,19 +144,19 @@ export function App() {
   };
 
   const handleResetAll = () => {
-    setBasis(DEFAULT_DESIGN_BASIS);
+    setBasis(getDefaultBasisForPlant(plantId));
     setOverrides({});
     setRouteOverrides({});
-    setVendorSelections(DEFAULT_VENDOR_SELECTIONS);
+    setVendorSelections({ ...plantTemplate.defaultVendors });
     setHighlightPackage(null);
     setActiveCaseId('NOMINAL');
   };
 
-  // Revision Branching Handlers
+  // Revision Branching Handlers (scoped per plant)
   const handleCheckoutBranch = (branchId: string) => {
     const b = branches.find((x) => x.id === branchId);
     if (!b) return;
-    setActiveBranchId(b.id);
+    setActiveBranchIdByPlant((prev) => ({ ...prev, [plantId]: b.id }));
     setBasis({ ...b.basis });
     setOverrides({ ...b.overrides });
     setRouteOverrides({ ...b.routeOverrides });
@@ -131,8 +164,9 @@ export function App() {
   };
 
   const handleCommitCurrent = () => {
-    setBranches((prev) =>
-      prev.map((b) =>
+    setBranchesByPlant((prev) => ({
+      ...prev,
+      [plantId]: prev[plantId].map((b) =>
         b.id === activeBranchId
           ? {
               ...b,
@@ -143,14 +177,15 @@ export function App() {
               timestamp: new Date().toLocaleTimeString(),
             }
           : b
-      )
-    );
+      ),
+    }));
   };
 
   const handleCreateBranch = (name: string, description: string) => {
     const revLetter = String.fromCharCode(65 + branches.length);
     const created: EngineeringBranch = {
       id: `branch-${Date.now()}`,
+      plantId,
       name,
       revCode: `REV 0${revLetter}`,
       gate: 'WIP',
@@ -161,22 +196,19 @@ export function App() {
       routeOverrides: { ...routeOverrides },
       vendorSelections: { ...vendorSelections },
     };
-    setBranches((prev) => [...prev, created]);
-    setActiveBranchId(created.id);
+    setBranchesByPlant((prev) => ({ ...prev, [plantId]: [...prev[plantId], created] }));
+    setActiveBranchIdByPlant((prev) => ({ ...prev, [plantId]: created.id }));
   };
 
   const handlePromoteGate = (branchId: string, nextGate: MaturityGate) => {
-    setBranches((prev) =>
-      prev.map((b) =>
+    setBranchesByPlant((prev) => ({
+      ...prev,
+      [plantId]: prev[plantId].map((b) =>
         b.id === branchId
-          ? {
-              ...b,
-              gate: nextGate,
-              revCode: nextGate === 'IFC' ? 'REV 0 (IFC)' : b.revCode,
-            }
+          ? { ...b, gate: nextGate, revCode: nextGate === 'IFC' ? 'REV 0 (IFC)' : b.revCode }
           : b
-      )
-    );
+      ),
+    }));
   };
 
   const selectEquipment = (id: string) => {
@@ -205,27 +237,31 @@ export function App() {
     <div className="h-screen w-screen flex flex-col bg-slate-950 text-slate-100 overflow-hidden">
       {/* ================= TOP HEADER BAR ================= */}
       <header className="h-12 shrink-0 bg-slate-900 border-b border-slate-800 px-3 flex items-center justify-between gap-2 z-20">
-        {/* Brand + Active Revision Badge */}
-        <div className="flex items-center gap-2.5 shrink-0">
+        {/* Brand + Process Plant Selector (Amine-CO2CCS <-> Biogas-SAF) */}
+        <div className="flex items-center gap-2 shrink-0">
           <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-blue-500/20">
             <Cpu className="w-4 h-4 text-slate-950" />
           </div>
-          <div>
-            <div className="flex items-center gap-1.5 leading-none">
-              <span className="font-bold text-sm tracking-tight text-white">SuperChE</span>
-              <button
-                onClick={() => setActiveView('REVISIONS')}
-                className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/40 hover:bg-purple-500/30"
-                title="Switch Engineering Branch or Compare Options"
-              >
-                {activeBranch.revCode} · {activeBranch.gate}
-              </button>
-            </div>
-            <div className="text-[10px] text-slate-400 leading-tight hidden sm:block">
-              {basis.co2ExportMode === 'PIPELINE_150BAR'
-                ? `CCUS Pipeline (${basis.pipelineExportP_bara} bara)`
-                : 'CCUS Liquefaction (-28°C)'}
-            </div>
+          <div className="flex items-center gap-1.5">
+            <span className="font-bold text-sm tracking-tight text-white">SuperChE</span>
+            <select
+              value={plantId}
+              onChange={(e) => handleSwitchPlant(e.target.value as PlantId)}
+              className="bg-slate-950 border border-cyan-500/50 rounded-md px-2 py-0.5 text-xs font-mono font-bold text-cyan-300 cursor-pointer focus:outline-none hover:border-cyan-400"
+              title="Switch Active SuperChE Process Plant"
+            >
+              {PLANT_LIST.map((p) => (
+                <option key={p.id} value={p.id} className="bg-slate-900 text-slate-100">
+                  {p.code}
+                </option>
+              ))}
+            </select>
+            <button
+              onClick={() => setActiveView('REVISIONS')}
+              className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/40 hover:bg-purple-500/30 hidden 2xl:inline"
+            >
+              {activeBranch.revCode} · {activeBranch.gate}
+            </button>
           </div>
         </div>
 
@@ -237,7 +273,7 @@ export function App() {
               <button
                 key={item.id}
                 onClick={() => setActiveView(item.id)}
-                className={`px-2 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition-all whitespace-nowrap ${
+                className={`px-2 py-1 rounded-md text-xs font-medium flex items-center gap-1 transition-all whitespace-nowrap ${
                   active
                     ? 'bg-blue-600 text-white shadow'
                     : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/80'
@@ -262,7 +298,7 @@ export function App() {
               onChange={(e) => setActiveCaseId(e.target.value as OperatingCaseId)}
               className="bg-transparent text-xs font-mono font-semibold text-slate-100 focus:outline-none cursor-pointer"
             >
-              {OPERATING_CASES.map((c) => (
+              {model.caseDefinitions.map((c) => (
                 <option key={c.id} value={c.id} className="bg-slate-900 text-slate-100">
                   [{c.code}] {c.shortLabel}
                 </option>
@@ -354,22 +390,47 @@ export function App() {
       {/* ================= LIVE KPI & CAD TELEMETRY RIBBON ================= */}
       <div className="h-9 shrink-0 bg-slate-950 border-b border-slate-800/90 px-4 flex items-center justify-between gap-4 text-[11px] font-mono overflow-x-auto">
         <div className="flex items-center gap-4 shrink-0">
-          <div>
-            <span className="text-slate-500">CO₂: </span>
-            <span className="text-emerald-400 font-bold">{kpis.co2Captured_tpd} TPD</span>
-          </div>
-          <div>
-            <span className="text-slate-500">STEAM: </span>
-            <span className="text-amber-300 font-bold">{kpis.lpSteamFlow_tph} t/h</span>
-            {kpis.steamSavedByHP_pct > 0 && (
-              <span className="text-purple-400"> (-{kpis.steamSavedByHP_pct}%)</span>
-            )}
-          </div>
-          <div>
-            <span className="text-slate-500">POWER: </span>
-            <span className="text-yellow-300 font-bold">{kpis.totalPower_MW} MWe</span>
-            <span className="text-pink-400"> (CO₂:{kpis.co2CondPower_MW})</span>
-          </div>
+          {isSaf ? (
+            <>
+              <div>
+                <span className="text-slate-500">SAF (JET-A1): </span>
+                <span className="text-emerald-400 font-bold">{kpis.primaryProductValue}</span>
+              </div>
+              <div>
+                <span className="text-slate-500">C-EFF: </span>
+                <span className="text-cyan-300 font-bold">{kpis.captureEfficiency_pct}%</span>
+                <span className="text-slate-500"> ({kpis.specificReboilerDuty_GJpt}% LHV)</span>
+              </div>
+              <div>
+                <span className="text-slate-500">STEAM GEN: </span>
+                <span className="text-amber-300 font-bold">{kpis.lpSteamFlow_tph} t/h</span>
+              </div>
+              <div>
+                <span className="text-slate-500">NET POWER: </span>
+                <span className="text-yellow-300 font-bold">{kpis.totalPower_MW} MWe</span>
+                <span className="text-purple-400"> (PEM:{kpis.co2CondPower_MW})</span>
+              </div>
+            </>
+          ) : (
+            <>
+              <div>
+                <span className="text-slate-500">CO₂: </span>
+                <span className="text-emerald-400 font-bold">{kpis.co2Captured_tpd} TPD</span>
+              </div>
+              <div>
+                <span className="text-slate-500">STEAM: </span>
+                <span className="text-amber-300 font-bold">{kpis.lpSteamFlow_tph} t/h</span>
+                {kpis.steamSavedByHP_pct > 0 && (
+                  <span className="text-purple-400"> (-{kpis.steamSavedByHP_pct}%)</span>
+                )}
+              </div>
+              <div>
+                <span className="text-slate-500">POWER: </span>
+                <span className="text-yellow-300 font-bold">{kpis.totalPower_MW} MWe</span>
+                <span className="text-pink-400"> (CO₂:{kpis.co2CondPower_MW})</span>
+              </div>
+            </>
+          )}
           <div>
             <span className="text-slate-500">COOLING: </span>
             <span className="text-cyan-300 font-bold">{kpis.coolingDuty_MW} MW</span>
@@ -379,7 +440,7 @@ export function App() {
             <span className="text-slate-200 font-bold">${kpis.totalCapex_MUSD}M</span>
           </div>
           <div>
-            <span className="text-slate-500">B31.3 MAX: </span>
+            <span className="text-slate-500">B31.3: </span>
             <span
               className={`font-bold ${
                 kpis.maxStressRatio > 1.0
@@ -403,7 +464,7 @@ export function App() {
                   : 'text-emerald-400'
               }`}
             >
-              {kpis.hardClashCount}H / {kpis.softClashCount}S
+              {kpis.hardClashCount}H/{kpis.softClashCount}S
             </span>
           </div>
         </div>
@@ -529,6 +590,7 @@ export function App() {
           )}
           {activeView === 'REVISIONS' && (
             <RevisionsView
+              plantId={plantId}
               branches={branches}
               activeBranchId={activeBranchId}
               activeCaseId={activeCaseId}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { CASE_MAP, SUB_PACKAGE_LIST, SUB_PACKAGE_META } from '../engine/constants';
+import { getCaseDef, getPackageColor } from '../engine/plantRegistry';
 import {
   EquipmentParamOverride,
   PipeRouteOverride,
@@ -330,8 +330,9 @@ export const ParametricInspector: React.FC<ParametricInspectorProps> = ({
 
   // Equipment Inspector
   if (!eq) return null;
-  const pkgMeta = SUB_PACKAGE_META[eq.subPackage];
-  const govCase = CASE_MAP[eq.governingCase];
+  const pkgColor = getPackageColor(model, eq.subPackage);
+  const govCase = getCaseDef(model, eq.governingCase);
+  const pkgIds = model.active.packages.map((p) => p.id);
 
   const nudgePos = (axis: 'x' | 'y' | 'z', val: number) => {
     onUpdateOverride(eq.id, {
@@ -348,9 +349,9 @@ export const ParametricInspector: React.FC<ParametricInspectorProps> = ({
             <span
               className="text-[10px] font-mono px-1.5 py-0.5 rounded"
               style={{
-                backgroundColor: `${pkgMeta.color}25`,
-                color: pkgMeta.color,
-                border: `1px solid ${pkgMeta.color}66`,
+                backgroundColor: `${pkgColor}25`,
+                color: pkgColor,
+                border: `1px solid ${pkgColor}66`,
               }}
             >
               {eq.subPackage}
@@ -373,7 +374,7 @@ export const ParametricInspector: React.FC<ParametricInspectorProps> = ({
         {/* Constraint Checks */}
         <div className="space-y-1.5">
           <div className="text-[10px] font-mono uppercase tracking-wider text-slate-500">
-            Design Constraint Checks ({CASE_MAP[model.activeCaseId].code})
+            Design Constraint Checks ({getCaseDef(model, model.activeCaseId).code})
           </div>
           {eq.checks.map((chk) => (
             <div
@@ -444,7 +445,7 @@ export const ParametricInspector: React.FC<ParametricInspectorProps> = ({
                 }
                 className="w-full mt-0.5 bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-[11px] font-mono text-slate-200"
               >
-                {SUB_PACKAGE_LIST.map((pid) => (
+                {pkgIds.map((pid) => (
                   <option key={pid} value={pid}>
                     {pid}
                   </option>

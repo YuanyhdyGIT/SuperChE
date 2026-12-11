@@ -1,3 +1,5 @@
+export type PlantId = 'AMINE_CO2CCS' | 'BIOGAS_SAF';
+
 export type OperatingCaseId =
   | 'NOMINAL'
   | 'TURNDOWN_50'
@@ -7,15 +9,10 @@ export type OperatingCaseId =
   | 'SAFETY_FIRE'
   | 'SAFETY_COMP_TRIP';
 
-export type SubPackageId =
-  | 'CORE'
-  | 'STEAM'
-  | 'HEATPUMP'
-  | 'COOLING'
-  | 'UTILITIES'
-  | 'CO2_COND';
+export type SubPackageId = string;
 
 export type CO2ExportMode = 'PIPELINE_150BAR' | 'LIQUEFACTION_MINUS28C';
+export type SAFProductMode = 'MAX_SAF' | 'MAX_DIESEL_SAF';
 
 export type MaturityGate = 'WIP' | 'IFR' | 'IFA' | 'IFC';
 
@@ -35,7 +32,10 @@ export type EquipmentKind =
   | 'compressor'
   | 'dryer'
   | 'chiller'
-  | 'bullet';
+  | 'bullet'
+  | 'reactor'
+  | 'turbine'
+  | 'electrolyzer';
 
 export type CheckSeverity = 'ok' | 'warning' | 'critical';
 
@@ -94,7 +94,7 @@ export interface PipeSupport {
   type: PipeSupportType;
   position: Vec3;
   segmentIndex: number;
-  t: number; // 0..1 along segment
+  t: number;
   load_kN: number;
 }
 
@@ -116,7 +116,7 @@ export interface PipeStressResult {
   expansionStress_MPa: number;
   allowableExpansion_MPa: number;
   expansionRatio: number;
-  nozzleLoadRatio: number; // WRC-107 / API 610 screening ratio
+  nozzleLoadRatio: number;
   maxSpan_m: number;
   allowableSpan_m: number;
   governingRatio: number;
@@ -132,7 +132,7 @@ export interface ClashItem {
   entityBId: string;
   entityBType: 'equipment' | 'stream' | 'structure';
   position: Vec3;
-  clearance_m: number; // negative = solid overlap
+  clearance_m: number;
   description: string;
   fixableStreamId?: string;
 }
@@ -176,6 +176,9 @@ export type FluidPhase =
   | 'Utility'
   | 'Dense-Phase'
   | 'Cryo-Liquid'
+  | 'Syngas'
+  | 'Hydrocarbon'
+  | 'Hydrogen'
   | 'Electrical';
 
 export interface StreamEdge {
@@ -205,6 +208,7 @@ export interface StreamEdge {
   h2o_wtPct: number;
   amine_wtPct: number;
   other_wtPct: number;
+  compLabel?: string; // Optional plant-specific composition summary (e.g. CH4/CO2/H2/CO/SAF)
   enthalpy_MW: number;
   isTiePoint: boolean;
   tiePointId?: string;
@@ -260,6 +264,7 @@ export interface SubPackageSummary {
 }
 
 export interface DesignBasis {
+  // --- Amine-CO2CCS Drivers ---
   flueGasFlow_tph: number;
   flueGasCO2_wtPct: number;
   flueGasTemp_C: number;
@@ -277,7 +282,17 @@ export interface DesignBasis {
   designMargin_pct: number;
   stripperPressure_bara: number;
   co2ExportMode: CO2ExportMode;
-  pipelineExportP_bara: number; // Default 150 bara
+  pipelineExportP_bara: number;
+
+  // --- Biogas-SAF Drivers (optional / defaulted for Biogas-SAF plant) ---
+  biogasFlow_Nm3h?: number; // Default 10,000 Nm3/h
+  biogasCH4_volPct?: number; // Default 60%
+  reformerTemp_C?: number; // Default 880 C
+  ftPressure_bara?: number; // Default 22 bara
+  ftCOConversion_pct?: number; // Default 78%
+  greenH2BoostEnabled?: boolean; // Toggle EL-601 Electrolyzer Carbon-Utilization Boost
+  greenH2Boost_MW?: number; // Electrolyzer size, default 18 MWe
+  safProductMode?: SAFProductMode; // MAX_SAF vs MAX_DIESEL_SAF
 }
 
 export interface CaseDefinition {
@@ -292,19 +307,19 @@ export interface CaseDefinition {
 }
 
 export interface PlantKPIs {
-  co2Captured_tph: number;
-  co2Captured_tpd: number;
-  captureEfficiency_pct: number;
-  reboilerDuty_MW: number;
-  lpSteamFlow_tph: number;
-  steamSavedByHP_pct: number;
-  heatPumpDuty_MW: number;
+  co2Captured_tph: number; // In Biogas-SAF: SAF + Distillate total liquid product (t/h)
+  co2Captured_tpd: number; // In Biogas-SAF: SAF + Distillate TPD
+  captureEfficiency_pct: number; // In Biogas-SAF: Overall Carbon-to-Liquids Efficiency %
+  reboilerDuty_MW: number; // In Biogas-SAF: Reformer + FT Steam Heat Duty (MWth)
+  lpSteamFlow_tph: number; // In Biogas-SAF: Net Export/Internal MP Steam (t/h)
+  steamSavedByHP_pct: number; // In Biogas-SAF: Power Offset by Steam Turbine %
+  heatPumpDuty_MW: number; // In Biogas-SAF: FT Reactor Exothermic Steam Gen (MWth)
   coolingDuty_MW: number;
   cwCirculation_m3h: number;
   cwMakeup_m3h: number;
   totalPower_MW: number;
-  co2CondPower_MW: number;
-  specificReboilerDuty_GJpt: number;
+  co2CondPower_MW: number; // In Biogas-SAF: Electrolyzer / Compression Power (MWe)
+  specificReboilerDuty_GJpt: number; // In Biogas-SAF: Overall Thermal Efficiency (% LHV)
   totalCapex_MUSD: number;
   psvReliefLoad_tph: number;
   psvOrificeLetter: string;
@@ -314,6 +329,11 @@ export interface PlantKPIs {
   softClashCount: number;
   maxStressRatio: number;
   overstressedLineCount: number;
+  // Plant-agnostic primary product display helpers
+  primaryProductLabel?: string; // "CO₂ Captured" vs "SAF (Jet-A1) Output"
+  primaryProductValue?: string; // "499.5 TPD" vs "36,400 L/d (27.8 TPD)"
+  secondaryMetricLabel?: string;
+  secondaryMetricValue?: string;
 }
 
 export interface SolvedCaseSnapshot {
@@ -327,6 +347,12 @@ export interface SolvedCaseSnapshot {
 }
 
 export interface SolvedPlantModel {
+  plantId: PlantId;
+  plantCode: string; // "Amine-CO2CCS" or "Biogas-SAF"
+  plantTitle: string;
+  feedLabel: string;
+  productLabel: string;
+  caseDefinitions: CaseDefinition[];
   basis: DesignBasis;
   activeCaseId: OperatingCaseId;
   active: SolvedCaseSnapshot;
@@ -335,8 +361,9 @@ export interface SolvedPlantModel {
 
 export interface EngineeringBranch {
   id: string;
+  plantId: PlantId;
   name: string;
-  revCode: string; // e.g., "REV 0A", "REV B"
+  revCode: string;
   gate: MaturityGate;
   description: string;
   timestamp: string;

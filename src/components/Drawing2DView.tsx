@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CASE_MAP, SUB_PACKAGE_META } from '../engine/constants';
+import { getCaseDef, getPackageColor } from '../engine/plantRegistry';
 import { exportPlotPlanDXF } from '../engine/exporters';
 import { SolvedPlantModel } from '../engine/types';
 import { Download, FileCode2, Layers, Ruler } from 'lucide-react';
@@ -31,7 +31,7 @@ export const Drawing2DView: React.FC<Drawing2DViewProps> = ({
 
   const { equipment, streams, packages, tiePoints } = model.active;
   const eqMap = Object.fromEntries(equipment.map((e) => [e.id, e]));
-  const activeCase = CASE_MAP[model.activeCaseId];
+  const activeCase = getCaseDef(model, model.activeCaseId);
 
   const downloadSVG = () => {
     const el = document.getElementById('superche-2d-cad-svg');
@@ -264,7 +264,7 @@ export const Drawing2DView: React.FC<Drawing2DViewProps> = ({
                 const cy = mapPlanZ(eq.position.z);
                 const isSel = selectedType === 'equipment' && selectedId === eq.id;
                 const stroke = isSel ? '#fbbf24' : '#e2e8f0';
-                const fill = SUB_PACKAGE_META[eq.subPackage].color;
+                const fill = getPackageColor(model, eq.subPackage);
 
                 return (
                   <g
@@ -387,7 +387,7 @@ export const Drawing2DView: React.FC<Drawing2DViewProps> = ({
                   const baseY = mapElevY(eq.position.y);
                   const topY = baseY - h;
                   const isSel = selectedType === 'equipment' && selectedId === eq.id;
-                  const color = SUB_PACKAGE_META[eq.subPackage].color;
+                  const color = getPackageColor(model, eq.subPackage);
 
                   return (
                     <g
@@ -614,7 +614,7 @@ export const Drawing2DView: React.FC<Drawing2DViewProps> = ({
               SUPERCHE DIGITAL PLANT PLATFORM
             </text>
             <text x={278} y={16} fill="#f8fafc" fontSize={10} fontWeight="bold" fontFamily="JetBrains Mono, monospace">
-              CO₂ CAPTURE PLANT ({model.allCases.NOMINAL.kpis.co2Captured_tpd} TPD)
+              {model.plantCode.toUpperCase()} ({model.productLabel})
             </text>
 
             <text x={10} y={40} fill="#e2e8f0" fontSize={9.5} fontFamily="JetBrains Mono, monospace">

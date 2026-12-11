@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { SUB_PACKAGE_META } from '../engine/constants';
+import { getPackageColor } from '../engine/plantRegistry';
 import {
   EquipmentNode,
   PipeRouteOverride,
@@ -42,7 +42,7 @@ function getStressColor(ratio: number): number {
   return 0x10b981;
 }
 
-function getStreamColor(stream: StreamEdge, mode: ColorMode, fromPkg: SubPackageId): number {
+function getStreamColor(stream: StreamEdge, mode: ColorMode, pkgColorHex: string): number {
   if (!stream.activeInCase) return 0x475569;
   if (mode === 'stress') {
     return getStressColor(stream.stress.governingRatio);
@@ -50,13 +50,16 @@ function getStreamColor(stream: StreamEdge, mode: ColorMode, fromPkg: SubPackage
   if (mode === 'status') {
     if (stream.status === 'critical') return 0xef4444;
     if (stream.status === 'warning') return 0xf59e0b;
-    const tNorm = Math.max(0, Math.min(1, (stream.temp_C + 30) / 175));
+    const tNorm = Math.max(0, Math.min(1, (stream.temp_C + 30) / 350));
     return new THREE.Color().setHSL(0.62 - tNorm * 0.62, 0.85, 0.52).getHex();
   }
   if (mode === 'package') {
-    return new THREE.Color(SUB_PACKAGE_META[fromPkg].color).getHex();
+    return new THREE.Color(pkgColorHex).getHex();
   }
   if (stream.isReliefLine) return 0xef4444;
+  if (stream.phase === 'Hydrogen') return 0xc084fc;
+  if (stream.phase === 'Syngas') return 0xf59e0b;
+  if (stream.phase === 'Hydrocarbon') return 0xec4899;
   if (stream.phase === 'Cryo-Liquid') return 0x67e8f9;
   if (stream.phase === 'Dense-Phase') return 0xf472b6;
   if (stream.phase === 'Steam') return stream.id === 'S-15' ? 0xc084fc : 0xf97316;
@@ -67,20 +70,26 @@ function getStreamColor(stream: StreamEdge, mode: ColorMode, fromPkg: SubPackage
   return 0x60a5fa;
 }
 
-function getEquipmentBaseColor(eq: EquipmentNode, mode: ColorMode): number {
+function getEquipmentBaseColor(eq: EquipmentNode, mode: ColorMode, pkgColorHex: string): number {
   if (mode === 'status' || mode === 'stress') {
     if (eq.status === 'critical') return 0xdc2626;
     if (eq.status === 'warning') return 0xd97706;
     if (mode === 'stress') return 0x334155;
-    const tNorm = Math.max(0, Math.min(1, (eq.operatingTemp_C + 30) / 175));
+    const tNorm = Math.max(0, Math.min(1, (eq.operatingTemp_C + 30) / 350));
     return new THREE.Color().setHSL(0.58 - tNorm * 0.55, 0.55, 0.45).getHex();
   }
   if (mode === 'package') {
-    return new THREE.Color(SUB_PACKAGE_META[eq.subPackage].color).getHex();
+    return new THREE.Color(pkgColorHex).getHex();
   }
   switch (eq.kind) {
     case 'column':
       return 0xcbd5e1;
+    case 'reactor':
+      return 0x94a3b8;
+    case 'turbine':
+      return 0x0284c7;
+    case 'electrolyzer':
+      return 0x9333ea;
     case 'reboiler':
       return 0xd97706;
     case 'exchanger':
@@ -118,10 +127,11 @@ function getEquipmentBaseColor(eq: EquipmentNode, mode: ColorMode): number {
 
 function buildEquipmentMesh(
   eq: EquipmentNode,
+  pkgColorHex: string,
   mode: ColorMode,
   isSelected: boolean,
   isDimmed: boolean,
-  isBypassedHP: boolean,
+  isBypassed: boolean,
   fanRefs: THREE.Object3D[],
   beaconRefs: THREE.Object3D[]
 ): THREE.Group {
@@ -129,7 +139,7 @@ function buildEquipmentMesh(
   group.position.set(eq.position.x, eq.position.y, eq.position.z);
   group.userData = { entityType: 'equipment', entityId: eq.id };
 
-  const baseColor = isBypassedHP ? 0x334155 : getEquipmentBaseColor(eq, mode);
+  const baseColor = isBypassed ? 0x334155 : getEquipmentBaseColor(eq, mode, pkgColorHex);
   const metalMat = new THREE.MeshStandardMaterial({
     color: baseColor,
     metalness: eq.kind === 'coolingtower' || eq.kind === 'substation' ? 0.25 : 0.62,
@@ -140,8 +150,8 @@ function buildEquipmentMesh(
       ? new THREE.Color(0x991b1b)
       : new THREE.Color(0x000000),
     emissiveIntensity: isSelected ? 0.35 : eq.status === 'critical' ? 0.3 : 0,
-    transparent: isDimmed || isBypassedHP,
-    opacity: isDimmed ? 0.25 : isBypassedHP ? 0.45 : 1,
+    transparent: isDimmed || isBypassed,
+    opacity: isDimmed ? 0.25 : isBypassed ? 0.45 : 1,
   });
 
   const darkSteelMat = new THREE.MeshStandardMaterial({
@@ -161,7 +171,7 @@ function buildEquipmentMesh(
   });
 
   const accentMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(SUB_PACKAGE_META[eq.subPackage].color),
+    color: new THREE.Color(pkgColorHex),
     metalness: 0.4,
     roughness: 0.4,
     transparent: isDimmed,
@@ -470,6 +480,71 @@ function buildEquipmentMesh(
     const tx = tagMesh(new THREE.Mesh(new THREE.BoxGeometry(L * 0.22, H * 0.68, W * 0.68), darkSteelMat));
     tx.position.set(L * 0.36, 0.35 + (H * 0.68) / 2, 0);
     group.add(tx);
+  } else if (eq.kind === 'reactor') {
+    // Heavy-wall catalytic fixed-bed / multitubular reactor (ATR Reformer, FT Reactor, Hydrocracker)
+    const D = eq.geometry.diameter_m ?? 2.4;
+    const H = eq.geometry.height_m ?? 11.5;
+    const R = D / 2;
+    const pad = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(R + 0.6, R + 0.7, 0.5, 24), concreteMat));
+    pad.position.y = 0.25;
+    group.add(pad);
+
+    const legs = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(R * 0.88, R * 0.95, 1.8, 20), darkSteelMat));
+    legs.position.y = 1.4;
+    group.add(legs);
+
+    const bodyH = Math.max(4, H - 2.6);
+    const body = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(R, R, bodyH, 28), metalMat));
+    body.position.y = 2.3 + bodyH / 2;
+    group.add(body);
+
+    const dome = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(R, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2), accentMat));
+    dome.scale.set(1, 0.65, 1);
+    dome.position.y = 2.3 + bodyH;
+    group.add(dome);
+
+    // Reactor cooling/catalyst bands
+    for (const frac of [0.3, 0.65]) {
+      const ring = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(R + 0.08, R + 0.08, 0.45, 28), accentMat));
+      ring.position.y = 2.3 + bodyH * frac;
+      group.add(ring);
+    }
+  } else if (eq.kind === 'turbine') {
+    // Steam Turbine Generator Skid (ST-501)
+    const L = eq.geometry.length_m ?? 5.4;
+    const W = eq.geometry.width_m ?? 3.0;
+    const base = tagMesh(new THREE.Mesh(new THREE.BoxGeometry(L + 0.4, 0.4, W + 0.4), concreteMat));
+    base.position.y = 0.2;
+    group.add(base);
+
+    const casing = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.15, L * 0.48, 20), metalMat));
+    casing.rotation.z = Math.PI / 2;
+    casing.position.set(-L * 0.2, 1.65, 0);
+    group.add(casing);
+
+    const gen = tagMesh(new THREE.Mesh(new THREE.BoxGeometry(L * 0.42, 1.8, W * 0.68), accentMat));
+    gen.position.set(L * 0.24, 1.45, 0);
+    group.add(gen);
+  } else if (eq.kind === 'electrolyzer') {
+    // Modular Containerized PEM Green H2 Electrolyzer Stack Modules (EL-601)
+    const L = eq.geometry.length_m ?? 7.5;
+    const W = eq.geometry.width_m ?? 3.4;
+    const H = eq.geometry.height_m ?? 3.4;
+    const skid = tagMesh(new THREE.Mesh(new THREE.BoxGeometry(L + 0.4, 0.3, W + 0.4), concreteMat));
+    skid.position.y = 0.15;
+    group.add(skid);
+
+    const enclosure = tagMesh(new THREE.Mesh(new THREE.BoxGeometry(L, H * 0.82, W), metalMat));
+    enclosure.position.y = 0.3 + H * 0.41;
+    group.add(enclosure);
+
+    // PEM H2/O2 separator drums on top
+    for (const sx of [-L * 0.24, L * 0.24]) {
+      const drum = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, L * 0.36, 16), accentMat));
+      drum.rotation.z = Math.PI / 2;
+      drum.position.set(sx, 0.3 + H * 0.82 + 0.48, 0);
+      group.add(drum);
+    }
   } else if (eq.kind === 'psv') {
     const body = tagMesh(new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.15, 16), metalMat));
     body.position.y = 0.58;
@@ -503,7 +578,7 @@ function buildEquipmentMesh(
 
 function buildPipeFromWaypoints(
   stream: StreamEdge,
-  fromEq: EquipmentNode,
+  pkgColorHex: string,
   mode: ColorMode,
   isSelected: boolean,
   isDimmed: boolean,
@@ -511,7 +586,7 @@ function buildPipeFromWaypoints(
 ): THREE.Group {
   const group = new THREE.Group();
   const radius = Math.max(0.08, Math.min(0.44, (stream.nominalSize_in * 0.0254) / 2));
-  const color = isSelected ? 0xfbbf24 : getStreamColor(stream, mode, fromEq.subPackage);
+  const color = isSelected ? 0xfbbf24 : getStreamColor(stream, mode, pkgColorHex);
 
   const mat = new THREE.MeshStandardMaterial({
     color,
@@ -825,20 +900,23 @@ export const Plant3DViewer: React.FC<Plant3DViewerProps> = ({
     for (const eq of equipment) {
       const isSelected = selectedType === 'equipment' && selectedId === eq.id;
       const isDimmed = highlightPackage !== null && eq.subPackage !== highlightPackage;
-      const isBypassedHP = eq.id === 'HP-301' && !model.basis.heatPumpEnabled;
+      const isBypassed =
+        (eq.id === 'HP-301' && !model.basis.heatPumpEnabled) ||
+        (eq.id === 'EL-601' && !model.basis.greenH2BoostEnabled);
+      const pkgCol = getPackageColor(model, eq.subPackage);
       group.add(
-        buildEquipmentMesh(eq, colorMode, isSelected, isDimmed, isBypassedHP, fanRefs.current, beaconRefs.current)
+        buildEquipmentMesh(eq, pkgCol, colorMode, isSelected, isDimmed, isBypassed, fanRefs.current, beaconRefs.current)
       );
 
       anchors.push({
         id: eq.id,
         text: eq.tag,
         subText:
-          eq.kind === 'column'
+          eq.kind === 'column' || eq.kind === 'reactor'
             ? `Ø${eq.geometry.diameter_m}×${eq.geometry.height_m}m`
             : eq.duty_MW > 0
             ? `${eq.duty_MW} MW`
-            : eq.power_kW > 10
+            : Math.abs(eq.power_kW) > 10
             ? `${Math.round(eq.power_kW)} kW`
             : undefined,
         pos: new THREE.Vector3(
@@ -847,7 +925,7 @@ export const Plant3DViewer: React.FC<Plant3DViewerProps> = ({
           eq.position.z
         ),
         kind: 'equipment',
-        color: SUB_PACKAGE_META[eq.subPackage].color,
+        color: pkgCol,
         status: eq.status,
       });
     }
@@ -862,7 +940,7 @@ export const Plant3DViewer: React.FC<Plant3DViewerProps> = ({
         highlightPackage !== null &&
         fromEq.subPackage !== highlightPackage &&
         toEq.subPackage !== highlightPackage;
-      group.add(buildPipeFromWaypoints(s, fromEq, colorMode, isSelected, isDimmed, showSupports));
+      group.add(buildPipeFromWaypoints(s, getPackageColor(model, fromEq.subPackage), colorMode, isSelected, isDimmed, showSupports));
     }
 
     // 3. Sub-Package 3D Keep-Out Envelopes

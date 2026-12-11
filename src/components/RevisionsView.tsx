@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { solvePlantModel } from '../engine/plantSolver';
-import { EngineeringBranch, MaturityGate, OperatingCaseId } from '../engine/types';
+import { solvePlant } from '../engine/plantRegistry';
+import { EngineeringBranch, MaturityGate, OperatingCaseId, PlantId } from '../engine/types';
 import {
   ArrowRight,
   CheckCircle2,
@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 
 interface RevisionsViewProps {
+  plantId: PlantId;
   branches: EngineeringBranch[];
   activeBranchId: string;
   activeCaseId: OperatingCaseId;
@@ -30,6 +31,7 @@ const GATE_COLORS: Record<MaturityGate, string> = {
 };
 
 export const RevisionsView: React.FC<RevisionsViewProps> = ({
+  plantId,
   branches,
   activeBranchId,
   activeCaseId,
@@ -45,29 +47,32 @@ export const RevisionsView: React.FC<RevisionsViewProps> = ({
 
   const branchA = branches.find((b) => b.id === compareAId) ?? branches[0];
   const branchB = branches.find((b) => b.id === compareBId) ?? branches[1] ?? branches[0];
+  const isSaf = plantId === 'BIOGAS_SAF';
 
   const solvedA = useMemo(
     () =>
-      solvePlantModel(
+      solvePlant(
+        plantId,
         branchA.basis,
         activeCaseId,
         branchA.overrides,
         branchA.vendorSelections,
         branchA.routeOverrides
       ),
-    [branchA, activeCaseId]
+    [plantId, branchA, activeCaseId]
   );
 
   const solvedB = useMemo(
     () =>
-      solvePlantModel(
+      solvePlant(
+        plantId,
         branchB.basis,
         activeCaseId,
         branchB.overrides,
         branchB.vendorSelections,
         branchB.routeOverrides
       ),
-    [branchB, activeCaseId]
+    [plantId, branchB, activeCaseId]
   );
 
   const handleCreate = (e: React.FormEvent) => {
@@ -157,15 +162,31 @@ export const RevisionsView: React.FC<RevisionsViewProps> = ({
                 </div>
                 <p className="text-[11px] text-slate-400 mt-2 leading-relaxed">{b.description}</p>
                 <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] font-mono">
-                  <span className="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 text-pink-300">
-                    {b.basis.co2ExportMode === 'PIPELINE_150BAR' ? 'Pipeline 150b' : 'Liquefaction -28°C'}
-                  </span>
-                  <span className="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 text-purple-300">
-                    HP: {b.basis.heatPumpEnabled ? `${b.basis.heatPumpShare_pct}%` : 'OFF'}
-                  </span>
-                  <span className="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 text-cyan-300">
-                    {b.basis.flueGasFlow_tph} t/h FG
-                  </span>
+                  {isSaf ? (
+                    <>
+                      <span className="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 text-pink-300">
+                        {(b.basis.safProductMode ?? 'MAX_SAF') === 'MAX_SAF' ? 'Max SAF (72%)' : 'SAF + Diesel'}
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 text-purple-300">
+                        Green H₂: {b.basis.greenH2BoostEnabled ? `${b.basis.greenH2Boost_MW} MW` : 'OFF'}
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 text-emerald-300">
+                        {(b.basis.biogasFlow_Nm3h ?? 10000).toLocaleString()} Nm³/h
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 text-pink-300">
+                        {b.basis.co2ExportMode === 'PIPELINE_150BAR' ? 'Pipeline 150b' : 'Liquefaction -28°C'}
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 text-purple-300">
+                        HP: {b.basis.heatPumpEnabled ? `${b.basis.heatPumpShare_pct}%` : 'OFF'}
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 text-cyan-300">
+                        {b.basis.flueGasFlow_tph} t/h FG
+                      </span>
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -280,25 +301,25 @@ export const RevisionsView: React.FC<RevisionsViewProps> = ({
                 <td className="px-4 py-2 text-right">{fmtDelta(kA.totalCapex_MUSD, kB.totalCapex_MUSD, '$M', true)}</td>
               </tr>
               <tr>
-                <td className="px-4 py-2 font-sans text-slate-200">CO₂ Captured &amp; Exported</td>
+                <td className="px-4 py-2 font-sans text-slate-200">{isSaf ? 'SAF (Jet-A1) Product Output' : 'CO₂ Captured & Exported'}</td>
                 <td className="px-4 py-2 text-right">{kA.co2Captured_tpd} TPD</td>
                 <td className="px-4 py-2 text-right">{kB.co2Captured_tpd} TPD</td>
                 <td className="px-4 py-2 text-right">{fmtDelta(kA.co2Captured_tpd, kB.co2Captured_tpd, 'TPD', false)}</td>
               </tr>
               <tr>
-                <td className="px-4 py-2 font-sans text-slate-200">Net LP Steam Demand (BLR-201)</td>
+                <td className="px-4 py-2 font-sans text-slate-200">{isSaf ? 'Internal Heat-Recovery Steam Gen' : 'Net LP Steam Demand (BLR-201)'}</td>
                 <td className="px-4 py-2 text-right">{kA.lpSteamFlow_tph} t/h</td>
                 <td className="px-4 py-2 text-right">{kB.lpSteamFlow_tph} t/h</td>
-                <td className="px-4 py-2 text-right">{fmtDelta(kA.lpSteamFlow_tph, kB.lpSteamFlow_tph, 't/h', true)}</td>
+                <td className="px-4 py-2 text-right">{fmtDelta(kA.lpSteamFlow_tph, kB.lpSteamFlow_tph, 't/h', !isSaf)}</td>
               </tr>
               <tr>
-                <td className="px-4 py-2 font-sans text-slate-200">Total Electrical Power (incl. CO₂ Train)</td>
+                <td className="px-4 py-2 font-sans text-slate-200">{isSaf ? 'Net Plant Electrical Import' : 'Total Electrical Power (incl. CO₂ Train)'}</td>
                 <td className="px-4 py-2 text-right">{kA.totalPower_MW} MWe</td>
                 <td className="px-4 py-2 text-right">{kB.totalPower_MW} MWe</td>
                 <td className="px-4 py-2 text-right">{fmtDelta(kA.totalPower_MW, kB.totalPower_MW, 'MW', true)}</td>
               </tr>
               <tr>
-                <td className="px-4 py-2 font-sans text-slate-200">CO₂ Conditioning Power (PKG 6)</td>
+                <td className="px-4 py-2 font-sans text-slate-200">{isSaf ? 'Green H₂ Electrolyzer Load (EL-601)' : 'CO₂ Conditioning Power (PKG 6)'}</td>
                 <td className="px-4 py-2 text-right">{kA.co2CondPower_MW} MWe</td>
                 <td className="px-4 py-2 text-right">{kB.co2CondPower_MW} MWe</td>
                 <td className="px-4 py-2 text-right">{fmtDelta(kA.co2CondPower_MW, kB.co2CondPower_MW, 'MW', true)}</td>

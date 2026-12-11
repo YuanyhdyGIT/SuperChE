@@ -2,15 +2,17 @@
 
 **SuperChE** is a web-based, process-and-physics-first digital plant engineering platform uniting **Parametric 3D CAD**, **Bidirectional PFD / P&ID / 2D Drawings**, **Smart Vendor Sub-Packages**, **Multi-Case HMB Simulation**, **Live FEED/EPC Documentation**, and a **Python CoolProp + Exact CAD/Simulator Compute Engine**.
 
-Flagship Reference Plant: **500 TPD Post-Combustion Amine CO₂ Capture & Dual-Mode CCUS Plant** (switchable between **150 bara Dense-Phase Pipeline** and **-28 °C Ship/Truck Liquefaction**).
+Flagship Reference Plants (switchable in-app):
+- **`Amine-CO2CCS`**: 500 TPD Post-Combustion Amine CO₂ Capture & Dual-Mode CCUS (150 bara Dense-Phase Pipeline ↔ -28 °C Ship/Truck Liquefaction + Industrial Heat Pump).
+- **`Biogas-SAF`**: 10,000 Nm³/h Biogas-to-Sustainable Aviation Fuel (Dry/Steam ATR Reforming + Cobalt Fischer–Tropsch + Wax Hydrocracking + ASTM D7566 Jet-A1 Fractionation + Optional PEM Green H₂ e-SAF Boost).
 
 ---
 
 ## Key Capabilities
 
-1. **Parametric & Functional Components**
-   - 23 equipment nodes and 24 process/utility streams driven by live engineering sizing equations (Souders–Brown column diameter, NTU height, $Q = U A \Delta T_{\text{lm}}$, NPSH, Cooling Tower modular cells, API 520/526 PSV sizing, transformer kVA).
-   - Real-time design constraint checks across all active operating states.
+1. **Parametric & Functional Components (Direct User-Entered Inputs)**
+   - Every Design Basis parameter supports both range sliders and direct numerical keyboard entry (including custom out-of-range engineering values) driving live sizing equations and 3D geometry across both plants.
+   - Real-time design constraint checks across all 7 active operating states.
 
 2. **Bidirectional 3D Plant CAD ↔ PFD ↔ P&ID ↔ 2D CAD Drawings**
    - Interactive **Three.js 3D Digital Plant** with fluid, sub-package, thermal, and **ASME B31.3 Stress** color modes.
@@ -26,11 +28,12 @@ Flagship Reference Plant: **500 TPD Post-Combustion Amine CO₂ Capture & Dual-M
    - Git-style Engineering Revision Branching (`opt-a-pipeline-150bar`, `opt-b-liquefaction-ship`, `opt-c-no-heatpump-steam`), `WIP → IFR → IFA → IFC` maturity gates, and side-by-side Redline Diff.
 
 5. **Live 11-Document FEED / EPC Engineering Suite**
-   - Auto-generated Design Basis (DBM), Process Description, Master Equipment List, ISA-5.1 Instrument & Control Valve Index (66 devices), Process Control Narrative, Utilities Summary, Process Safety & HAZOP, **AACE Class 3 (FEED) & Class 2 (3D MTO) Cost Estimation + LCOC**, Open Points Register, Engineering Gaps, and 5 Operations SOPs.
+   - Auto-generated Design Basis (DBM) **with peer-reviewed literature references**, Process Description, Master Equipment List, ISA-5.1 Instrument & Control Valve Index, Process Control Narrative, Utilities Summary, Process Safety & HAZOP, **AACE Class 3 (FEED) & Class 2 (3D MTO) Cost Estimation + LCOC / SAF MESP**, Open Points Register, Engineering Gaps, and 5 Operations SOPs.
 
 6. **Python Rigorous Compute & Enterprise Interop Backend (Phase 3)**
-   - **FastAPI + CoolProp (Span–Wagner CO₂ EOS & IAPWS-95 Steam/Water)** validation + Joule–Thomson emergency blowdown safety flash check.
-   - Exact **ISO 10303-21 STEP AP214 (`.stp`)** B-Rep 3D solids, **ISO 16739 IFC 4.3 (`.ifc`)** Plant BIM, **DEXPI 1.3 P&ID (`.xml`)**, **Aspen Plus (`.inp`)** export, and **Aspen/HYSYS Stream CSV** round-trip import.
+   - **FastAPI + CoolProp (Span–Wagner CO₂, Methane, H₂, n-Dodecane SAF & IAPWS-95 Steam/Water)** validation + Joule–Thomson safety blowdown flash checks.
+   - **DWSIM Native Simulation (`.dwxmz`)**, **Aspen HYSYS COM Case Builder (`.py`) & 7-Case HMB (`.xml`)**, **Aspen Plus (`.inp`)**, and **Aspen/HYSYS Stream CSV** round-trip import.
+   - Exact **ISO 10303-21 STEP AP214 (`.stp`)** B-Rep 3D solids, **ISO 16739 IFC 4.3 (`.ifc`)** Plant BIM, and **DEXPI 1.3 P&ID (`.xml`)**.
 
 ---
 

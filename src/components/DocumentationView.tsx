@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { CASE_MAP, SUB_PACKAGE_META } from '../engine/constants';
+import { getCaseDef, getPackageColor } from '../engine/plantRegistry';
 import {
   buildCostEstimate,
   buildDefaultOpenPoints,
+  buildDesignBasisReferences,
   buildEngineeringGaps,
   buildInstrumentIndex,
   OpenPointItem,
@@ -84,10 +85,12 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
   const k50 = allCases.TURNDOWN_50.kpis;
   const k120 = allCases.TURNUP_120.kpis;
   const isLiq = basis.co2ExportMode === 'LIQUEFACTION_MINUS28C';
+  const isSaf = model.plantId === 'BIOGAS_SAF';
 
   const instruments = useMemo(() => buildInstrumentIndex(model), [model]);
   const cost = useMemo(() => buildCostEstimate(model), [model]);
   const gaps = useMemo(() => buildEngineeringGaps(model), [model]);
+  const references = useMemo(() => buildDesignBasisReferences(model), [model]);
 
   const openPoints = useMemo(() => {
     const base = buildDefaultOpenPoints(model);
@@ -210,10 +213,48 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
                 <h2 className="text-xl font-bold text-slate-100 mt-0.5">Design Basis Memorandum (DBM)</h2>
               </div>
               <span className="text-xs font-mono px-2.5 py-1 rounded bg-slate-900 border border-slate-700 text-emerald-400">
-                Nameplate: {kNom.co2Captured_tpd} TPD CO₂
+                {model.plantCode}: {model.productLabel}
               </span>
             </div>
 
+            {isSaf ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-2">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-400 font-mono">1.1 Biogas Feedstock &amp; Synthesis Basis</h3>
+                  <div className="divide-y divide-slate-800 font-mono text-[11px]">
+                    {[
+                      ['Raw Biogas Feed Rate', `${(basis.biogasFlow_Nm3h ?? 10000).toLocaleString()} Nm³/h (50%: ${((basis.biogasFlow_Nm3h ?? 10000) * 0.5).toLocaleString()} | 120%: ${((basis.biogasFlow_Nm3h ?? 10000) * 1.2).toLocaleString()})`],
+                      ['Biogas Composition', `${basis.biogasCH4_volPct ?? 60}% CH₄ / ${(99.5 - (basis.biogasCH4_volPct ?? 60)).toFixed(1)}% CO₂ / 0.5% H₂O+H₂S`],
+                      ['Reformer Conditions', `ATR Dry/Steam Reforming @ ${basis.reformerTemp_C ?? 880} °C / 24.5 bara`],
+                      ['FT Synthesis Conditions', `Cobalt Catalyst @ 225 °C / ${basis.ftPressure_bara ?? 22} bara (${basis.ftCOConversion_pct ?? 78}% CO conv.)`],
+                      ['Green H₂ e-SAF Boost', basis.greenH2BoostEnabled ? `ON (${basis.greenH2Boost_MW ?? 18} MWe PEM Electrolyzer)` : 'OFF (Standalone Biogas-Only)'],
+                    ].map(([k, v]) => (
+                      <div key={k} className="py-1.5 flex justify-between gap-2">
+                        <span className="text-slate-400 font-sans">{k}</span>
+                        <span className="text-slate-100 text-right">{v}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-2">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-pink-400 font-mono">1.2 ASTM D7566 SAF Product &amp; Energy Basis</h3>
+                  <div className="divide-y divide-slate-800 font-mono text-[11px]">
+                    {[
+                      ['Product Specification', 'ASTM D7566 Annex A1 FT-SPK (Jet-A1 50% blend)'],
+                      ['SAF Nominal Output', kNom.primaryProductValue ?? `${kNom.co2Captured_tpd} TPD`],
+                      ['Product Slate Mode', (basis.safProductMode ?? 'MAX_SAF') === 'MAX_SAF' ? 'Max SAF (72% Jet / 16% RD / 12% Naphtha)' : 'Balanced (52% SAF / 36% RD / 12% Naphtha)'],
+                      ['Carbon-to-Liquid Eff.', `${kNom.captureEfficiency_pct}% Biogas Carbon · ${kNom.specificReboilerDuty_GJpt}% LHV`],
+                      ['Heat Recovery Steam', `42 bara WHB + 20 bara FT → STG Power Credit (${kNom.steamSavedByHP_pct}%)`],
+                    ].map(([k, v]) => (
+                      <div key={k} className="py-1.5 flex justify-between gap-2">
+                        <span className="text-slate-400 font-sans">{k}</span>
+                        <span className="text-slate-100 text-right">{v}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
               <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-2">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-cyan-400 font-mono">1.1 Feedstock &amp; Capture Performance</h3>
@@ -253,6 +294,7 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
                 </div>
               </div>
             </div>
+            )}
 
             <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-2 text-xs">
               <h3 className="text-xs font-bold uppercase tracking-wider text-amber-400 font-mono">1.3 Design Margins, Turndown Envelope &amp; Governing Codes</h3>
@@ -277,6 +319,39 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
                 ))}
               </div>
             </div>
+
+            {/* Literature References for Default Process Parameters */}
+            <div className="rounded-xl border border-slate-800 bg-slate-900/75 p-4 space-y-3 text-xs">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-400 font-mono">
+                  1.4 Literature References &amp; Default Parameter Basis ({model.plantCode})
+                </h3>
+                <span className="text-[10px] font-mono text-slate-400">
+                  {references.length} Peer-Reviewed / Standard Sources
+                </span>
+              </div>
+              <div className="space-y-2">
+                {references.map((ref) => (
+                  <div
+                    key={ref.refId}
+                    className="rounded-lg bg-slate-950/80 border border-slate-800 p-3 space-y-1"
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                        {ref.refId}
+                      </span>
+                      <span className="text-[11px] font-semibold text-slate-200">
+                        {ref.parametersBacked}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-slate-300 leading-relaxed">{ref.citation}</div>
+                    <div className="text-[10px] font-mono text-cyan-300/90">
+                      Default Basis: {ref.defaultValuesSummary}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         )}
 
@@ -284,11 +359,46 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
         {activeDoc === 'PROCESS_DESC' && (
           <div className="max-w-4xl space-y-4 text-xs leading-relaxed text-slate-300">
             <div className="border-b border-slate-800 pb-3">
-              <div className="text-[11px] font-mono text-blue-400">DOC 02 · SC-PD-001 · LIVE FROM HMB</div>
+              <div className="text-[11px] font-mono text-blue-400">DOC 02 · SC-PD-001 · LIVE FROM HMB ({model.plantCode})</div>
               <h2 className="text-xl font-bold text-slate-100 mt-0.5">Process Description</h2>
             </div>
 
-            {[
+            {(isSaf
+              ? [
+                  {
+                    title: '2.1 Biogas Purification, Deep Desulfurization & Compression (PKG 1 — BIOGAS_CLEAN)',
+                    body: (
+                      <>
+                        Raw anaerobic-digester biogas ({model.feedLabel}) is boosted by <TagBtn id="B-101" /> and passes through dual lead-lag Carbon/ZnO Guard Beds <TagBtn id="V-101" />, removing H₂S (&lt;0.1 ppmv) and siloxanes (&lt;0.01 mg/m³) to protect downstream Cobalt FT catalyst. Membrane Trim Skid <TagBtn id="C-101" /> tunes the CO₂ content before 3-stage Feed Compressor <TagBtn id="K-101" /> boosts gas to 26 bara.
+                      </>
+                    ),
+                  },
+                  {
+                    title: '2.2 Catalytic Biogas Reforming & Syngas Conditioning (PKG 2 — SYNGAS_REF)',
+                    body: (
+                      <>
+                        Pressurized biogas enters Combined Dry/Steam Autothermal Reformer <TagBtn id="R-201" /> operating at <strong>{basis.reformerTemp_C ?? 880} °C / 24.5 bara</strong>, converting CH₄ and CO₂ directly into synthesis gas (H₂/CO ≈ 2.05). Waste Heat Boiler <TagBtn id="E-201" /> rapidly quenches hot syngas to 260 °C while generating 42 bara HP steam ({eqById('E-201')?.duty_MW} MWth). Quench Drum <TagBtn id="V-201" /> removes condensate and H₂ PSA <TagBtn id="PSA-202" /> extracts 99.95% H₂ for hydrocracking.
+                      </>
+                    ),
+                  },
+                  {
+                    title: '2.3 Cobalt Fischer–Tropsch Synthesis Island (PKG 3 — FT_SYNTH)',
+                    body: (
+                      <>
+                        Clean syngas feeds Cobalt-catalyst FT Reactor <TagBtn id="R-301" /> (225 °C / {basis.ftPressure_bara ?? 22} bara), polymerizing CO + 2H₂ into paraffinic syncrude and heavy wax. Exothermic reaction heat ({eqById('R-301')?.duty_MW} MWth) generates 20 bara MP steam in internal boiling-water tubes. Condenser <TagBtn id="E-301" /> and 3-Phase Separator <TagBtn id="V-301" /> separate FT syncrude/wax, reaction water, and tail gas before Charge Pump <TagBtn id="P-301" /> feeds upgrading.
+                      </>
+                    ),
+                  },
+                  {
+                    title: '2.4 Hydrocracking, SAF Fractionation & Green H₂ Boost (PKG 4, 5 & 6)',
+                    body: (
+                      <>
+                        Hydrocracker/Hydroisomerizer <TagBtn id="R-401" /> (350 °C / 45 bara) cracks FT wax with PSA H₂ into iso-paraffinic jet range hydrocarbons. Fractionator <TagBtn id="C-401" /> distills <strong>{kNom.primaryProductValue}</strong> of ASTM D7566 Annex A1 Jet-A1 SAF into certification tankage <TagBtn id="TK-401" />. Steam Turbine <TagBtn id="ST-501" /> recovers power from excess 42b/20b steam, while optional PEM Green H₂ Electrolyzer <TagBtn id="EL-601" /> ({basis.greenH2BoostEnabled ? `${basis.greenH2Boost_MW} MWe ONLINE` : 'BYPASSED'}) upgrades excess biogas CO₂ into additional e-SAF.
+                      </>
+                    ),
+                  },
+                ]
+              : [
               {
                 title: '2.1 Flue Gas Conditioning & Direct Contact Cooling (PKG 1 — CORE)',
                 body: (
@@ -337,7 +447,7 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
                   </>
                 ),
               },
-            ].map((sec) => (
+            ]).map((sec) => (
               <div key={sec.title} className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-1.5">
                 <h3 className="text-sm font-bold text-slate-100">{sec.title}</h3>
                 <p>{sec.body}</p>
@@ -406,8 +516,8 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
                           <span
                             className="px-1.5 py-0.5 rounded text-[10px] font-bold"
                             style={{
-                              color: SUB_PACKAGE_META[eq.subPackage].color,
-                              backgroundColor: `${SUB_PACKAGE_META[eq.subPackage].color}22`,
+                              color: getPackageColor(model, eq.subPackage),
+                              backgroundColor: `${getPackageColor(model, eq.subPackage)}22`,
                             }}
                           >
                             {eq.subPackage}
@@ -425,7 +535,7 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
                         <td className="px-3 py-2 text-right text-slate-100">
                           {eq.duty_MW > 0 ? `${eq.duty_MW} MWth` : eq.power_kW > 0 ? `${eq.power_kW} kWe` : '—'}
                         </td>
-                        <td className="px-3 py-2 text-slate-400">{CASE_MAP[eq.governingCase].code}</td>
+                        <td className="px-3 py-2 text-slate-400">{getCaseDef(model, eq.governingCase).code}</td>
                         <td className="px-3 py-2 text-right text-emerald-400 font-semibold">${eq.capex_kUSD}</td>
                       </tr>
                     ))}
@@ -661,7 +771,7 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
             <div className="rounded-xl border border-red-900/50 bg-slate-900/80 overflow-hidden">
               <div className="px-4 py-2.5 bg-red-950/40 border-b border-red-900/50 font-bold text-red-200 flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
-                  <Flame className="w-4 h-4 text-red-400" /> PSV-103 Stripper Relief Load Comparison (API 520 / 521)
+                  <Flame className="w-4 h-4 text-red-400" /> {isSaf ? 'PSV-301 FT Reactor Relief Comparison (API 520 / 521)' : 'PSV-103 Stripper Relief Load Comparison (API 520 / 521)'}
                 </span>
                 <span className="font-mono text-amber-300">Selected API 526 Orifice: &quot;{kNom.psvOrificeLetter}&quot;</span>
               </div>
@@ -684,10 +794,10 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
                     ] as const
                   ).map(([cid, note]) => {
                     const snap = allCases[cid];
-                    const psv = snap.equipment.find((e) => e.id === 'PSV-103');
+                    const psv = snap.equipment.find((e) => e.kind === 'psv');
                     return (
                       <tr key={cid}>
-                        <td className="px-3 py-2 font-sans font-semibold text-slate-200">{CASE_MAP[cid].shortLabel}</td>
+                        <td className="px-3 py-2 font-sans font-semibold text-slate-200">{getCaseDef(model, cid).shortLabel}</td>
                         <td className="px-3 py-2 text-right font-bold text-red-300">{snap.kpis.psvReliefLoad_tph} t/h</td>
                         <td className="px-3 py-2 text-right text-amber-300">{psv?.operatingPressure_bara} bara</td>
                         <td className="px-3 py-2 font-sans text-slate-400">{note}</td>
@@ -785,8 +895,12 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
                 <div className="text-[11px] font-mono text-slate-400 mt-0.5">8,000 h/yr · $65/MWh · $18/t stm</div>
               </div>
               <div className="rounded-xl border border-purple-900/60 bg-purple-950/25 p-3.5">
-                <div className="text-[10px] font-mono text-purple-400 uppercase font-bold">Levelized Capture Cost</div>
-                <div className="text-2xl font-mono font-bold text-purple-300 mt-1">${cost.lcoc_USD_per_tCO2}/t</div>
+                <div className="text-[10px] font-mono text-purple-400 uppercase font-bold">
+                  {isSaf ? 'Min. SAF Price (MESP)' : 'Levelized Capture Cost'}
+                </div>
+                <div className="text-2xl font-mono font-bold text-purple-300 mt-1">
+                  ${cost.lcoc_USD_per_tCO2}{isSaf ? '/gal' : '/t'}
+                </div>
                 <div className="text-[11px] font-mono text-slate-400 mt-0.5">CAPEX (15y @ 7%) + OPEX</div>
               </div>
             </div>
@@ -857,7 +971,9 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
                       <td className="px-4 py-2 font-sans text-slate-200">{o.item}</td>
                       <td className="px-4 py-2 font-sans text-slate-400 text-[11px]">{o.basis}</td>
                       <td className="px-4 py-2 text-right text-amber-300">${o.annual_kUSD.toLocaleString()} k/yr</td>
-                      <td className="px-4 py-2 text-right text-slate-200 font-bold">${o.perTonne_USD} /tCO₂</td>
+                      <td className="px-4 py-2 text-right text-slate-200 font-bold">
+                        ${o.perTonne_USD} {isSaf ? '/gal' : '/tCO₂'}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

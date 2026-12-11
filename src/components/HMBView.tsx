@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CASE_MAP, OPERATING_CASES } from '../engine/constants';
+import { getCaseDef } from '../engine/plantRegistry';
 import { exportEquipmentListCSV, exportHMBCSV } from '../engine/exporters';
 import { OperatingCaseId, SolvedPlantModel } from '../engine/types';
 import {
@@ -26,8 +26,9 @@ export const HMBView: React.FC<HMBViewProps> = ({
   onSelectEquipment,
 }) => {
   const [tableMode, setTableMode] = useState<'ACTIVE' | 'COMPARE'>('ACTIVE');
-  const activeCase = CASE_MAP[model.activeCaseId];
+  const activeCase = getCaseDef(model, model.activeCaseId);
   const activeSnap = model.active;
+  const isSaf = model.plantId === 'BIOGAS_SAF';
 
   // Choose which safety case to include in the 4-column comparison table
   const compareSafetyId: OperatingCaseId =
@@ -37,6 +38,28 @@ export const HMBView: React.FC<HMBViewProps> = ({
   const snap100 = model.allCases.NOMINAL;
   const snap120 = model.allCases.TURNUP_120;
   const snapSafe = model.allCases[compareSafetyId];
+
+  const downloadSimFile = async (endpoint: string, filename: string) => {
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(model),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch {
+      alert('Start Python backend on port 8000 to generate DWSIM / HYSYS simulation files.');
+    }
+  };
 
   return (
     <div className="w-full h-full overflow-y-auto bg-[#080d1a] p-5 space-y-5">
@@ -72,6 +95,30 @@ export const HMBView: React.FC<HMBViewProps> = ({
             </button>
           </div>
           <button
+            onClick={() =>
+              downloadSimFile(
+                '/api/export/dwsim',
+                `SuperChE_${model.plantCode}_${model.activeCaseId}.dwxmz`
+              )
+            }
+            className="px-2.5 py-1.5 rounded text-xs font-medium bg-sky-600 hover:bg-sky-500 text-white flex items-center gap-1"
+            title="Download native DWSIM .dwxmz HMB simulation file"
+          >
+            <Download className="w-3.5 h-3.5" /> DWSIM (.dwxmz)
+          </button>
+          <button
+            onClick={() =>
+              downloadSimFile(
+                '/api/export/hysys-script',
+                `SuperChE_${model.plantCode}_${model.activeCaseId}_HYSYS.py`
+              )
+            }
+            className="px-2.5 py-1.5 rounded text-xs font-medium bg-rose-600 hover:bg-rose-500 text-white flex items-center gap-1"
+            title="Download Aspen HYSYS COM Automation Case Builder (.py)"
+          >
+            <Download className="w-3.5 h-3.5" /> HYSYS (.py)
+          </button>
+          <button
             onClick={() => exportHMBCSV(model)}
             className="px-2.5 py-1.5 rounded text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1"
           >
@@ -88,7 +135,7 @@ export const HMBView: React.FC<HMBViewProps> = ({
 
       {/* 7-Case Interactive Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-2">
-        {OPERATING_CASES.map((c) => {
+        {model.caseDefinitions.map((c) => {
           const snap = model.allCases[c.id];
           const isActive = c.id === model.activeCaseId;
           return (
@@ -123,7 +170,7 @@ export const HMBView: React.FC<HMBViewProps> = ({
               <div className="text-xs font-bold text-slate-100 mt-1.5 truncate">{c.shortLabel}</div>
               <div className="mt-2 space-y-0.5 text-[11px] font-mono">
                 <div className="flex justify-between text-slate-400">
-                  <span>CO₂:</span>
+                  <span>{isSaf ? 'SAF:' : 'CO₂:'}</span>
                   <span className="text-slate-100 font-semibold">{snap.kpis.co2Captured_tpd} TPD</span>
                 </div>
                 <div className="flex justify-between text-slate-400">
@@ -153,7 +200,9 @@ export const HMBView: React.FC<HMBViewProps> = ({
             Turndown 50% Governing Checks
           </div>
           <p className="text-xs text-slate-300 mt-1">
-            Rich Pump <button onClick={() => onSelectEquipment('P-101')} className="text-sky-300 underline font-mono">P-101</button> activates minimum-flow spillback recycle (&ge;58% Q_nom); Absorber <button onClick={() => onSelectEquipment('C-102')} className="text-sky-300 underline font-mono">C-102</button> checked for packing weeping &amp; Blower <button onClick={() => onSelectEquipment('B-101')} className="text-sky-300 underline font-mono">B-101</button> checked for surge margin.
+            {isSaf
+              ? 'Evaluates Reformer R-201 turndown, Biogas Compressor K-101 anti-surge recycle, and Fractionator C-401 tray weeping.'
+              : 'Rich Pump P-101 activates minimum-flow spillback recycle (≥58% Q_nom); Absorber C-102 checked for weeping & Blower B-101 for surge.'}
           </p>
         </div>
 
@@ -162,7 +211,9 @@ export const HMBView: React.FC<HMBViewProps> = ({
             Turn-Up 120% Hydraulic &amp; Thermal Sizing
           </div>
           <p className="text-xs text-slate-300 mt-1">
-            Peak 120% load governs Absorber diameter ({activeSnap.equipment.find((e) => e.id === 'C-102')?.geometry.diameter_m} m), Reboiler &amp; Cross-HX area, Cooling Tower cells ({activeSnap.equipment.find((e) => e.id === 'CT-401')?.geometry.cells} cells), and Transformer rating ({activeSnap.equipment.find((e) => e.id === 'SWG-501')?.parameters['Rated Transformer']}).
+            {isSaf
+              ? `Peak 120% load governs FT Reactor R-301 boiling-water tubes, Fractionator C-401 diameter, Cooling Tower cells, and Substation kVA.`
+              : `Peak 120% load governs Absorber diameter (${activeSnap.equipment.find((e) => e.id === 'C-102')?.geometry.diameter_m} m), Reboiler & Cross-HX area, Cooling Tower cells, and Transformer kVA.`}
           </p>
         </div>
 
@@ -171,7 +222,9 @@ export const HMBView: React.FC<HMBViewProps> = ({
             <Flame className="w-3.5 h-3.5" /> Safety / Relief Governing Envelope
           </div>
           <p className="text-xs text-slate-300 mt-1">
-            Evaluates Blocked Outlet, CW Failure &amp; API 521 Fire Case → sizes <button onClick={() => onSelectEquipment('PSV-103')} className="text-red-300 underline font-mono">PSV-103</button> to API 526 Orifice <strong className="text-red-200">&quot;{activeSnap.kpis.psvOrificeLetter}&quot;</strong> and sets Stripper <button onClick={() => onSelectEquipment('C-103')} className="text-red-300 underline font-mono">C-103</button> MAWP ({activeSnap.equipment.find((e) => e.id === 'C-103')?.designPressure_bara} bara).
+            {isSaf
+              ? `Evaluates FT Runaway, CW Failure, Pool Fire & Comp. Trip → sizes PSV-301 to API 526 Orifice "${activeSnap.kpis.psvOrificeLetter}" and sets FT Reactor R-301 MAWP.`
+              : `Evaluates Blocked Outlet, CW Failure, Fire & Comp. Trip → sizes PSV-103 to API 526 Orifice "${activeSnap.kpis.psvOrificeLetter}" and sets Stripper C-103 MAWP.`}
           </p>
         </div>
       </div>
@@ -182,7 +235,7 @@ export const HMBView: React.FC<HMBViewProps> = ({
           <div className="text-xs font-bold text-slate-100">
             {tableMode === 'ACTIVE'
               ? `Stream Heat & Material Balance — ${activeCase.label}`
-              : `Multi-Case Stream Swing Comparison (50% vs 100% vs 120% vs ${CASE_MAP[compareSafetyId].shortLabel})`}
+              : `Multi-Case Stream Swing Comparison (50% vs 100% vs 120% vs ${getCaseDef(model, compareSafetyId).shortLabel})`}
           </div>
           <div className="text-[11px] text-slate-400 font-mono">
             Click any stream row to inspect hydraulics &amp; 3D pipe length
@@ -204,7 +257,7 @@ export const HMBView: React.FC<HMBViewProps> = ({
                   <th className="px-3 py-2 text-right">Vel (m/s)</th>
                   <th className="px-3 py-2 text-right">3D Len / ΔP</th>
                   <th className="px-3 py-2 text-right">B31.3 Stress</th>
-                  <th className="px-3 py-2 text-right">CO₂ / H₂O / MEA %</th>
+                  <th className="px-3 py-2 text-right">{isSaf ? 'CO₂ / H₂O / HC-Syn %' : 'CO₂ / H₂O / MEA %'}</th>
                   <th className="px-3 py-2 text-right">Duty (MW)</th>
                 </tr>
               </thead>
@@ -279,7 +332,7 @@ export const HMBView: React.FC<HMBViewProps> = ({
                   <th className="px-3 py-2 text-right text-emerald-400">100% Nominal (t/h · °C)</th>
                   <th className="px-3 py-2 text-right text-amber-400">120% Turn-Up (t/h · °C)</th>
                   <th className="px-3 py-2 text-right text-red-400">
-                    {CASE_MAP[compareSafetyId].code} (t/h · °C · bara)
+                    {getCaseDef(model, compareSafetyId).code} (t/h · °C · bara)
                   </th>
                 </tr>
               </thead>

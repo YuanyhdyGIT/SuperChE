@@ -25,6 +25,14 @@ export const DEFAULT_DESIGN_BASIS: DesignBasis = {
   stripperPressure_bara: 1.9,
   co2ExportMode: 'PIPELINE_150BAR',
   pipelineExportP_bara: 150,
+  biogasFlow_Nm3h: 10000,
+  biogasCH4_volPct: 60,
+  reformerTemp_C: 880,
+  ftPressure_bara: 22,
+  ftCOConversion_pct: 78,
+  greenH2BoostEnabled: true,
+  greenH2Boost_MW: 18,
+  safProductMode: 'MAX_SAF',
 };
 
 export const OPERATING_CASES: CaseDefinition[] = [
@@ -229,11 +237,12 @@ export const DEFAULT_VENDOR_SELECTIONS: Record<SubPackageId, string> = {
 export const INITIAL_BRANCHES: EngineeringBranch[] = [
   {
     id: 'branch-opt-a',
+    plantId: 'AMINE_CO2CCS',
     name: 'opt-a-pipeline-150bar',
     revCode: 'REV 0A',
     gate: 'IFR',
     description:
-      '500 TPD CCUS Baseline — 35% Heat Pump integration + 4-stage CO₂ Compressor + 150 bara Dense-Phase Pipeline export.',
+      '500 TPD Amine-CO2CCS Baseline — 35% Heat Pump integration + 4-stage CO₂ Compressor + 150 bara Dense-Phase Pipeline export.',
     timestamp: '2026-12-10 16:00',
     basis: { ...DEFAULT_DESIGN_BASIS, co2ExportMode: 'PIPELINE_150BAR' },
     overrides: {},
@@ -242,6 +251,7 @@ export const INITIAL_BRANCHES: EngineeringBranch[] = [
   },
   {
     id: 'branch-opt-b',
+    plantId: 'AMINE_CO2CCS',
     name: 'opt-b-liquefaction-ship',
     revCode: 'REV 0B',
     gate: 'WIP',
@@ -258,6 +268,7 @@ export const INITIAL_BRANCHES: EngineeringBranch[] = [
   },
   {
     id: 'branch-opt-c',
+    plantId: 'AMINE_CO2CCS',
     name: 'opt-c-no-heatpump-steam',
     revCode: 'REV 0C',
     gate: 'WIP',

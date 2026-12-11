@@ -183,7 +183,7 @@ def generate_step_ap214(payload: Dict[str, Any]) -> str:
         bb = geo.get("boundingBox", {"width": 2.0, "height": 2.0, "depth": 2.0})
         x, y, z = float(pos["x"]), float(pos["y"]), float(pos["z"])
 
-        if kind in ("column", "tank", "psv"):
+        if kind in ("column", "tank", "psv", "reactor"):
             rad = float(geo.get("diameter_m", bb["width"])) / 2.0
             h = float(geo.get("height_m", bb["height"]))
             solid_ids.append(sb.add_cylinder_solid(tag, (x, y, z), (x, y + h, z), rad))
@@ -293,7 +293,7 @@ def generate_ifc43(payload: Dict[str, Any]) -> str:
         ax = add(f"IFCAXIS2PLACEMENT3D(#{p_loc},#{dz},#{dx})")
         lpl = add(f"IFCLOCALPLACEMENT(#{fac_pl},#{ax})")
 
-        if eq.get("kind") in ("column", "tank", "psv"):
+        if eq.get("kind") in ("column", "tank", "psv", "reactor"):
             rad = float(geo.get("diameter_m", bb["width"])) / 2.0
             h = float(geo.get("height_m", bb["height"]))
             prof = add(f"IFCCIRCLEPROFILEDEF(.AREA.,'{tag}',$,{_fmt(rad)})")

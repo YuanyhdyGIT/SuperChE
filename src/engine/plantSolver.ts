@@ -2985,6 +2985,12 @@ export function solvePlantModel(
   }
 
   return {
+    plantId: 'AMINE_CO2CCS',
+    plantCode: 'Amine-CO2CCS',
+    plantTitle: 'Post-Combustion Amine CO₂ Capture & CCUS Plant',
+    feedLabel: `${basis.flueGasFlow_tph} t/h Flue Gas (${basis.flueGasCO2_wtPct}% CO₂)`,
+    productLabel: `${allCases[activeCaseId].kpis.co2Captured_tpd} TPD CO₂`,
+    caseDefinitions: OPERATING_CASES,
     basis,
     activeCaseId,
     active: allCases[activeCaseId],

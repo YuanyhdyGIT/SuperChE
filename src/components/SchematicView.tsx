@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CASE_MAP, SUB_PACKAGE_META } from '../engine/constants';
+import { getCaseDef, getPackageColor } from '../engine/plantRegistry';
 import { EquipmentNode, SolvedPlantModel, StreamEdge, SubPackageId } from '../engine/types';
 import { Download, Eye, GitBranch, ShieldAlert } from 'lucide-react';
 
@@ -23,6 +23,9 @@ function getLineStroke(s: StreamEdge, isPID: boolean): string {
     if (s.phase === 'Gas') return '#cbd5e1';
     return '#60a5fa';
   }
+  if (s.phase === 'Hydrogen') return '#c084fc';
+  if (s.phase === 'Syngas') return '#f59e0b';
+  if (s.phase === 'Hydrocarbon') return '#ec4899';
   if (s.phase === 'Steam') return s.id === 'S-15' ? '#c084fc' : '#f97316';
   if (s.phase === 'Utility') return s.id === 'S-16' ? '#a855f7' : '#06b6d4';
   if (s.lineNumber.includes('-RA-')) return '#14b8a6';
@@ -32,11 +35,11 @@ function getLineStroke(s: StreamEdge, isPID: boolean): string {
 
 function renderEquipmentSymbol(
   eq: EquipmentNode,
+  pkgColor: string,
   isSelected: boolean,
   isPID: boolean,
-  isBypassedHP: boolean
+  isBypassed: boolean
 ) {
-  const pkgColor = SUB_PACKAGE_META[eq.subPackage].color;
   const stroke = isSelected
     ? '#fbbf24'
     : eq.status === 'critical'
@@ -46,7 +49,7 @@ function renderEquipmentSymbol(
     : isPID
     ? '#e2e8f0'
     : pkgColor;
-  const fill = isBypassedHP ? '#1e293b' : isPID ? '#0f172a' : '#111827';
+  const fill = isBypassed ? '#1e293b' : isPID ? '#0f172a' : '#111827';
   const sw = isSelected ? 2.8 : 1.8;
 
   switch (eq.kind) {
@@ -117,7 +120,7 @@ function renderEquipmentSymbol(
     case 'heatpump':
       return (
         <g>
-          <rect x={-32} y={-22} width={64} height={44} rx={6} fill={fill} stroke={stroke} strokeWidth={sw} strokeDasharray={isBypassedHP ? '4 3' : undefined} />
+          <rect x={-32} y={-22} width={64} height={44} rx={6} fill={fill} stroke={stroke} strokeWidth={sw} strokeDasharray={isBypassed ? '4 3' : undefined} />
           <circle cx={-12} cy={0} r={9} fill="none" stroke="#c084fc" strokeWidth={1.5} />
           <circle cx={12} cy={0} r={9} fill="none" stroke="#c084fc" strokeWidth={1.5} />
           <line x1={-3} y1={0} x2={3} y2={0} stroke="#c084fc" strokeWidth={1.8} />
@@ -179,6 +182,31 @@ function renderEquipmentSymbol(
           <rect x={-28} y={4} width={56} height={16} rx={8} fill={fill} stroke={stroke} strokeWidth={sw} />
         </g>
       );
+    case 'reactor':
+      return (
+        <g>
+          <rect x={-22} y={-34} width={44} height={68} rx={18} fill={fill} stroke={stroke} strokeWidth={sw} />
+          <line x1={-18} y1={-12} x2={18} y2={-12} stroke={stroke} strokeDasharray="3 2" strokeWidth={1.2} />
+          <line x1={-18} y1={12} x2={18} y2={12} stroke={stroke} strokeDasharray="3 2" strokeWidth={1.2} />
+          <circle cx={0} cy={0} r={5} fill="none" stroke={stroke} strokeWidth={1.3} />
+        </g>
+      );
+    case 'turbine':
+      return (
+        <g>
+          <polygon points="-24,-10 24,-18 24,18 -24,10" fill={fill} stroke={stroke} strokeWidth={sw} />
+          <line x1={0} y1={-14} x2={0} y2={14} stroke={stroke} strokeWidth={1.2} />
+        </g>
+      );
+    case 'electrolyzer':
+      return (
+        <g>
+          <rect x={-32} y={-20} width={64} height={40} rx={5} fill={fill} stroke={stroke} strokeWidth={sw} strokeDasharray={isBypassed ? '4 3' : undefined} />
+          <line x1={-14} y1={-12} x2={-14} y2={12} stroke="#c084fc" strokeWidth={2} />
+          <line x1={0} y1={-12} x2={0} y2={12} stroke="#c084fc" strokeWidth={2} />
+          <line x1={14} y1={-12} x2={14} y2={12} stroke="#c084fc" strokeWidth={2} />
+        </g>
+      );
   }
 }
 
@@ -198,7 +226,7 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
 
   const { equipment, streams, packages } = model.active;
   const eqMap = Object.fromEntries(equipment.map((e) => [e.id, e]));
-  const activeCase = CASE_MAP[model.activeCaseId];
+  const activeCase = getCaseDef(model, model.activeCaseId);
 
   const exportSVG = () => {
     const svg = document.getElementById('superche-schematic-svg');
@@ -460,37 +488,44 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
             );
           })}
 
-          {/* Flue Gas Inlet & Treated Gas / CO2 Export Boundary Arrows */}
-          <g transform="translate(18, 265)">
+          {/* Plant-Aware Feed & Export Boundary Callouts */}
+          <g transform="translate(14, 210)">
             <text fill="#94a3b8" fontSize={9.5} fontWeight="bold" fontFamily="JetBrains Mono, monospace">
-              FLUE GAS IN
+              {model.plantId === 'BIOGAS_SAF' ? 'RAW BIOGAS IN' : 'FLUE GAS IN'}
             </text>
             <text y={12} fill="#64748b" fontSize={8.5} fontFamily="JetBrains Mono, monospace">
-              {model.active.streams[0]?.massFlow_tph} t/h · {model.basis.flueGasCO2_wtPct}% CO₂
+              {model.feedLabel}
             </text>
           </g>
-          <g transform="translate(350, 118)">
-            <line x1={0} y1={54} x2={0} y2={12} stroke="#94a3b8" strokeWidth={2} markerEnd="url(#arrow-std)" />
-            <text x={8} y={24} fill="#38bdf8" fontSize={9} fontWeight="bold" fontFamily="JetBrains Mono, monospace">
-              TREATED GAS TO STACK
-            </text>
-          </g>
-          <g transform="translate(1070, 172)">
+          {model.plantId === 'AMINE_CO2CCS' && (
+            <g transform="translate(310, 128)">
+              <line x1={0} y1={54} x2={0} y2={12} stroke="#94a3b8" strokeWidth={2} markerEnd="url(#arrow-std)" />
+              <text x={8} y={24} fill="#38bdf8" fontSize={9} fontWeight="bold" fontFamily="JetBrains Mono, monospace">
+                TREATED GAS TO STACK
+              </text>
+            </g>
+          )}
+          <g transform="translate(1055, 172)">
             <text x={0} y={0} fill="#f472b6" fontSize={9} fontWeight="bold" fontFamily="JetBrains Mono, monospace">
-              {model.basis.co2ExportMode === 'PIPELINE_150BAR'
+              {model.plantId === 'BIOGAS_SAF'
+                ? 'ASTM D7566 SAF'
+                : model.basis.co2ExportMode === 'PIPELINE_150BAR'
                 ? `PIPELINE ${model.basis.pipelineExportP_bara}b`
                 : 'LIQUID CO₂ -28°C'}
             </text>
             <text x={0} y={12} fill="#a7f3d0" fontSize={8.2} fontFamily="JetBrains Mono, monospace">
-              {model.active.kpis.co2Captured_tpd} TPD EXPORT
+              {model.productLabel}
             </text>
           </g>
 
           {/* Equipment Nodes */}
           {equipment.map((eq) => {
             const isSelected = selectedType === 'equipment' && selectedId === eq.id;
-            const isBypassedHP = eq.id === 'HP-301' && !model.basis.heatPumpEnabled;
+            const isBypassed =
+              (eq.id === 'HP-301' && !model.basis.heatPumpEnabled) ||
+              (eq.id === 'EL-601' && !model.basis.greenH2BoostEnabled);
             const isDimmed = highlightPackage !== null && eq.subPackage !== highlightPackage;
+            const pkgCol = getPackageColor(model, eq.subPackage);
             return (
               <g
                 key={eq.id}
@@ -499,7 +534,7 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
                 opacity={isDimmed ? 0.25 : 1}
                 onClick={() => onSelectEquipment(eq.id)}
               >
-                {renderEquipmentSymbol(eq, isSelected, isPID, isBypassedHP)}
+                {renderEquipmentSymbol(eq, pkgCol, isSelected, isPID, isBypassed)}
 
                 {/* Tag Label */}
                 <text

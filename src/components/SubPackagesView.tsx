@@ -1,5 +1,5 @@
 import React from 'react';
-import { SUB_PACKAGE_LIST, SUB_PACKAGE_META } from '../engine/constants';
+import { getPackageColor } from '../engine/plantRegistry';
 import { exportVendorRFQMarkdown } from '../engine/exporters';
 import { SolvedPlantModel, SubPackageId } from '../engine/types';
 import {
@@ -33,6 +33,7 @@ export const SubPackagesView: React.FC<SubPackagesViewProps> = ({
   onSelectStream,
 }) => {
   const { packages, equipment, tiePoints } = model.active;
+  const packageIds = packages.map((p) => p.id);
 
   return (
     <div className="w-full h-full overflow-y-auto bg-[#080d1a] p-5 space-y-6">
@@ -71,7 +72,9 @@ export const SubPackagesView: React.FC<SubPackagesViewProps> = ({
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
         {packages.map((pkg) => {
           const pkgEquipment = equipment.filter((e) => e.subPackage === pkg.id);
-          const isHeatPumpDisabled = pkg.id === 'HEATPUMP' && !model.basis.heatPumpEnabled;
+          const isBypassedPkg =
+            (pkg.id === 'HEATPUMP' && !model.basis.heatPumpEnabled) ||
+            (pkg.id === 'UTILITIES_H2' && !model.basis.greenH2BoostEnabled);
 
           return (
             <div
@@ -96,7 +99,7 @@ export const SubPackagesView: React.FC<SubPackagesViewProps> = ({
                       {pkg.id}
                     </span>
                     <h3 className="text-sm font-bold text-slate-100">{pkg.name}</h3>
-                    {isHeatPumpDisabled && (
+                    {isBypassedPkg && (
                       <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">
                         BYPASSED
                       </span>
@@ -217,7 +220,7 @@ export const SubPackagesView: React.FC<SubPackagesViewProps> = ({
                             }
                             className="bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-[10px] font-mono text-slate-300"
                           >
-                            {SUB_PACKAGE_LIST.map((pid) => (
+                            {packageIds.map((pid) => (
                               <option key={pid} value={pid}>
                                 {pid}
                               </option>
@@ -298,8 +301,8 @@ export const SubPackagesView: React.FC<SubPackagesViewProps> = ({
                       <span
                         className="px-1.5 py-0.5 rounded font-bold"
                         style={{
-                          color: SUB_PACKAGE_META[tp.fromPackage].color,
-                          backgroundColor: `${SUB_PACKAGE_META[tp.fromPackage].color}20`,
+                          color: getPackageColor(model, tp.fromPackage),
+                          backgroundColor: `${getPackageColor(model, tp.fromPackage)}20`,
                         }}
                       >
                         {tp.fromPackage}
@@ -308,8 +311,8 @@ export const SubPackagesView: React.FC<SubPackagesViewProps> = ({
                       <span
                         className="px-1.5 py-0.5 rounded font-bold"
                         style={{
-                          color: SUB_PACKAGE_META[tp.toPackage].color,
-                          backgroundColor: `${SUB_PACKAGE_META[tp.toPackage].color}20`,
+                          color: getPackageColor(model, tp.toPackage),
+                          backgroundColor: `${getPackageColor(model, tp.toPackage)}20`,
                         }}
                       >
                         {tp.toPackage}
