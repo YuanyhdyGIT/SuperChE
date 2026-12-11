@@ -11,6 +11,7 @@ dist/
 dist-ssr/
 *.tsbuildinfo
 .vite/
+exports/
 
 # Logs & Environment
 *.log

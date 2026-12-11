@@ -432,10 +432,10 @@ function solveSafThermo(basis: DesignBasis, caseId: OperatingCaseId): SafCaseThe
   const naphtha_tph = totalLiquidFuel_tph * naphthaShare;
 
   // Carbon utilization & overall thermal efficiency
-  const cIn_kmolh = Math.max(0.1, ch4_kmolh + co2_kmolh);
+  const cIn_kmolh = Math.max(0.001, ch4_kmolh + co2_kmolh);
   const cOutLiq_kmolh = (totalLiquidFuel_tph * 1000) / 14.03;
   const carbonUtil_pct = (cOutLiq_kmolh / cIn_kmolh) * 100;
-  const totalInLHV_MW = Math.max(0.1, biogasLHV_MW + electrolyzer_MW * 0.65);
+  const totalInLHV_MW = Math.max(0.001, biogasLHV_MW + electrolyzer_MW * 0.65);
   const thermalEff_pct = ((totalLiquidFuel_tph * 43.5) / 3.6 / totalInLHV_MW) * 100;
 
   // Heat Recovery Steam (Reformer WHB E-201 + Exothermic FT Reactor R-301!)
@@ -449,17 +449,18 @@ function solveSafThermo(basis: DesignBasis, caseId: OperatingCaseId): SafCaseThe
   // Cooling Duty (FT condenser + SAF overhead + Compressor intercoolers + Electrolyzer cooling + STG condenser)
   const rawCooling_MW =
     activeFlow * (biogasLHV_MW * 0.22 + electrolyzer_MW * 0.34 + netSteamForPower_MW * 0.72);
-  const coolingDuty_MW = isCWFail ? 0 : Math.max(1.5, rawCooling_MW);
+  const coolingDuty_MW = isCWFail ? 0 : Math.max(0.005, rawCooling_MW);
   const cwFlow_m3h = isCWFail ? 0 : (coolingDuty_MW * 3600) / (4.184 * basis.cwDeltaT_C);
   const cwMakeup_m3h = cwFlow_m3h * (0.0016 * basis.cwDeltaT_C) * 1.33;
 
-  // Electrical power consumers
+  // Electrical power consumers (scales cleanly down to pilot/micro skids such as 10 Nm3/h)
+  const pilotScale = Math.min(1, biogas_Nm3h / 2000);
   const blowerPower_kW = activeFlow * (biogas_Nm3h / 10000) * 135;
   const compPower_kW = activeFlow * (cleanBiogas_tph / 8.5) * 1450; // 1.3 -> 26 bara biogas compressor
-  const pumpsPower_kW = isCWFail ? 45 : 165 + ((cwFlow_m3h / 3600) * 1000 * 9.81 * 34) / (1000 * 0.8);
+  const pumpsPower_kW = isCWFail ? 45 * pilotScale : 165 * pilotScale + ((cwFlow_m3h / 3600) * 1000 * 9.81 * 34) / (1000 * 0.8);
   const ctFanPower_kW = isCWFail ? 0 : coolingDuty_MW * 14.5;
-  const grossPower_MW = (blowerPower_kW + compPower_kW + pumpsPower_kW + ctFanPower_kW + 220) / 1000 + electrolyzer_MW;
-  const netPower_MW = Math.max(0.2, grossPower_MW - stgPowerGen_MW);
+  const grossPower_MW = (blowerPower_kW + compPower_kW + pumpsPower_kW + ctFanPower_kW + 220 * pilotScale) / 1000 + electrolyzer_MW;
+  const netPower_MW = Math.max(0.002, grossPower_MW - stgPowerGen_MW);
 
   // Safety Relief (PSV-301 on FT Reactor R-301, MAWP = 32 bara)
   const ftP = basis.ftPressure_bara ?? 22;

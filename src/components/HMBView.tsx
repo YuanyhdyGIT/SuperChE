@@ -26,6 +26,7 @@ export const HMBView: React.FC<HMBViewProps> = ({
   onSelectEquipment,
 }) => {
   const [tableMode, setTableMode] = useState<'ACTIVE' | 'COMPARE'>('ACTIVE');
+  const [simExporting, setSimExporting] = useState<string | null>(null);
   const activeCase = getCaseDef(model, model.activeCaseId);
   const activeSnap = model.active;
   const isSaf = model.plantId === 'BIOGAS_SAF';
@@ -39,14 +40,18 @@ export const HMBView: React.FC<HMBViewProps> = ({
   const snap120 = model.allCases.TURNUP_120;
   const snapSafe = model.allCases[compareSafetyId];
 
-  const downloadSimFile = async (endpoint: string, filename: string) => {
+  const downloadSimFile = async (endpoint: string, filename: string, key: string) => {
+    setSimExporting(key);
     try {
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(model),
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) {
+        const msg = await res.text().catch(() => `HTTP ${res.status}`);
+        throw new Error(msg || `HTTP ${res.status}`);
+      }
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -56,8 +61,12 @@ export const HMBView: React.FC<HMBViewProps> = ({
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-    } catch {
-      alert('Start Python backend on port 8000 to generate DWSIM / HYSYS simulation files.');
+    } catch (e: unknown) {
+      alert(
+        `Failed to generate simulation file: ${e instanceof Error ? e.message : String(e)}. Ensure Python backend is running on port 8000.`
+      );
+    } finally {
+      setSimExporting(null);
     }
   };
 
@@ -98,25 +107,29 @@ export const HMBView: React.FC<HMBViewProps> = ({
             onClick={() =>
               downloadSimFile(
                 '/api/export/dwsim',
-                `SuperChE_${model.plantCode}_${model.activeCaseId}.dwxmz`
+                `SuperChE_${model.plantCode}_${model.activeCaseId}.dwxmz`,
+                'dwsim'
               )
             }
-            className="px-2.5 py-1.5 rounded text-xs font-medium bg-sky-600 hover:bg-sky-500 text-white flex items-center gap-1"
-            title="Download native DWSIM .dwxmz HMB simulation file"
+            disabled={simExporting !== null}
+            className="px-2.5 py-1.5 rounded text-xs font-medium bg-sky-600 hover:bg-sky-500 disabled:opacity-50 text-white flex items-center gap-1"
+            title="Generate & download native DWSIM .dwxmz HMB simulation file"
           >
-            <Download className="w-3.5 h-3.5" /> DWSIM (.dwxmz)
+            <Download className="w-3.5 h-3.5" /> {simExporting === 'dwsim' ? 'Building .dwxmz...' : 'DWSIM (.dwxmz)'}
           </button>
           <button
             onClick={() =>
               downloadSimFile(
-                '/api/export/hysys-script',
-                `SuperChE_${model.plantCode}_${model.activeCaseId}_HYSYS.py`
+                '/api/export/hysys-hsc',
+                `SuperChE_${model.plantCode}_${model.activeCaseId}.hsc`,
+                'hysys'
               )
             }
-            className="px-2.5 py-1.5 rounded text-xs font-medium bg-rose-600 hover:bg-rose-500 text-white flex items-center gap-1"
-            title="Download Aspen HYSYS COM Automation Case Builder (.py)"
+            disabled={simExporting !== null}
+            className="px-2.5 py-1.5 rounded text-xs font-medium bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white flex items-center gap-1"
+            title="Generate & download native Aspen HYSYS V14 .hsc simulation case"
           >
-            <Download className="w-3.5 h-3.5" /> HYSYS (.py)
+            <Download className="w-3.5 h-3.5" /> {simExporting === 'hysys' ? 'Building .hsc...' : 'HYSYS (.hsc)'}
           </button>
           <button
             onClick={() => exportHMBCSV(model)}

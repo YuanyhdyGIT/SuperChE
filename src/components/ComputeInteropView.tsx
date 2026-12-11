@@ -261,21 +261,25 @@ export const ComputeInteropView: React.FC<ComputeInteropViewProps> = ({
         {[
           {
             key: 'dwsim',
-            title: 'DWSIM Simulation (.dwxmz)',
-            sub: 'Open-Source DWSIM Native Archive',
-            desc: 'Compressed DWSIM XML flowsheet with compounds, PropertyPackage, all MaterialStreams (T, P, Flow, Fracs), UnitOps & PFD layout.',
+            title: 'DWSIM Native (.dwxmz)',
+            sub: 'Built by DWSIM.Automation3 Engine',
+            desc: 'Genuine DWSIM v9.0.5 compressed flowsheet built directly via DWSIM.Automation3 with flashed MaterialStreams (PR/NRTL) & UnitOps.',
             endpoint: '/api/export/dwsim',
             filename: `SuperChE_${model.plantCode}_${model.activeCaseId}.dwxmz`,
             icon: <FlaskConical className="w-4 h-4 text-sky-400" />,
             btnColor: 'bg-sky-600 hover:bg-sky-500',
           },
           {
-            key: 'hysys_py',
-            title: 'Aspen HYSYS Builder (.py)',
-            sub: 'HYSYS ActiveX/COM → .hsc Case',
-            desc: 'Ready-to-run Python COM automation script that launches Aspen HYSYS, sets Fluid Package, creates all HMB streams & saves .hsc.',
-            endpoint: '/api/export/hysys-script',
-            filename: `SuperChE_${model.plantCode}_${model.activeCaseId}_HYSYS.py`,
+            key: 'hysys_hsc',
+            title: 'Aspen HYSYS Native (.hsc)',
+            sub: 'Built by Aspen HYSYS V14 COM Engine',
+            desc: 'Direct binary Aspen HYSYS .hsc case with flashed streams (NRTL/PRSV), unit operations & HMB spreadsheet — opens natively in HYSYS.',
+            endpoint: '/api/export/hysys-hsc',
+            filename: `SuperChE_${model.plantCode}_${model.activeCaseId}.hsc`,
+            primaryLabel: 'Export .hsc',
+            secondaryEndpoint: '/api/export/hysys-script',
+            secondaryFilename: `SuperChE_${model.plantCode}_${model.activeCaseId}_HYSYS.py`,
+            secondaryLabel: '.py Script',
             icon: <Activity className="w-4 h-4 text-rose-400" />,
             btnColor: 'bg-rose-600 hover:bg-rose-500',
           },
@@ -339,18 +343,26 @@ export const ComputeInteropView: React.FC<ComputeInteropViewProps> = ({
                 <button
                   onClick={() => downloadFromBackend(card.endpoint, card.filename, card.key)}
                   disabled={!health || exporting === card.key}
-                  className="py-1.5 px-2 rounded-lg text-xs font-semibold text-white flex items-center justify-center gap-1 disabled:opacity-40 bg-purple-600 hover:bg-purple-500"
+                  className={`py-1.5 px-2 rounded-lg text-xs font-semibold text-white flex items-center justify-center gap-1 disabled:opacity-40 ${card.btnColor}`}
                 >
-                  <Download className="w-3.5 h-3.5" /> DEXPI
+                  <Download className="w-3.5 h-3.5" />{' '}
+                  {exporting === card.key
+                    ? 'Building...'
+                    : ('primaryLabel' in card && card.primaryLabel) || 'DEXPI'}
                 </button>
                 <button
                   onClick={() =>
-                    downloadFromBackend(card.secondaryEndpoint!, card.secondaryFilename!, 'aspen_inp')
+                    downloadFromBackend(
+                      card.secondaryEndpoint!,
+                      card.secondaryFilename!,
+                      `${card.key}_sec`
+                    )
                   }
-                  disabled={!health || exporting === 'aspen_inp'}
+                  disabled={!health || exporting === `${card.key}_sec`}
                   className="py-1.5 px-2 rounded-lg text-xs font-semibold text-white flex items-center justify-center gap-1 disabled:opacity-40 bg-emerald-600 hover:bg-emerald-500"
                 >
-                  <Download className="w-3.5 h-3.5" /> Aspen .INP
+                  <Download className="w-3.5 h-3.5" />{' '}
+                  {('secondaryLabel' in card && card.secondaryLabel) || 'Aspen .INP'}
                 </button>
               </div>
             ) : (

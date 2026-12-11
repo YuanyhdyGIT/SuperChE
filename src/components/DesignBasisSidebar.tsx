@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { DesignBasis, SolvedPlantModel, SubPackageId } from '../engine/types';
 import {
+  Check,
   ChevronDown,
   ChevronRight,
   FolderTree,
   Gauge,
+  Pencil,
   RotateCcw,
   Sliders,
   Sparkles,
@@ -120,9 +122,46 @@ export const DesignBasisSidebar: React.FC<DesignBasisSidebarProps> = ({
 }) => {
   const [tab, setTab] = useState<'BASIS' | 'TREE'>('BASIS');
   const [expandedPkgs, setExpandedPkgs] = useState<Record<string, boolean>>({});
+  const [co2Presets, setCo2Presets] = useState<number[]>([20, 250, 500, 1000]);
+  const [safPresets, setSafPresets] = useState<number[]>([10, 5000, 10000, 20000]);
+  const [editingPresets, setEditingPresets] = useState(false);
+  const [tpdDraft, setTpdDraft] = useState<string | null>(null);
+  const [safFlowDraft, setSafFlowDraft] = useState<string | null>(null);
 
   const { basis, active } = model;
   const isSaf = model.plantId === 'BIOGAS_SAF';
+
+  // Exact live nominal CO2 capture rate (TPD) from current basis
+  const nominalCo2Tpd =
+    Math.round(
+      basis.flueGasFlow_tph *
+        (basis.flueGasCO2_wtPct / 100) *
+        (basis.captureTarget_pct / 100) *
+        24 *
+        10
+    ) / 10;
+
+  const applyCo2TargetTpd = (targetTpd: number) => {
+    const safeTpd = Math.max(0.5, Math.min(50000, targetTpd));
+    const denom = Math.max(
+      1e-5,
+      24 * (basis.flueGasCO2_wtPct / 100) * (basis.captureTarget_pct / 100)
+    );
+    const reqFlueGas_tph = Math.round((safeTpd / denom) * 1000) / 1000;
+    onChangeBasis({ flueGasFlow_tph: reqFlueGas_tph });
+  };
+
+  const applySafTargetFlow = (targetNm3h: number, scaleElectrolyzer = true) => {
+    const safeFlow = Math.max(1, Math.min(200000, targetNm3h));
+    if (scaleElectrolyzer) {
+      const scaledH2 = Math.round(safeFlow * 0.0018 * 1000) / 1000;
+      onChangeBasis({ biogasFlow_Nm3h: safeFlow, greenH2Boost_MW: scaledH2 });
+    } else {
+      onChangeBasis({ biogasFlow_Nm3h: safeFlow });
+    }
+  };
+
+  const formatNm3h = (v: number) => (v >= 1000 && v % 1000 === 0 ? `${v / 1000}k` : `${v}`);
 
   const togglePkg = (id: string) =>
     setExpandedPkgs((prev) => ({ ...prev, [id]: !(prev[id] ?? true) }));
@@ -155,33 +194,94 @@ export const DesignBasisSidebar: React.FC<DesignBasisSidebarProps> = ({
       {tab === 'BASIS' ? (
         isSaf ? (
           <div className="flex-1 overflow-y-auto p-3.5 space-y-4">
-            {/* Biogas-SAF Quick Scale Presets */}
-            <div className="space-y-1.5">
+            {/* Biogas-SAF Quick Scale Presets & Direct Nominal Capacity */}
+            <div className="space-y-2">
               <div className="text-[10px] font-mono uppercase tracking-wider text-slate-500 flex items-center justify-between">
                 <span>Biogas-SAF Presets (Editable)</span>
-                <button onClick={onResetAll} className="text-slate-400 hover:text-slate-200 flex items-center gap-1">
-                  <RotateCcw className="w-3 h-3" /> Reset
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setEditingPresets((p) => !p)}
+                    className={`flex items-center gap-0.5 ${
+                      editingPresets ? 'text-emerald-400 font-bold' : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                    title="Edit preset Nm³/h values"
+                  >
+                    {editingPresets ? <Check className="w-3 h-3" /> : <Pencil className="w-3 h-3" />}
+                    {editingPresets ? 'Done' : 'Edit'}
+                  </button>
+                  <button
+                    onClick={() => {
+                      setSafPresets([10, 5000, 10000, 20000]);
+                      setEditingPresets(false);
+                      setSafFlowDraft(null);
+                      onResetAll();
+                    }}
+                    className="text-slate-400 hover:text-slate-200 flex items-center gap-1"
+                  >
+                    <RotateCcw className="w-3 h-3" /> Reset
+                  </button>
+                </div>
               </div>
-              <div className="grid grid-cols-3 gap-1.5">
-                <button
-                  onClick={() => onChangeBasis({ biogasFlow_Nm3h: 5000, greenH2Boost_MW: 9 })}
-                  className="px-2 py-1 rounded text-[10px] font-mono bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300"
-                >
-                  5k Nm³/h
-                </button>
-                <button
-                  onClick={() => onChangeBasis({ biogasFlow_Nm3h: 10000, greenH2Boost_MW: 18 })}
-                  className="px-2 py-1 rounded text-[10px] font-mono bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300"
-                >
-                  10k Nm³/h
-                </button>
-                <button
-                  onClick={() => onChangeBasis({ biogasFlow_Nm3h: 20000, greenH2Boost_MW: 32 })}
-                  className="px-2 py-1 rounded text-[10px] font-mono bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300"
-                >
-                  20k Nm³/h
-                </button>
+              <div className="grid grid-cols-4 gap-1">
+                {safPresets.map((val, idx) => {
+                  const isActive = Math.abs((basis.biogasFlow_Nm3h ?? 10000) - val) < Math.max(0.5, val * 0.01);
+                  return editingPresets ? (
+                    <input
+                      key={idx}
+                      type="number"
+                      min={1}
+                      max={200000}
+                      step="any"
+                      value={val}
+                      onChange={(e) => {
+                        const parsed = parseFloat(e.target.value);
+                        if (!Number.isNaN(parsed) && parsed > 0) {
+                          setSafPresets((prev) => prev.map((v, i) => (i === idx ? parsed : v)));
+                        }
+                      }}
+                      className="w-full px-1 py-1 rounded text-[10px] font-mono text-center bg-slate-900 border border-emerald-500/60 text-emerald-300 focus:outline-none"
+                    />
+                  ) : (
+                    <button
+                      key={idx}
+                      onClick={() => {
+                        setSafFlowDraft(null);
+                        applySafTargetFlow(val, true);
+                      }}
+                      className={`px-1 py-1 rounded text-[10px] font-mono border transition-colors ${
+                        isActive
+                          ? 'bg-emerald-600/25 border-emerald-500/60 text-emerald-200 font-bold'
+                          : 'bg-slate-900 hover:bg-slate-800 border-slate-800 text-slate-300'
+                      }`}
+                    >
+                      {formatNm3h(val)}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex items-center justify-between gap-2 bg-slate-900/90 border border-slate-800 rounded-lg px-2.5 py-1.5">
+                <span className="text-[11px] font-semibold text-emerald-300">Nominal Feed</span>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="number"
+                    min={1}
+                    max={200000}
+                    step="any"
+                    value={safFlowDraft !== null ? safFlowDraft : (basis.biogasFlow_Nm3h ?? 10000)}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      setSafFlowDraft(raw);
+                      const parsed = parseFloat(raw);
+                      if (!Number.isNaN(parsed) && Number.isFinite(parsed) && parsed >= 1) {
+                        applySafTargetFlow(parsed, true);
+                      }
+                    }}
+                    onBlur={() => setSafFlowDraft(null)}
+                    aria-label="Nominal Biogas Feed Nm3/h"
+                    className="w-22 text-right font-mono font-bold text-xs px-1.5 py-0.5 rounded bg-slate-950 border border-emerald-500/50 text-emerald-300 focus:outline-none focus:border-emerald-400"
+                  />
+                  <span className="text-[10px] font-mono text-slate-400">Nm³/h</span>
+                </div>
               </div>
             </div>
 
@@ -229,13 +329,13 @@ export const DesignBasisSidebar: React.FC<DesignBasisSidebarProps> = ({
                 label="Raw Biogas Feed"
                 value={basis.biogasFlow_Nm3h ?? 10000}
                 unit="Nm³/h"
-                min={4000}
+                min={10}
                 max={24000}
-                step={500}
-                hardMin={500}
+                step={(basis.biogasFlow_Nm3h ?? 10000) < 200 ? 1 : 500}
+                hardMin={1}
                 hardMax={200000}
                 onChange={(v) => onChangeBasis({ biogasFlow_Nm3h: v })}
-                hint="Type any flowrate or slide — resizes Reformer, FT & Fractionator live."
+                hint="Type any flowrate (e.g. 10 Nm³/h pilot to 200k Nm³/h) — resizes plant live."
               />
               <ParamInputRow
                 label="Biogas CH₄ Content"
@@ -295,10 +395,10 @@ export const DesignBasisSidebar: React.FC<DesignBasisSidebarProps> = ({
                   label="Electrolyzer Capacity"
                   value={basis.greenH2Boost_MW ?? 18}
                   unit="MWe"
-                  min={4}
+                  min={0}
                   max={36}
-                  step={1}
-                  hardMin={0.5}
+                  step={(basis.greenH2Boost_MW ?? 18) < 1 ? 0.01 : 1}
+                  hardMin={0}
                   hardMax={250}
                   onChange={(v) => onChangeBasis({ greenH2Boost_MW: v })}
                 />
@@ -360,33 +460,94 @@ export const DesignBasisSidebar: React.FC<DesignBasisSidebarProps> = ({
           </div>
         ) : (
           <div className="flex-1 overflow-y-auto p-3.5 space-y-4">
-            {/* Amine-CO2CCS Quick Scale Presets */}
-            <div className="space-y-1.5">
+            {/* Amine-CO2CCS Quick Scale Presets & Direct Nominal TPD */}
+            <div className="space-y-2">
               <div className="text-[10px] font-mono uppercase tracking-wider text-slate-500 flex items-center justify-between">
                 <span>Amine-CO2CCS Presets (Editable)</span>
-                <button onClick={onResetAll} className="text-slate-400 hover:text-slate-200 flex items-center gap-1">
-                  <RotateCcw className="w-3 h-3" /> Reset
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setEditingPresets((p) => !p)}
+                    className={`flex items-center gap-0.5 ${
+                      editingPresets ? 'text-cyan-400 font-bold' : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                    title="Edit preset TPD values"
+                  >
+                    {editingPresets ? <Check className="w-3 h-3" /> : <Pencil className="w-3 h-3" />}
+                    {editingPresets ? 'Done' : 'Edit'}
+                  </button>
+                  <button
+                    onClick={() => {
+                      setCo2Presets([20, 250, 500, 1000]);
+                      setEditingPresets(false);
+                      setTpdDraft(null);
+                      onResetAll();
+                    }}
+                    className="text-slate-400 hover:text-slate-200 flex items-center gap-1"
+                  >
+                    <RotateCcw className="w-3 h-3" /> Reset
+                  </button>
+                </div>
               </div>
-              <div className="grid grid-cols-3 gap-1.5">
-                <button
-                  onClick={() => onChangeBasis({ flueGasFlow_tph: 65, captureTarget_pct: 90 })}
-                  className="px-2 py-1 rounded text-[10px] font-mono bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300"
-                >
-                  250 TPD
-                </button>
-                <button
-                  onClick={() => onChangeBasis({ flueGasFlow_tph: 125, captureTarget_pct: 90 })}
-                  className="px-2 py-1 rounded text-[10px] font-mono bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/40 text-blue-300"
-                >
-                  500 TPD
-                </button>
-                <button
-                  onClick={() => onChangeBasis({ flueGasFlow_tph: 230, captureTarget_pct: 94 })}
-                  className="px-2 py-1 rounded text-[10px] font-mono bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300"
-                >
-                  1000 TPD
-                </button>
+              <div className="grid grid-cols-4 gap-1">
+                {co2Presets.map((tpd, idx) => {
+                  const isActive = Math.abs(nominalCo2Tpd - tpd) < Math.max(0.5, tpd * 0.02);
+                  return editingPresets ? (
+                    <input
+                      key={idx}
+                      type="number"
+                      min={0.5}
+                      max={50000}
+                      step="any"
+                      value={tpd}
+                      onChange={(e) => {
+                        const parsed = parseFloat(e.target.value);
+                        if (!Number.isNaN(parsed) && parsed > 0) {
+                          setCo2Presets((prev) => prev.map((v, i) => (i === idx ? parsed : v)));
+                        }
+                      }}
+                      className="w-full px-1 py-1 rounded text-[10px] font-mono text-center bg-slate-900 border border-cyan-500/60 text-cyan-300 focus:outline-none"
+                    />
+                  ) : (
+                    <button
+                      key={idx}
+                      onClick={() => {
+                        setTpdDraft(null);
+                        applyCo2TargetTpd(tpd);
+                      }}
+                      className={`px-1 py-1 rounded text-[10px] font-mono border transition-colors ${
+                        isActive
+                          ? 'bg-blue-600/25 border-blue-500/60 text-blue-200 font-bold'
+                          : 'bg-slate-900 hover:bg-slate-800 border-slate-800 text-slate-300'
+                      }`}
+                    >
+                      {tpd} TPD
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex items-center justify-between gap-2 bg-slate-900/90 border border-slate-800 rounded-lg px-2.5 py-1.5">
+                <span className="text-[11px] font-semibold text-blue-300">Nominal CO₂</span>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="number"
+                    min={0.5}
+                    max={50000}
+                    step="any"
+                    value={tpdDraft !== null ? tpdDraft : nominalCo2Tpd}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      setTpdDraft(raw);
+                      const parsed = parseFloat(raw);
+                      if (!Number.isNaN(parsed) && Number.isFinite(parsed) && parsed >= 0.5) {
+                        applyCo2TargetTpd(parsed);
+                      }
+                    }}
+                    onBlur={() => setTpdDraft(null)}
+                    aria-label="Nominal CO2 Capture TPD"
+                    className="w-22 text-right font-mono font-bold text-xs px-1.5 py-0.5 rounded bg-slate-950 border border-blue-500/50 text-cyan-300 focus:outline-none focus:border-cyan-400"
+                  />
+                  <span className="text-[10px] font-mono text-slate-400">TPD</span>
+                </div>
               </div>
             </div>
 
@@ -447,13 +608,13 @@ export const DesignBasisSidebar: React.FC<DesignBasisSidebarProps> = ({
                 label="Nominal Flue Gas"
                 value={basis.flueGasFlow_tph}
                 unit="t/h"
-                min={50}
+                min={1}
                 max={260}
-                step={5}
-                hardMin={10}
-                hardMax={2000}
+                step={basis.flueGasFlow_tph < 20 ? 0.5 : 5}
+                hardMin={0.1}
+                hardMax={10000}
                 onChange={(v) => onChangeBasis({ flueGasFlow_tph: v })}
-                hint="Type any custom rate or slide to scale entire 3D plant."
+                hint="Type any custom rate (pilot to commercial) — syncs live with Nominal TPD."
               />
               <ParamInputRow
                 label="Flue Gas CO₂"

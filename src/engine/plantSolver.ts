@@ -481,7 +481,7 @@ function solveCaseThermo(
 
   const grossCooling_MW =
     dccCoolingDuty_MW + condenserDuty_MW + leanCoolerDuty_MW + co2CompIntercool_MW + co2CondCooling_MW;
-  const totalCoolingDuty_MW = isCWFail ? 0 : Math.max(1.5, grossCooling_MW - heatPumpWasteHeat_MW);
+  const totalCoolingDuty_MW = isCWFail ? 0 : Math.max(0.05, grossCooling_MW - heatPumpWasteHeat_MW);
 
   const cwFlow_m3h = isCWFail ? 0 : (totalCoolingDuty_MW * 3600) / (4.184 * basis.cwDeltaT_C);
   const cwEvap_m3h = cwFlow_m3h * (0.0016 * basis.cwDeltaT_C);
@@ -641,17 +641,17 @@ export function solvePlantModel(
   // Governing mechanical dimensions
   const gasVol120_m3s = (t120.flueGasAfterDCC_tph * 1000) / (3600 * 1.14);
   const absArea_m2 = (gasVol120_m3s / 1.95) * (margin / 1.15);
-  const absD_m = round(Math.max(2.2, Math.sqrt((4 * absArea_m2) / Math.PI)), 2);
+  const absD_m = round(Math.max(0.45, Math.sqrt((4 * absArea_m2) / Math.PI)), 2);
   const ntuFactor = Math.log(1 / Math.max(0.015, 1 - basis.captureTarget_pct / 100)) / Math.log(10);
-  const absH_m = round(Math.max(14, 10 + 14.5 * ntuFactor), 1);
+  const absH_m = round(Math.max(6, 10 + 14.5 * ntuFactor), 1);
 
-  const dccD_m = round(Math.max(1.8, absD_m * 0.84), 2);
-  const dccH_m = round(Math.max(9.5, 10.5 + (basis.flueGasTemp_C - 90) * 0.04), 1);
+  const dccD_m = round(Math.max(0.4, absD_m * 0.84), 2);
+  const dccH_m = round(Math.max(5.5, 10.5 + (basis.flueGasTemp_C - 90) * 0.04), 1);
 
   const stripVap120_tph = t120.co2Captured_tph * 1.85;
   const stripVapVol120_m3s = (stripVap120_tph * 1000) / (3600 * 1.75 * (basis.stripperPressure_bara / 1.9));
   const stripArea_m2 = (stripVapVol120_m3s / 1.45) * (margin / 1.15);
-  const stripD_m = round(Math.max(1.6, Math.sqrt((4 * stripArea_m2) / Math.PI)), 2);
+  const stripD_m = round(Math.max(0.35, Math.sqrt((4 * stripArea_m2) / Math.PI)), 2);
   const stripH_m = round(Math.max(13, 15.5 + (basis.captureTarget_pct - 90) * 0.15), 1);
   const stripDesignP_bara = round(Math.max(3.5, basis.stripperPressure_bara * 1.85), 2);
 

@@ -18,6 +18,7 @@ from interop_bridges import (
     generate_dwsim_dwxmz,
     generate_hysys_automation_py,
     generate_hysys_hmb_xml,
+    generate_hysys_hsc,
     parse_aspen_hysys_csv,
 )
 from thermo_engine import run_rigorous_validation
@@ -48,8 +49,8 @@ def health() -> Dict[str, Any]:
             "ISO 10303-21 STEP AP214 B-Rep",
             "ISO 16739 IFC 4.3 Plant BIM",
             "DEXPI 1.3 P&ID XML",
-            "DWSIM Native .dwxmz Simulation",
-            "Aspen HYSYS Case Builder (.py) & XML",
+            "DWSIM Native .dwxmz (Automation3 Engine)",
+            "Aspen HYSYS V14 Native .hsc (COM Engine)",
             "Aspen Plus .INP & CSV Sync",
         ],
     }
@@ -113,6 +114,18 @@ def export_dwsim(payload: Dict[str, Any] = Body(...)) -> Response:
         content=content,
         media_type="application/zip",
         headers={"Content-Disposition": f'attachment; filename="SuperChE_{plant_code}_{case_id}.dwxmz"'},
+    )
+
+
+@app.post("/api/export/hysys-hsc")
+def export_hysys_hsc(payload: Dict[str, Any] = Body(...)) -> Response:
+    content = generate_hysys_hsc(payload)
+    plant_code = payload.get("plantCode", "SuperChE")
+    case_id = payload.get("activeCaseId", "NOMINAL")
+    return Response(
+        content=content,
+        media_type="application/octet-stream",
+        headers={"Content-Disposition": f'attachment; filename="SuperChE_{plant_code}_{case_id}.hsc"'},
     )
 
 
