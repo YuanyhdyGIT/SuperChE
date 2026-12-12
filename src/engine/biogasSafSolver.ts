@@ -1003,8 +1003,8 @@ export function solveBiogasSafModel(
     const allChecks = equipment.flatMap((e) => e.checks);
 
     const kpis: PlantKPIs = {
-      co2Captured_tph: round(tc.safJet_tph, 2),
-      co2Captured_tpd: round(tc.safJet_tph * 24, 1),
+      co2Captured_tph: tc.safJet_tph < 0.1 ? round(tc.safJet_tph, 4) : round(tc.safJet_tph, 2),
+      co2Captured_tpd: tc.safJet_tph * 24 < 1 ? round(tc.safJet_tph * 24, 3) : round(tc.safJet_tph * 24, 1),
       captureEfficiency_pct: round(tc.carbonUtil_pct, 1),
       reboilerDuty_MW: round(tc.whbSteam_MW + tc.ftSteam_MW, 2),
       lpSteamFlow_tph: round(tc.totalSteamGen_tph, 1),

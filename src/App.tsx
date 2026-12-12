@@ -26,27 +26,40 @@ import {
   PlantId,
   SubPackageId,
 } from './engine/types';
+import { downloadIsogenPCF } from './engine/ifcEngineeringEngine';
+import {
+  computeTeaLca,
+  DEFAULT_TEA_LCA_BASIS_CO2,
+  DEFAULT_TEA_LCA_BASIS_SAF,
+  exportTeaLcaCSV,
+  TeaLcaBasis,
+} from './engine/teaLcaEngine';
 import { ComputeInteropView } from './components/ComputeInteropView';
 import { DesignBasisSidebar } from './components/DesignBasisSidebar';
 import { DocumentationView } from './components/DocumentationView';
 import { Drawing2DView } from './components/Drawing2DView';
 import { HMBView } from './components/HMBView';
+import { IfcDeliverablesView } from './components/IfcDeliverablesView';
 import { ParametricInspector } from './components/ParametricInspector';
 import { Plant3DViewer } from './components/Plant3DViewer';
 import { RevisionsView } from './components/RevisionsView';
 import { SchematicView } from './components/SchematicView';
 import { SubPackagesView } from './components/SubPackagesView';
+import { TeaLcaView } from './components/TeaLcaView';
 import {
   Activity,
   AlertTriangle,
   Box,
   CheckCircle2,
   Cpu,
+  DollarSign,
   Download,
+  FileCode2,
   FileSpreadsheet,
   FileText,
   GitBranch,
   GitCompare,
+  HardHat,
   Package,
   Ruler,
   Server,
@@ -54,7 +67,7 @@ import {
   Workflow,
 } from 'lucide-react';
 
-type WorkspaceView = '3D' | 'PFD' | 'PID' | '2D' | 'PACKAGES' | 'HMB' | 'DOCS' | 'COMPUTE' | 'REVISIONS';
+type WorkspaceView = '3D' | 'PFD' | 'PID' | '2D' | 'PACKAGES' | 'HMB' | 'TEALCA' | 'IFC' | 'DOCS' | 'COMPUTE' | 'REVISIONS';
 
 export function App() {
   const [plantId, setPlantId] = useState<PlantId>('BIOGAS_SAF');
@@ -84,6 +97,10 @@ export function App() {
   const [selectedType, setSelectedType] = useState<'equipment' | 'stream' | null>('equipment');
   const [highlightPackage, setHighlightPackage] = useState<SubPackageId | null>(null);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [teaBasisByPlant, setTeaBasisByPlant] = useState<Record<PlantId, TeaLcaBasis>>({
+    AMINE_CO2CCS: { ...DEFAULT_TEA_LCA_BASIS_CO2 },
+    BIOGAS_SAF: { ...DEFAULT_TEA_LCA_BASIS_SAF },
+  });
 
   const branches = branchesByPlant[plantId];
   const activeBranchId = activeBranchIdByPlant[plantId];
@@ -112,6 +129,30 @@ export function App() {
     () => solvePlant(plantId, basis, activeCaseId, overrides, vendorSelections, routeOverrides),
     [plantId, basis, activeCaseId, overrides, vendorSelections, routeOverrides]
   );
+
+  // Live TEA ($/tCO2 or $/gal SAF) & LCA (CI, GHG reduction %, abatement) synced to model
+  const activeTeaBasis = teaBasisByPlant[plantId];
+  const teaLcaResult = useMemo(
+    () => computeTeaLca(model, activeTeaBasis),
+    [model, activeTeaBasis]
+  );
+
+  const handleChangeTeaBasis = (patch: Partial<TeaLcaBasis>) => {
+    setTeaBasisByPlant((prev) => ({
+      ...prev,
+      [plantId]: { ...prev[plantId], ...patch },
+    }));
+  };
+
+  const handleResetTeaBasis = () => {
+    setTeaBasisByPlant((prev) => ({
+      ...prev,
+      [plantId]:
+        plantId === 'BIOGAS_SAF'
+          ? { ...DEFAULT_TEA_LCA_BASIS_SAF }
+          : { ...DEFAULT_TEA_LCA_BASIS_CO2 },
+    }));
+  };
 
   const activeCase = getCaseDef(model, activeCaseId);
   const { kpis } = model.active;
@@ -228,6 +269,8 @@ export function App() {
     { id: '2D', label: '2D CAD', icon: <Ruler className="w-3.5 h-3.5" /> },
     { id: 'PACKAGES', label: 'Packages', icon: <Package className="w-3.5 h-3.5" /> },
     { id: 'HMB', label: 'HMB Cases', icon: <Activity className="w-3.5 h-3.5" /> },
+    { id: 'TEALCA', label: 'TEA / LCA', icon: <DollarSign className="w-3.5 h-3.5" /> },
+    { id: 'IFC', label: 'IFC Pack', icon: <HardHat className="w-3.5 h-3.5" /> },
     { id: 'DOCS', label: 'Docs & FEED', icon: <FileText className="w-3.5 h-3.5" /> },
     { id: 'COMPUTE', label: 'Compute & CAD', icon: <Server className="w-3.5 h-3.5" /> },
     { id: 'REVISIONS', label: 'Revisions', icon: <GitCompare className="w-3.5 h-3.5" /> },
@@ -329,6 +372,15 @@ export function App() {
                 </button>
                 <button
                   onClick={() => {
+                    downloadIsogenPCF(model);
+                    setExportMenuOpen(false);
+                  }}
+                  className="w-full px-3 py-2 text-left hover:bg-slate-800 flex items-center gap-2 text-cyan-300"
+                >
+                  <FileCode2 className="w-3.5 h-3.5 text-cyan-400" /> ISOGEN Piping Isos (.PCF)
+                </button>
+                <button
+                  onClick={() => {
                     exportPlotPlanDXF(model);
                     setExportMenuOpen(false);
                   }}
@@ -362,6 +414,15 @@ export function App() {
                   className="w-full px-3 py-2 text-left hover:bg-slate-800 flex items-center gap-2 text-slate-200"
                 >
                   <FileSpreadsheet className="w-3.5 h-3.5 text-sky-400" /> Instruments &amp; Valves (.CSV)
+                </button>
+                <button
+                  onClick={() => {
+                    exportTeaLcaCSV(teaLcaResult, activeTeaBasis);
+                    setExportMenuOpen(false);
+                  }}
+                  className="w-full px-3 py-2 text-left hover:bg-slate-800 flex items-center gap-2 text-emerald-300"
+                >
+                  <DollarSign className="w-3.5 h-3.5 text-emerald-400" /> TEA &amp; LCA Summary (.CSV)
                 </button>
                 <button
                   onClick={() => {
@@ -437,8 +498,17 @@ export function App() {
           </div>
           <div>
             <span className="text-slate-500">CAPEX: </span>
-            <span className="text-slate-200 font-bold">${kpis.totalCapex_MUSD}M</span>
+            <span className="text-slate-200 font-bold">${teaLcaResult.effectiveCapex_MUSD}M</span>
           </div>
+          <button
+            onClick={() => setActiveView('TEALCA')}
+            className="px-1.5 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-bold transition-colors"
+            title="Open TEA / LCA Dashboard"
+          >
+            {isSaf
+              ? `TEA: $${teaLcaResult.primaryMetricGross.toFixed(2)}/gal · CI ${teaLcaResult.lcaMetricValue} g/MJ`
+              : `TEA: $${teaLcaResult.primaryMetricGross.toFixed(1)}/tCO₂ · Net ${teaLcaResult.ghgReduction_pct}%`}
+          </button>
           <div>
             <span className="text-slate-500">B31.3: </span>
             <span
@@ -573,6 +643,22 @@ export function App() {
               onSelectCase={setActiveCaseId}
               onSelectStream={selectStream}
               onSelectEquipment={selectEquipment}
+            />
+          )}
+          {activeView === 'TEALCA' && (
+            <TeaLcaView
+              model={model}
+              teaBasis={activeTeaBasis}
+              result={teaLcaResult}
+              onChangeTeaBasis={handleChangeTeaBasis}
+              onResetTeaBasis={handleResetTeaBasis}
+            />
+          )}
+          {activeView === 'IFC' && (
+            <IfcDeliverablesView
+              model={model}
+              onSelectEquipment={selectEquipment}
+              onSelectStream={selectStream}
             />
           )}
           {activeView === 'DOCS' && (
