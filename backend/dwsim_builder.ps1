@@ -1,4 +1,4 @@
-param(
+﻿param(
     [Parameter(Mandatory=$true)][string]$JsonPath,
     [Parameter(Mandatory=$true)][string]$OutPath
 )
@@ -109,10 +109,11 @@ public static class SuperChEDwsimBuilder
             || p.Contains("supercritical");
     }
 
-    private static double[] ComputeMassFracs(Dictionary<string, object> st, bool isSaf, out bool useLiquidPP)
+    private static double[] ComputeMassFracs(Dictionary<string, object> st, bool isSaf, bool isDac, out bool useLiquidPP)
     {
         useLiquidPP = false;
         string phase = ToStr(st, "phase", "Gas");
+        string sid = ToStr(st, "id", "");
         double tempC = ToDouble(st, "temp_C", 40.0);
         double co2 = Math.Max(0.0, ToDouble(st, "co2_wtPct", 0.0) / 100.0);
         double h2o = Math.Max(0.0, ToDouble(st, "h2o_wtPct", 0.0) / 100.0);
@@ -132,6 +133,14 @@ public static class SuperChEDwsimBuilder
                 mf = new[] { 0.02, co2, 0.14, Math.Max(0.05, 0.84 - co2 - h2o), h2o, 0.0, 0.0, 0.0 };
             else
                 mf = new[] { Math.Max(0.0, amineOrHc), co2, 0.0, 0.0, h2o, 0.0, 0.0, other };
+        }
+        else if (isDac)
+        {
+            // [Carbon dioxide, Water, Nitrogen, Oxygen] — true atmospheric air (76.7% N2 / 23.3% O2 dry); pure N2 on S-22
+            if (string.Equals(sid, "S-22", StringComparison.OrdinalIgnoreCase))
+                mf = new[] { 0.0, 0.0, 1.0, 0.0 };
+            else
+                mf = new[] { co2, h2o, other * 0.767, other * 0.233 };
         }
         else
         {
@@ -223,6 +232,7 @@ public static class SuperChEDwsimBuilder
         string plantCode = ToStr(payload, "plantCode", "Amine-CO2CCS");
         string caseId = ToStr(payload, "activeCaseId", "NOMINAL");
         bool isSaf = string.Equals(plantId, "BIOGAS_SAF", StringComparison.OrdinalIgnoreCase);
+        bool isDac = string.Equals(plantId, "DAC_TSA", StringComparison.OrdinalIgnoreCase);
 
         var active = payload.ContainsKey("active") ? payload["active"] as Dictionary<string, object> : new Dictionary<string, object>();
         var eqEnum = (active != null && active.ContainsKey("equipment")) ? active["equipment"] as IEnumerable : null;
@@ -272,14 +282,18 @@ public static class SuperChEDwsimBuilder
 
         string[] compounds = isSaf
             ? new[] { "Methane", "Carbon dioxide", "Hydrogen", "Carbon monoxide", "Water", "n-Dodecane", "N-hexadecane", "n-Hexane" }
+            : isDac
+            ? new[] { "Carbon dioxide", "Water", "Nitrogen", "Oxygen" }
             : new[] { "Carbon dioxide", "Water", "Monoethanolamine", "Nitrogen", "Oxygen" };
 
         foreach (string c in compounds) sim.AddCompound(c);
 
         IPropertyPackage ppPR = sim.CreateAndAddPropertyPackage("Peng-Robinson (PR)");
-        IPropertyPackage ppLiquid = isSaf ? ppPR : sim.CreateAndAddPropertyPackage("NRTL");
+        IPropertyPackage ppLiquid = (isSaf || isDac) ? ppPR : sim.CreateAndAddPropertyPackage("NRTL");
         double[] defaultWaterMF = isSaf
             ? new[] { 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0 }
+            : isDac
+            ? new[] { 0.0, 1.0, 0.0, 0.0 }
             : new[] { 0.0, 1.0, 0.0, 0.0, 0.0 };
 
         try
@@ -334,7 +348,7 @@ public static class SuperChEDwsimBuilder
             double massTph = ToDouble(st, "massFlow_tph", 0.0);
             double massKgs = massTph > 0.001 ? (massTph * 1000.0 / 3600.0) : 0.001;
             bool useLiq;
-            double[] mf = ComputeMassFracs(st, isSaf, out useLiq);
+            double[] mf = ComputeMassFracs(st, isSaf, isDac, out useLiq);
 
             streamObjById[sid] = CreateFlashedStream(sim, ppPR, ppLiquid, sid, sx, sy, tempC, presBara, massKgs, mf, useLiq, ref flashedCount);
         }
@@ -348,7 +362,7 @@ public static class SuperChEDwsimBuilder
                 double mTph = refSt != null ? ToDouble(refSt, "massFlow_tph", 10.0) : 10.0;
                 double mKgs = mTph > 0.001 ? (mTph * 1000.0 / 3600.0) : 0.5;
                 bool useLiq = !isSaf;
-                double[] mf = refSt != null ? ComputeMassFracs(refSt, isSaf, out useLiq) : defaultWaterMF;
+                double[] mf = refSt != null ? ComputeMassFracs(refSt, isSaf, isDac, out useLiq) : defaultWaterMF;
                 return CreateFlashedStream(sim, ppPR, ppLiquid, tag, x, y, tC, pB, mKgs, mf, useLiq, ref flashedCount);
             };
 

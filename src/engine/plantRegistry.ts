@@ -7,6 +7,14 @@ import {
   solveBiogasSafModel,
 } from './biogasSafSolver';
 import {
+  DAC_TSA_CASES,
+  DAC_TSA_DEFAULT_VENDORS,
+  DAC_TSA_INITIAL_BRANCHES,
+  DAC_TSA_PACKAGE_LIST,
+  DAC_TSA_PACKAGE_META,
+  solveDacTsaModel,
+} from './dacTsaSolver';
+import {
   DEFAULT_DESIGN_BASIS,
   DEFAULT_VENDOR_SELECTIONS,
   INITIAL_BRANCHES,
@@ -66,11 +74,24 @@ export const PLANT_TEMPLATES: Record<PlantId, PlantTemplateInfo> = {
     defaultVendors: BIOGAS_SAF_DEFAULT_VENDORS,
     initialBranches: BIOGAS_SAF_INITIAL_BRANCHES,
   },
+  DAC_TSA: {
+    id: 'DAC_TSA',
+    code: 'DAC-TSA',
+    name: 'Direct Air Capture — Solid-Sorbent TVSA (100 TPD)',
+    tagline: '450 ppmv Air (15 °C, 75% RH) · 60% Capture · Solid-Amine TVSA (8.0 GJ/tCO₂)',
+    defaultSelectedId: 'A-102',
+    cases: DAC_TSA_CASES,
+    packageList: DAC_TSA_PACKAGE_LIST,
+    packageMeta: DAC_TSA_PACKAGE_META,
+    defaultVendors: DAC_TSA_DEFAULT_VENDORS,
+    initialBranches: DAC_TSA_INITIAL_BRANCHES,
+  },
 };
 
 export const PLANT_LIST: PlantTemplateInfo[] = [
   PLANT_TEMPLATES.AMINE_CO2CCS,
   PLANT_TEMPLATES.BIOGAS_SAF,
+  PLANT_TEMPLATES.DAC_TSA,
 ];
 
 export function solvePlant(
@@ -83,6 +104,9 @@ export function solvePlant(
 ): SolvedPlantModel {
   if (plantId === 'BIOGAS_SAF') {
     return solveBiogasSafModel(basis, activeCaseId, overrides, vendorSelections, routeOverrides);
+  }
+  if (plantId === 'DAC_TSA') {
+    return solveDacTsaModel(basis, activeCaseId, overrides, vendorSelections, routeOverrides);
   }
   return solvePlantModel(basis, activeCaseId, overrides, vendorSelections, routeOverrides);
 }

@@ -195,6 +195,7 @@ def generate_master_excel_workbook(payload: Dict[str, Any]) -> bytes:
     branch: Dict[str, Any] = payload.get("branch", {})
 
     is_saf = plant_id == "BIOGAS_SAF"
+    is_dac = plant_id == "DAC_TSA"
     now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
     rev_str = f"{branch.get('revCode', 'REV 0A')} ({branch.get('gate', 'IFR')})"
     banner_sub = f"SuperChE Digital Plant SSOT · Case: {case_id} · {rev_str} · Generated {now_str}"
@@ -253,7 +254,28 @@ def generate_master_excel_workbook(payload: Dict[str, Any]) -> bytes:
 
     # --- SECTION 1: PROCESS CONDITIONS ---
     r_kp = _section_header(ws_kp, r_kp, "1. Process Conditions & Plant Operating Basis", 5)
-    if is_saf:
+    if is_dac:
+        is_liq = basis.get("co2ExportMode") == "LIQUEFACTION_MINUS28C"
+        amb_ppm = float(basis.get("ambientCO2_ppm", 450))
+        amb_t = float(basis.get("ambientTemp_C", 15))
+        amb_rh = float(basis.get("ambientRH_pct", 75))
+        dac_cap = float(basis.get("dacCaptureFrac_pct", 60))
+        dac_heat = float(basis.get("dacThermalEnergy_GJpt", 8.0))
+        proc_rows = [
+            ["Process Target", "Nominal DAC CO₂ Removal Capacity", float(basis.get("dacTarget_tpd", 100)), "TPD", f"{round(float(basis.get('dacTarget_tpd', 100)) * 365 * 0.9 / 1000, 1)} ktCO₂/yr @ 90% CF"],
+            ["Ambient Air", "Feedstock Ambient Air CO₂ Concentration", amb_ppm, "ppmv", "Atmospheric Air feedstock (0.0687 wt% CO₂ @ 450 ppmv)"],
+            ["Ambient Air", "Design Ambient Air Temp / Relative Humidity", f"{amb_t:g} °C / {amb_rh:g}% RH", "°C / %", "Governs psychrometric moisture & atmospheric H₂O harvest"],
+            ["Process Condition", "Design Air Contactor CO₂ Capture Efficiency", dac_cap, "%", "Ultra-low ΔP (180 Pa) axial fan array B-101"],
+            ["Process Condition", "TVSA Regeneration Temperature (A-102)", float(basis.get("desorptionTemp_C", 95)), "°C", "Low-grade heat; <115 °C prevents solid-amine oxidation"],
+            ["Process Condition", "TVSA Desorption Vacuum Pressure (VP-201)", float(basis.get("desorptionVac_bara", 0.2)), "bara", "Oil-free dry screw vacuum extraction skid"],
+            ["Process Condition", "CO₂ Export Mode & Battery-Limit Spec", "Liquefaction (-28 °C / 15.5 bara)" if is_liq else f"Dense-Phase Pipeline ({basis.get('pipelineExportP_bara', 150)} bara / 38 °C)", "spec", "Dry <30 ppmv H₂O via 3A Mol-Sieve Dryer D-401"],
+            ["Energy Integration", "High-Temp Heat Pump Electrification (HP-301)", "ENABLED (90% heat @ COP 2.8)" if basis.get("dacHeatPumpEnabled", True) else "BYPASSED (Waste Heat / Boiler)", "mode", "Upgrades condenser waste heat to 105 °C"],
+            ["Utilities", "Desorption Thermal Duty / Specific Regen Duty", f"{kpis.get('reboilerDuty_MW', 0)} MWth ({dac_heat:g} GJ/tCO₂)", "MWth", f"Aux Trim Steam: {kpis.get('lpSteamFlow_tph', 0)} t/h"],
+            ["Utilities", "Total Electrical Power Demand", float(kpis.get("totalPower_MW", 0)), "MWe", f"Base Electric: {basis.get('dacElecEnergy_kWhpt', 450)} kWh/t + HP"],
+            ["Utilities", "Cooling Water Duty / Supply / ΔT", f"{kpis.get('coolingDuty_MW', 0)} MWth ({basis.get('cwSupplyTemp_C', 28)} °C, ΔT {basis.get('cwDeltaT_C', 10)} °C)", "MWth", "Atmospheric water harvest offsets CT make-up!"],
+            ["Operating Basis", "Plant Capacity Factor / Operating Hours", float(tea_basis.get("capacityFactor_pct", 90)), "%", f"{tea.get('operatingHours_yr', 7884)} h/yr (Design Margin +{basis.get('designMargin_pct', 15)}%)"],
+        ]
+    elif is_saf:
         proc_rows = [
             ["Process Feed", "Raw Biogas Feed Flowrate", float(basis.get("biogasFlow_Nm3h", 10000)), "Nm³/h", "Nominal (100%) design basis"],
             ["Process Feed", "Biogas Methane (CH₄) Content", float(basis.get("biogasCH4_volPct", 60)), "vol%", "Balance ~39.5% CO₂ + 0.5% H₂O (Marchese 2020)"],
@@ -290,7 +312,21 @@ def generate_master_excel_workbook(payload: Dict[str, Any]) -> bytes:
 
     # --- SECTION 2: KINETICS, MASS TRANSFER & THERMODYNAMIC PARAMETERS ---
     r_kp = _section_header(ws_kp, r_kp, "2. Reaction Kinetics, Mass Transfer & Thermodynamic Parameters", 5)
-    if is_saf:
+    if is_dac:
+        kin_rows = [
+            ["Sorbent Chemistry", "Solid Sorbent Material", "Amine-Functionalized Porous Monolith / Cellulose", "sorbent", "Climeworks / Svante / NETL 2022 solid-amine TVSA"],
+            ["Adsorption Isotherm", "Isotherm Model", "Temperature-Dependent Toth + Water Co-Adsorption", "model", "Sabatino et al. (2021, Joule 5:2047)"],
+            ["Sorbent Capacity", "Cyclic CO₂ Working Capacity (Δq)", float(basis.get("sorbentWorkingCap_molkg", 1.2)), "mol CO₂/kg", f"Effective swing between {float(basis.get('ambientCO2_ppm', 450)):g} ppm/{float(basis.get('ambientTemp_C', 15)):g}°C & {float(basis.get('desorptionVac_bara', 0.2)):g}b/{float(basis.get('desorptionTemp_C', 95)):g}°C"],
+            ["Adsorption Kinetics", "Linear Driving Force (LDF) Rate Constant k_LDF", 0.0025, "s⁻¹", "Fast monolithic diffusion; low channel ΔP (180 Pa)"],
+            ["Adsorption Kinetics", "Isosteric Heat of CO₂ Adsorption (ΔH_ads)", -70.0, "kJ/mol CO₂", "Chemisorption carbamate/bicarbonate (~1.59 GJ/tCO₂)"],
+            ["Adsorption Kinetics", "Water Co-Adsorption Enthalpy (ΔH_H2O)", -46.0, "kJ/mol H₂O", f"Co-adsorbed H₂O at {float(basis.get('ambientRH_pct', 75)):g}% RH drives latent desorption load"],
+            ["Cycle Timing", "Full TVSA Cycle Duration (Ads / Des / Cool)", f"{basis.get('sorbentCycle_min', 60)} min (35 / 15 / 10 min)", "min", "3-bank staggered operation for continuous CO₂ flow"],
+            ["Sorbent Kinetics", "Activation Energy for Desorption (Ea_des)", 54.0, "kJ/mol", "Thermally driven carbamate bond cleavage at 95 °C"],
+            ["Sorbent Degradation", "Sorbent Oxidative Degradation / Replacement", 1.8, "kg/tCO₂", "3-yr bed life; N₂ purge guard (V-601) when O₂>0.5%"],
+            ["Specific Energy", "Specific Regeneration Duty / Electric Demand", f"{basis.get('dacThermalEnergy_GJpt', 8.0)} GJth/t | {basis.get('dacElecEnergy_kWhpt', 450)} kWhe/t", "GJ/t | kWh/t", "Solid-amine TVSA design basis (NETL 2022 / Sabatino 2021)"],
+            ["Thermodynamics", "Property Package / EOS Basis", "Peng-Robinson / PRSV + Span-Wagner CO₂", "EOS", "Verified in CoolProp 8.1, DWSIM & Aspen HYSYS V14"],
+        ]
+    elif is_saf:
         kin_rows = [
             ["Reforming Kinetics", "ATR / Dry Reforming Catalyst", "Ni / MgAl₂O₄", "catalyst", "High coking resistance (Rostrup-Nielsen 2011)"],
             ["Reforming Kinetics", "CH₄ Reforming Activation Energy (Ea)", 106.0, "kJ/mol", "Xu & Froment (1989) LHHW intrinsic kinetics"],
@@ -367,6 +403,17 @@ def generate_master_excel_workbook(payload: Dict[str, Any]) -> bytes:
         ]
         row_net_opex = opex_start + 5
         hl_opex = {5: (TOTAL_FILL, BOLD_FONT, "$#,##0.00")}
+    elif is_dac:
+        opex_rows = [
+            ["OPEX — Fixed", f"Fixed O&M & Module Maintenance ({tea_basis.get('fixedOmPctCapex', 4)}% TIC/yr)", fom_M, "$M/yr", "Modular contactor maintenance, labor, insurance"],
+            ["OPEX — Variable", f"Electricity — Fans, Vacuum, HP & CO₂ Comp (${tea_basis.get('electricityPrice_USD_MWh', 45)}/MWh)", cb_map.get("elec", 0.0), "$M/yr", "Low-carbon renewable PPA power supply"],
+            ["OPEX — Variable", f"Aux Trim Boiler / Thermal Steam (${tea_basis.get('naturalGasPrice_USD_MMBtu', 4.5)}/MMBtu NG)", cb_map.get("steam", 0.0), "$M/yr", "Backup/trim desorption heat when HP < 100%"],
+            ["OPEX — Variable", "Solid-Amine Sorbent Replacement ($38/tCO₂)", cb_map.get("chem", 0.0), "$M/yr", "~1.8 kg sorbent/tCO₂ (3-year replacement cycle)"],
+            ["OPEX — Total", "Total Annual Gate DAC Removal OPEX", f"=SUM(C{opex_start}:C{opex_start + 3})", "$M/yr", "Live Excel =SUM() of Fixed + Variable DAC OPEX"],
+            ["OPEX — T&S", f"CO₂ Class VI Transport & Storage (${tea_basis.get('co2TransportStorage_USD_tCO2', 15)}/tCO₂)", ts_M, "$M/yr", "Permanent geological sequestration fee"],
+        ]
+        row_net_opex = opex_start + 4
+        hl_opex = {4: (TOTAL_FILL, BOLD_FONT, "$#,##0.00")}
     else:
         opex_rows = [
             ["OPEX — Fixed", f"Fixed O&M, Maintenance & Labor ({tea_basis.get('fixedOmPctCapex', 4)}% TIC/yr)", fom_M, "$M/yr", "Includes operators, maintenance, insurance & taxes"],

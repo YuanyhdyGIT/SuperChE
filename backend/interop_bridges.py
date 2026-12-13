@@ -10,6 +10,7 @@ import csv
 import datetime
 import io
 import json
+import math
 import os
 import subprocess
 import tempfile
@@ -160,6 +161,86 @@ def generate_aspen_plus_inp(payload: Dict[str, Any]) -> str:
     basis = payload.get("basis", {})
     active = payload.get("active", {})
     kpis = active.get("kpis", {})
+
+    if payload.get("plantId") == "DAC_TSA":
+        tpd = float(basis.get("dacTarget_tpd", 100))
+        amb_ppm = float(basis.get("ambientCO2_ppm", 450))
+        amb_t = float(basis.get("ambientTemp_C", 15))
+        amb_rh = float(basis.get("ambientRH_pct", 75))
+        cap_pct = float(basis.get("dacCaptureFrac_pct", 60))
+        regen_gj = float(basis.get("dacThermalEnergy_GJpt", 8.0))
+        des_t = float(basis.get("desorptionTemp_C", 95))
+        vac_p = float(basis.get("desorptionVac_bara", 0.2))
+        is_liq = basis.get("co2ExportMode") == "LIQUEFACTION_MINUS28C"
+        exp_p = 15.5 if is_liq else float(basis.get("pipelineExportP_bara", 150))
+
+        # Exact psychrometric moist air composition at amb_t, amb_rh, amb_ppm
+        p_sat = 0.0061094 * math.exp((17.625 * amb_t) / (amb_t + 243.04))
+        y_h2o = min(0.08, max(0.0005, ((amb_rh / 100.0) * p_sat) / 1.01325))
+        y_co2 = amb_ppm * 1e-6
+        mw_air = y_h2o * 18.015 + y_co2 * 44.01 + (1.0 - y_h2o - y_co2) * 28.965
+        w_co2 = (y_co2 * 44.01) / mw_air
+        w_h2o = (y_h2o * 18.015) / mw_air
+        w_dry = max(0.0, 1.0 - w_co2 - w_h2o)
+        w_n2 = w_dry * 0.767
+        w_o2 = w_dry * 0.233
+        air_tph = round((tpd / 24.0) / max(1e-6, w_co2 * (cap_pct / 100.0)), 1)
+
+        return "\n".join([
+            "; =====================================================================",
+            "; SuperChE Auto-Generated Aspen Plus Input File (.INP) — DAC-TSA",
+            f"; Solid-Amine TVSA Direct Air Capture | Feed: Air ({amb_ppm:g} ppmv CO2, {amb_t:g} C, {amb_rh:g}% RH)",
+            f"; Target: {tpd:g} TPD CO2 @ {cap_pct:g}% Capture | Regen: {regen_gj:g} GJ/tCO2 ({des_t:g} C / {vac_p:g} bara)",
+            "; =====================================================================",
+            "",
+            "TITLE 'SuperChE Direct Air Capture (Solid-Amine TVSA + CO2 Export)'",
+            "IN-UNITS MET PRESSURE=bar TEMPERATURE=C FLOW='tonne/hr'",
+            "",
+            "COMPONENTS",
+            "    CO2 CO2 / H2O H2O / N2 N2 / O2 O2",
+            "",
+            "PROPERTIES PR-BM",
+            "",
+            "FLOWSHEET",
+            "    BLOCK B-101 IN=AIR-IN OUT=S-02",
+            "    BLOCK A-101 IN=S-02 OUT=AIR-DEP S-05",
+            "    BLOCK E-201 IN=S-05 OUT=S-06",
+            "    BLOCK V-201 IN=S-06 OUT=S-07 S-08",
+            "    BLOCK VP-201 IN=S-07 OUT=S-09",
+            "    BLOCK K-401 IN=S-09 OUT=S-11",
+            "    BLOCK D-401 IN=S-11 OUT=S-12 H2O-DRY",
+            f"    BLOCK {'E-405' if is_liq else 'P-401'} IN=S-12 OUT=S-13",
+            "",
+            "STREAM AIR-IN",
+            f"    SUBSTREAM MIXED TEMP={amb_t:g} PRES=1.013 MASS-FLOW={air_tph}",
+            f"    MASS-FRAC CO2 {w_co2:.6f} / H2O {w_h2o:.5f} / N2 {w_n2:.5f} / O2 {w_o2:.5f}",
+            "",
+            "BLOCK B-101 COMPR",
+            "    PARAM TYPE=ISENTROPIC PRES=1.015 SEFF=0.72",
+            "",
+            "BLOCK A-101 SEP",
+            f"    FRAC STREAM=S-05 SUBSTREAM=MIXED COMPS=CO2 H2O FRACS={round(cap_pct/100.0, 3)} 0.015",
+            "",
+            "BLOCK E-201 HEATER",
+            f"    PARAM TEMP=35.0 PRES={vac_p}",
+            "",
+            "BLOCK V-201 FLASH2",
+            f"    PARAM TEMP=35.0 PRES={vac_p}",
+            "",
+            "BLOCK VP-201 COMPR",
+            "    PARAM TYPE=ISENTROPIC PRES=1.15 SEFF=0.74",
+            "",
+            "BLOCK K-401 MCOMPR",
+            f"    PARAM NSTAGE={2 if is_liq else 4} TYPE=ISENTROPIC PRES={17.0 if is_liq else 85.0} SEFF=0.80",
+            "",
+            "BLOCK D-401 SEP",
+            "    FRAC STREAM=H2O-DRY SUBSTREAM=MIXED COMPS=H2O FRACS=0.999",
+            "",
+            f"BLOCK {'E-405 HEATER' if is_liq else 'P-401 PUMP'}",
+            f"    PARAM {'TEMP=-28.0 PRES=15.5' if is_liq else f'PRES={exp_p} EFF=0.76'}",
+            "",
+            "END",
+        ])
 
     if payload.get("plantId") == "BIOGAS_SAF":
         bg_nm3h = float(basis.get("biogasFlow_Nm3h", 10000))

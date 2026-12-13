@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   DEFAULT_TEA_LCA_BASIS_CO2,
+  DEFAULT_TEA_LCA_BASIS_DAC,
   DEFAULT_TEA_LCA_BASIS_SAF,
   exportTeaLcaCSV,
   TeaLcaBasis,
@@ -85,6 +86,7 @@ export const TeaLcaView: React.FC<TeaLcaViewProps> = ({
   onResetTeaBasis,
 }) => {
   const isSaf = model.plantId === 'BIOGAS_SAF';
+  const isDac = model.plantId === 'DAC_TSA';
   const [showAssumptions, setShowAssumptions] = useState(true);
 
   // Positive cost items for stacked bar percentages
@@ -145,7 +147,48 @@ export const TeaLcaView: React.FC<TeaLcaViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          {isSaf ? (
+          {isDac ? (
+            <>
+              <button
+                onClick={() =>
+                  onChangeTeaBasis({
+                    ...DEFAULT_TEA_LCA_BASIS_DAC,
+                    credit45Q_USD_tCO2: 180,
+                    electricityPrice_USD_MWh: 45,
+                    gridCI_gCO2e_kWh: 20,
+                  })
+                }
+                className="px-2.5 py-1 rounded text-[11px] font-mono bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/40 text-sky-300"
+              >
+                Renewable PPA + 45Q ($180/t)
+              </button>
+              <button
+                onClick={() =>
+                  onChangeTeaBasis({
+                    ...DEFAULT_TEA_LCA_BASIS_DAC,
+                    credit45Q_USD_tCO2: 450,
+                    electricityPrice_USD_MWh: 40,
+                    gridCI_gCO2e_kWh: 15,
+                  })
+                }
+                className="px-2.5 py-1 rounded text-[11px] font-mono bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300"
+              >
+                Voluntary CDR ($450/t)
+              </button>
+              <button
+                onClick={() =>
+                  onChangeTeaBasis({
+                    electricityPrice_USD_MWh: 75,
+                    gridCI_gCO2e_kWh: 380,
+                    credit45Q_USD_tCO2: 180,
+                  })
+                }
+                className="px-2.5 py-1 rounded text-[11px] font-mono bg-amber-600/15 hover:bg-amber-600/25 border border-amber-500/40 text-amber-300"
+              >
+                US Grid Stress Test
+              </button>
+            </>
+          ) : isSaf ? (
             <>
               <button
                 onClick={() =>
@@ -916,7 +959,13 @@ export const TeaLcaView: React.FC<TeaLcaViewProps> = ({
         <div className="text-[10px] font-mono uppercase tracking-wider text-slate-300 font-bold flex items-center gap-1.5">
           <BookOpen className="w-3.5 h-3.5 text-cyan-400" /> TEA &amp; LCA Methodology &amp; Literature Benchmarks
         </div>
-        {isSaf ? (
+        {isDac ? (
+          <p className="leading-relaxed">
+            <strong>LCOD Benchmark:</strong> NETL (2022) Solid-Sorbent DAC &amp; Fasihi et al. (2019) report{' '}
+            <span className="text-slate-200 font-mono">$250–$500/tCO₂</span> for modular FOAK→NOAK solid-amine TVSA plants (100–500 TPD) driven by contactor CAPEX, sorbent replacement (~$38/tCO₂), and low-carbon electricity/heat.{' '}
+            <strong>LCA Method:</strong> Deutz &amp; Bardow (2021, <em>Nature Energy</em>) cradle-to-grave TVSA LCA requiring renewable power (&lt;50 gCO₂e/kWh) to maintain &gt;85% net carbon removal for IRA 45Q ($180/tCO₂) &amp; Frontier/Puro CDR qualification.
+          </p>
+        ) : isSaf ? (
           <p className="leading-relaxed">
             <strong>MFSP Benchmark:</strong> NREL / DOE BETO (2023) FT-SPK &amp; e-SAF pathways report{' '}
             <span className="text-slate-200 font-mono">$4.50–$7.50/gal</span> unsubsidized depending on biogas feedstock &amp; renewable electricity cost.{' '}

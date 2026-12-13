@@ -74,6 +74,41 @@ export interface LiteratureRef {
 }
 
 export function buildDesignBasisReferences(model: SolvedPlantModel): LiteratureRef[] {
+  if (model.plantId === 'DAC_TSA') {
+    return [
+      {
+        refId: 'Ref-1',
+        citation: 'U.S. DOE / NETL (2022), "Direct Air Capture Case Studies: Sorbent System", DOE/NETL-2021/2865 (Updated 2022).',
+        parametersBacked: 'Solid-amine TVSA contactor array, desorption temperature/vacuum, thermal/electric duty & Class 3 CAPEX basis',
+        defaultValuesSummary: 'Ambient air 450 ppmv CO₂ (15 °C, 75% RH), 95 °C / 0.20 bara TVSA, 8.0 GJth/tCO₂ regen duty, 450 kWhe/tCO₂, 150 bara CO₂ export',
+      },
+      {
+        refId: 'Ref-2',
+        citation: 'Sabatino, F., Grimm, A., Gallucci, F., van Sint Annaland, M., Kramer, G. J., & Gazzani, M. (2021), "A comparative energy and costs assessment and optimization for direct air capture technologies", Joule 5(8), 2047–2076.',
+        parametersBacked: 'Solid-sorbent working capacity, TVSA cycle duration, Toth isotherm & LDF adsorption kinetics, ΔH_ads',
+        defaultValuesSummary: 'Solid-amine working capacity 1.20 mol/kg, 60 min cycle, ΔH_ads = -70 kJ/mol, 60% design capture efficiency',
+      },
+      {
+        refId: 'Ref-3',
+        citation: 'Beuttler, C., Charles, L., & Wurzbacher, J. (2019), "The Role of Direct Air Capture in Mitigation of Anthropogenic Greenhouse Gas Emissions", Frontiers in Climate 1, 10.',
+        parametersBacked: 'Modular Climeworks-style air contactor sizing, low-ΔP axial fans (180 Pa) & atmospheric co-product water harvest',
+        defaultValuesSummary: '~500 tCO₂/yr per collector module, ~2.18 t H₂O harvested per tCO₂ @ 15 °C / 75% RH (higher humid-air water co-adsorption)',
+      },
+      {
+        refId: 'Ref-4',
+        citation: 'Deutz, S., & Bardow, A. (2021), "Life-cycle assessment of an industrial direct air capture process based on temperature–vacuum swing adsorption", Nature Energy 6, 203–213.',
+        parametersBacked: 'Cradle-to-grave DAC LCA, sorbent replacement rate, renewable electricity CI requirement (>85% net removal)',
+        defaultValuesSummary: 'Sorbent degradation ~1.8 kg/tCO₂ (~22 kgCO₂e/tCO₂), >85% net removal with renewable PPA (<50 gCO₂e/kWh)',
+      },
+      {
+        refId: 'Ref-5',
+        citation: 'Fasihi, M., Efimova, O., & Breyer, C. (2019), "Techno-economic assessment of CO₂ direct air capture plants", J. Cleaner Production 224, 957–980; & U.S. IRA Section 45Q ($180/tCO₂ DAC storage).',
+        parametersBacked: 'High-temperature heat pump electrification (COP 2.8), LCOD benchmark & 45Q DAC storage incentive',
+        defaultValuesSummary: 'LCOD $250–$450/tCO₂ (100 TPD FOAK→NOAK), US IRA 45Q DAC storage credit = $180/tCO₂',
+      },
+    ];
+  }
+
   if (model.plantId === 'BIOGAS_SAF') {
     return [
       {

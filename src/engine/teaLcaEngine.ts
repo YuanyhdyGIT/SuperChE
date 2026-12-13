@@ -75,6 +75,15 @@ export const DEFAULT_TEA_LCA_BASIS_SAF: TeaLcaBasis = {
   safCredit45Z_USD_gal: 1.5,
 };
 
+export const DEFAULT_TEA_LCA_BASIS_DAC: TeaLcaBasis = {
+  ...DEFAULT_TEA_LCA_BASIS_CO2,
+  electricityPrice_USD_MWh: 45,   // Renewable wind/solar/geothermal PPA for net-negative DAC
+  gridCI_gCO2e_kWh: 20,           // Low-carbon renewable power (essential for >85% net removal!)
+  credit45Q_USD_tCO2: 180,        // US IRA Section 45Q DAC Geological Storage ($180/tCO2)
+  co2TransportStorage_USD_tCO2: 15,
+  fixedOmPctCapex: 4.0,
+};
+
 export interface CostComponentItem {
   id: string;
   label: string;
@@ -110,7 +119,7 @@ export interface CashFlowPoint {
 }
 
 export interface TeaLcaResult {
-  plantId: 'AMINE_CO2CCS' | 'BIOGAS_SAF';
+  plantId: 'AMINE_CO2CCS' | 'BIOGAS_SAF' | 'DAC_TSA';
   plantCode: string;
 
   // Headline TEA Metrics
@@ -227,6 +236,7 @@ function computeIRR(capexM: number, annualCF: number, years: number): number | n
 
 function evaluateCore(model: SolvedPlantModel, tea: TeaLcaBasis): Omit<TeaLcaResult, 'sensitivity'> {
   const isSaf = model.plantId === 'BIOGAS_SAF';
+  const isDac = model.plantId === 'DAC_TSA';
   const nom = model.allCases.NOMINAL;
   const kpis = nom.kpis;
   const basis = model.basis;
@@ -235,6 +245,160 @@ function evaluateCore(model: SolvedPlantModel, tea: TeaLcaBasis): Omit<TeaLcaRes
   const crf = computeCRF(tea.discountRate_pct, tea.projectLifetime_yr);
   const r = Math.max(0.001, tea.discountRate_pct / 100);
   const n = Math.max(1, Math.round(tea.projectLifetime_yr));
+
+  if (isDac) {
+    // =========================================================================
+    // 0. DAC-TSA: LCOD ($/tCO2 Removed), Net Removal Efficiency, 45Q DAC ($180/t)
+    // =========================================================================
+    const co2Tph = Math.max(0.0001, kpis.co2Captured_tph);
+    const co2Tpd = co2Tph * 24;
+    const annualCO2_t = co2Tph * hoursYr;
+
+    // Six-tenths scale adjustment for small pilot units (<20 TPD)
+    const rawCapex_M = kpis.totalCapex_MUSD;
+    const effectiveCapex_M =
+      co2Tpd < 20
+        ? r2(Math.min(rawCapex_M, 68.0 * Math.pow(Math.max(0.5, co2Tpd) / 100, 0.65)))
+        : rawCapex_M;
+
+    const annualizedCapex_M = effectiveCapex_M * crf;
+    const fixedOm_M = effectiveCapex_M * (tea.fixedOmPctCapex / 100);
+
+    // Variable OPEX: Aux Steam (when Heat Pump OFF or trim) + Electricity (Air Fans + Vacuum + HP + CO2 Comp) + Sorbent Replacement
+    const steamCost_USD_t = (2.27 / 0.85) * tea.naturalGasPrice_USD_MMBtu + 2.2;
+    const annualSteam_M = (kpis.lpSteamFlow_tph * hoursYr * steamCost_USD_t) / 1e6;
+    const annualElec_M = (kpis.totalPower_MW * hoursYr * tea.electricityPrice_USD_MWh) / 1e6;
+
+    // Solid-amine sorbent replacement (~1.8 kg/tCO2 degraded/replaced @ $22/kg = ~$39.6/tCO2 per NETL 2022 / Fasihi 2019)
+    const sorbentCost_USD_tCO2 = 38.0;
+    const annualSorbent_M = (annualCO2_t * sorbentCost_USD_tCO2) / 1e6;
+    const annualTS_M = (annualCO2_t * tea.co2TransportStorage_USD_tCO2) / 1e6;
+
+    const annualVarOpex_M = annualSteam_M + annualElec_M + annualSorbent_M;
+    const totalCaptureAnnual_M = annualizedCapex_M + fixedOm_M + annualVarOpex_M;
+
+    const lcodGross = (totalCaptureAnnual_M * 1e6) / annualCO2_t; // $/tCO2 removed (gate)
+    const lcodFullChain = lcodGross + tea.co2TransportStorage_USD_tCO2;
+    const lcodNet = lcodFullChain - tea.credit45Q_USD_tCO2;
+
+    // LCA: Scope 1 (Aux Boiler Steam) + Scope 2 (Electricity) + Scope 3 (Sorbent Mfg ~22 kg/t + Embodied CAPEX)
+    const boilerFuel_MJ_hr = (kpis.lpSteamFlow_tph * 2250) / 0.85;
+    const scope1_kg_tCO2 = (boilerFuel_MJ_hr * (tea.boilerFuelCI_gCO2e_MJ / 1000)) / co2Tph;
+    const scope2_kg_tCO2 = (kpis.totalPower_MW * tea.gridCI_gCO2e_kWh) / co2Tph;
+    const sorbent_kg_tCO2 = 22.0; // Solid-amine sorbent synthesis & disposal (Deutz & Bardow 2021, Nature Energy)
+    const embodied_kg_tCO2 =
+      (effectiveCapex_M * 1000 * tea.embodiedCapexCI_kgCO2e_kUSD) / (n * annualCO2_t);
+
+    const totalEmitted_kg_tCO2 = scope1_kg_tCO2 + scope2_kg_tCO2 + sorbent_kg_tCO2 + embodied_kg_tCO2;
+    const netRemovalFrac = Math.max(0.05, 1 - totalEmitted_kg_tCO2 / 1000);
+    const netRemovalEff_pct = r1(netRemovalFrac * 100);
+    const annualNetAbatement_kt = (annualCO2_t * netRemovalFrac) / 1000;
+    const lcodNetRemoved = lcodGross / netRemovalFrac;
+
+    // Financial Cash Flow (Revenue = 45Q DAC / CDR credit)
+    const annualGrossRevenue_M = (annualCO2_t * tea.credit45Q_USD_tCO2) / 1e6;
+    const annualCashOpex_M = fixedOm_M + annualVarOpex_M + annualTS_M;
+    const ebitda_M = annualGrossRevenue_M - annualCashOpex_M;
+    const depr_M = effectiveCapex_M / n;
+    const taxable_M = Math.max(0, ebitda_M - depr_M);
+    const annualNetCF_M = ebitda_M - taxable_M * (tea.taxRate_pct / 100);
+
+    const cashFlows: CashFlowPoint[] = [
+      { year: 0, cashFlow_MUSD: -r2(effectiveCapex_M), cumCashFlow_MUSD: -r2(effectiveCapex_M), cumDiscounted_MUSD: -r2(effectiveCapex_M) },
+    ];
+    let cumCF = -effectiveCapex_M;
+    let cumDisc = -effectiveCapex_M;
+    let simplePayback: number | null = null;
+    let discPayback: number | null = null;
+    for (let yr = 1; yr <= n; yr++) {
+      const prevCum = cumCF;
+      const prevDisc = cumDisc;
+      const discCF = annualNetCF_M / Math.pow(1 + r, yr);
+      cumCF += annualNetCF_M;
+      cumDisc += discCF;
+      if (simplePayback === null && cumCF >= 0 && annualNetCF_M > 0) {
+        simplePayback = r1(yr - 1 + Math.abs(prevCum) / annualNetCF_M);
+      }
+      if (discPayback === null && cumDisc >= 0 && discCF > 0) {
+        discPayback = r1(yr - 1 + Math.abs(prevDisc) / discCF);
+      }
+      cashFlows.push({
+        year: yr,
+        cashFlow_MUSD: r2(annualNetCF_M),
+        cumCashFlow_MUSD: r2(cumCF),
+        cumDiscounted_MUSD: r2(cumDisc),
+      });
+    }
+
+    const costBreakdown: CostComponentItem[] = [
+      { id: 'capex', label: 'Annualized CAPEX (Contactors+BoP)', annual_MUSD: r2(annualizedCapex_M), unitCost: r2((annualizedCapex_M * 1e6) / annualCO2_t), color: '#3b82f6' },
+      { id: 'elec', label: 'Electricity (Fans+Vac+HP+Comp)', annual_MUSD: r2(annualElec_M), unitCost: r2((annualElec_M * 1e6) / annualCO2_t), color: '#eab308' },
+      { id: 'steam', label: 'Aux Thermal / Trim Steam', annual_MUSD: r2(annualSteam_M), unitCost: r2((annualSteam_M * 1e6) / annualCO2_t), color: '#f97316' },
+      { id: 'chem', label: 'Solid-Amine Sorbent Replacement', annual_MUSD: r2(annualSorbent_M), unitCost: r2((annualSorbent_M * 1e6) / annualCO2_t), color: '#06b6d4' },
+      { id: 'fom', label: 'Fixed O&M & Maintenance', annual_MUSD: r2(fixedOm_M), unitCost: r2((fixedOm_M * 1e6) / annualCO2_t), color: '#8b5cf6' },
+      ...(tea.co2TransportStorage_USD_tCO2 > 0
+        ? [{ id: 'ts', label: 'CO₂ Class VI T&S Fee', annual_MUSD: r2(annualTS_M), unitCost: r2(tea.co2TransportStorage_USD_tCO2), color: '#ec4899' }]
+        : []),
+      ...(tea.credit45Q_USD_tCO2 > 0
+        ? [{ id: '45q', label: 'IRA 45Q DAC / CDR Credit', annual_MUSD: -r2(annualGrossRevenue_M), unitCost: -r2(tea.credit45Q_USD_tCO2), color: '#10b981', isCredit: true }]
+        : []),
+    ];
+
+    const lcaBreakdown: LcaComponentItem[] = [
+      { id: 's1', label: 'Scope 1 — Aux Trim Boiler Steam', value: r1(scope1_kg_tCO2), annual_ktCO2e: r2((scope1_kg_tCO2 * annualCO2_t) / 1e6), color: '#f97316' },
+      { id: 's2', label: 'Scope 2 — Electricity (Fans/Vac/HP)', value: r1(scope2_kg_tCO2), annual_ktCO2e: r2((scope2_kg_tCO2 * annualCO2_t) / 1e6), color: '#eab308' },
+      { id: 's3c', label: 'Scope 3 — Sorbent Mfg & Disposal', value: r1(sorbent_kg_tCO2), annual_ktCO2e: r2((sorbent_kg_tCO2 * annualCO2_t) / 1e6), color: '#06b6d4' },
+      { id: 's3e', label: 'Scope 3 — Embodied Plant CAPEX', value: r1(embodied_kg_tCO2), annual_ktCO2e: r2((embodied_kg_tCO2 * annualCO2_t) / 1e6), color: '#64748b' },
+    ];
+
+    const msp10Gross = computeMspAtTargetIRR(effectiveCapex_M, fixedOm_M + annualVarOpex_M, annualCO2_t, n, tea.taxRate_pct, 10.0);
+    const msp10Net = msp10Gross + tea.co2TransportStorage_USD_tCO2 - tea.credit45Q_USD_tCO2;
+    const npv10 = computeNpvAtRate(effectiveCapex_M, annualNetCF_M, n, 10.0);
+
+    return {
+      plantId: 'DAC_TSA',
+      plantCode: model.plantCode,
+      primaryMetricLabel: 'Levelized Cost of DAC (LCOD)',
+      primaryMetricUnit: '$/tCO₂',
+      primaryMetricGross: r2(lcodGross),
+      primaryMetricNet: r2(lcodNet),
+      mspAt10PctIRR_Gross: r2(msp10Gross),
+      mspAt10PctIRR_Net: r2(msp10Net),
+      npvAt10Pct_MUSD: npv10,
+      secondaryMetricLabel: 'Cost per Net Tonne Removed (LCA-Adjusted)',
+      secondaryMetricValue: `$${r2(lcodNetRemoved)} /tCO₂ net removed (Full-Chain: $${r2(lcodFullChain)}/t)`,
+      effectiveCapex_MUSD: effectiveCapex_M,
+      annualizedCapex_MUSD: r2(annualizedCapex_M),
+      annualFixedOpex_MUSD: r2(fixedOm_M),
+      annualVarOpex_MUSD: r2(annualVarOpex_M),
+      annualCreditsRevenue_MUSD: r2(annualGrossRevenue_M),
+      annualGrossRevenue_MUSD: r2(annualGrossRevenue_M),
+      annualNetOperatingCF_MUSD: r2(annualNetCF_M),
+      crf: r4(crf),
+      operatingHours_yr: Math.round(hoursYr),
+      annualPrimaryOutput: Math.round(annualCO2_t),
+      annualPrimaryOutputLabel: `${Math.round(annualCO2_t).toLocaleString()} tCO₂/yr (${r1(co2Tpd)} TPD)`,
+      annualCoProductText: basis.dacHeatPumpEnabled
+        ? `Electrified HP (COP ~2.8) + Net Atmospheric Water Producer`
+        : 'Waste Heat / Steam Driven + Net Water Producer',
+      npv_MUSD: r2(cumDisc),
+      irr_pct: computeIRR(effectiveCapex_M, annualNetCF_M, n),
+      simplePayback_yr: simplePayback,
+      discountedPayback_yr: discPayback,
+      costBreakdown,
+      lcaMetricLabel: 'DAC Carbon Footprint Penalty',
+      lcaMetricUnit: 'kgCO₂e/tCO₂',
+      lcaMetricValue: r1(totalEmitted_kg_tCO2),
+      lcaBaselineValue: 1000,
+      ghgReduction_pct: netRemovalEff_pct,
+      annualNetAbatement_ktCO2e: r2(annualNetAbatement_kt),
+      abatementCost_USD_tCO2e: r2(lcodNetRemoved),
+      complianceBadge: netRemovalEff_pct >= 80 ? '45Q DAC ($180/t) & Puro/Frontier CDR Qualified' : 'High Grid CI — Use Renewable PPA (<50 g/kWh)',
+      compliancePass: netRemovalEff_pct >= 80,
+      lcaBreakdown,
+      cashFlows,
+    };
+  }
 
   if (!isSaf) {
     // =========================================================================

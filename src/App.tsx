@@ -31,6 +31,7 @@ import { downloadIsogenPCF } from './engine/ifcEngineeringEngine';
 import {
   computeTeaLca,
   DEFAULT_TEA_LCA_BASIS_CO2,
+  DEFAULT_TEA_LCA_BASIS_DAC,
   DEFAULT_TEA_LCA_BASIS_SAF,
   exportTeaLcaCSV,
   TeaLcaBasis,
@@ -77,10 +78,12 @@ export function App() {
   const [branchesByPlant, setBranchesByPlant] = useState<Record<PlantId, EngineeringBranch[]>>({
     AMINE_CO2CCS: PLANT_TEMPLATES.AMINE_CO2CCS.initialBranches,
     BIOGAS_SAF: PLANT_TEMPLATES.BIOGAS_SAF.initialBranches,
+    DAC_TSA: PLANT_TEMPLATES.DAC_TSA.initialBranches,
   });
   const [activeBranchIdByPlant, setActiveBranchIdByPlant] = useState<Record<PlantId, string>>({
     AMINE_CO2CCS: PLANT_TEMPLATES.AMINE_CO2CCS.initialBranches[0].id,
     BIOGAS_SAF: PLANT_TEMPLATES.BIOGAS_SAF.initialBranches[0].id,
+    DAC_TSA: PLANT_TEMPLATES.DAC_TSA.initialBranches[0].id,
   });
 
   const [basis, setBasis] = useState<DesignBasis>(() => getDefaultBasisForPlant('BIOGAS_SAF'));
@@ -101,6 +104,7 @@ export function App() {
   const [teaBasisByPlant, setTeaBasisByPlant] = useState<Record<PlantId, TeaLcaBasis>>({
     AMINE_CO2CCS: { ...DEFAULT_TEA_LCA_BASIS_CO2 },
     BIOGAS_SAF: { ...DEFAULT_TEA_LCA_BASIS_SAF },
+    DAC_TSA: { ...DEFAULT_TEA_LCA_BASIS_DAC },
   });
 
   const branches = branchesByPlant[plantId];
@@ -151,6 +155,8 @@ export function App() {
       [plantId]:
         plantId === 'BIOGAS_SAF'
           ? { ...DEFAULT_TEA_LCA_BASIS_SAF }
+          : plantId === 'DAC_TSA'
+          ? { ...DEFAULT_TEA_LCA_BASIS_DAC }
           : { ...DEFAULT_TEA_LCA_BASIS_CO2 },
     }));
   };
@@ -158,6 +164,7 @@ export function App() {
   const activeCase = getCaseDef(model, activeCaseId);
   const { kpis } = model.active;
   const isSaf = plantId === 'BIOGAS_SAF';
+  const isDac = plantId === 'DAC_TSA';
 
   const handleChangeBasis = (patch: Partial<DesignBasis>) => {
     setBasis((prev) => ({ ...prev, ...patch }));
@@ -484,6 +491,24 @@ export function App() {
                 <span className="text-slate-500">NET POWER: </span>
                 <span className="text-yellow-300 font-bold">{kpis.totalPower_MW} MWe</span>
                 <span className="text-purple-400"> (PEM:{kpis.co2CondPower_MW})</span>
+              </div>
+            </>
+          ) : isDac ? (
+            <>
+              <div>
+                <span className="text-slate-500">DAC CO₂: </span>
+                <span className="text-emerald-400 font-bold">{kpis.co2Captured_tpd} TPD</span>
+              </div>
+              <div>
+                <span className="text-slate-500">TVSA HEAT: </span>
+                <span className="text-amber-300 font-bold">{kpis.reboilerDuty_MW} MWth</span>
+                {kpis.steamSavedByHP_pct > 0 && (
+                  <span className="text-purple-400"> (HP:{kpis.steamSavedByHP_pct}%)</span>
+                )}
+              </div>
+              <div>
+                <span className="text-slate-500">POWER: </span>
+                <span className="text-yellow-300 font-bold">{kpis.totalPower_MW} MWe</span>
               </div>
             </>
           ) : (

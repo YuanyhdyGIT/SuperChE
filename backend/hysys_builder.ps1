@@ -1,4 +1,4 @@
-param(
+﻿param(
     [Parameter(Mandatory=$true)][string]$JsonPath,
     [Parameter(Mandatory=$true)][string]$OutPath
 )
@@ -55,13 +55,16 @@ $plantId = Str $payload.plantId "AMINE_CO2CCS"
 $plantCode = Str $payload.plantCode "Amine-CO2CCS"
 $caseId = Str $payload.activeCaseId "NOMINAL"
 $isSaf = ($plantId -eq "BIOGAS_SAF")
+$isDac = ($plantId -eq "DAC_TSA")
 
 function Get-MassFracs($st) {
     if ($null -eq $st) {
         if ($isSaf) { return ,(Normalize-Fracs ([double[]]@(0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0))) }
+        if ($isDac) { return ,(Normalize-Fracs ([double[]]@(0.0, 1.0, 0.0, 0.0))) }
         return ,(Normalize-Fracs ([double[]]@(0.0, 1.0, 0.0, 0.0, 0.0)))
     }
     $phase = Str $st.phase "Gas"
+    $sid = Str $st.id ""
     $co2 = [Math]::Max(0.0, (Num $st.co2_wtPct 0.0) / 100.0)
     $h2o = [Math]::Max(0.0, (Num $st.h2o_wtPct 0.0) / 100.0)
     $amineOrHc = [Math]::Max(0.0, (Num $st.amine_wtPct 0.0) / 100.0)
@@ -80,6 +83,13 @@ function Get-MassFracs($st) {
             $vec = [double[]]@(0.02, $co2, 0.14, $coF, $h2o, 0.0, 0.0, 0.0)
         } else {
             $vec = [double[]]@($amineOrHc, $co2, 0.0, 0.0, $h2o, 0.0, 0.0, $other)
+        }
+    } elseif ($isDac) {
+        # [CO2, H2O, Nitrogen, Oxygen] — true atmospheric air (76.7% N2 / 23.3% O2 dry basis); pure N2 on purge S-22
+        if ($sid -eq "S-22") {
+            $vec = [double[]]@(0.0, 0.0, 1.0, 0.0)
+        } else {
+            $vec = [double[]]@($co2, $h2o, ($other * 0.767), ($other * 0.233))
         }
     } else {
         # [CO2, H2O, MEAmine, Nitrogen, Oxygen]
@@ -113,6 +123,9 @@ try {
     if ($isSaf) {
         $fp.PropertyPackageName = "PRSV"
         $comps = @("Methane", "CO2", "Hydrogen", "CO", "H2O", "n-C12", "n-C16", "n-Hexane")
+    } elseif ($isDac) {
+        $fp.PropertyPackageName = "PRSV"
+        $comps = @("CO2", "H2O", "Nitrogen", "Oxygen")
     } else {
         $fp.PropertyPackageName = "NRTL"
         $comps = @("CO2", "H2O", "MEAmine", "Nitrogen", "Oxygen")

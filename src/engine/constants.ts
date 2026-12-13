@@ -33,6 +33,18 @@ export const DEFAULT_DESIGN_BASIS: DesignBasis = {
   greenH2BoostEnabled: true,
   greenH2Boost_MW: 18,
   safProductMode: 'MAX_SAF',
+  dacTarget_tpd: 100,
+  ambientCO2_ppm: 450,
+  ambientTemp_C: 15,
+  ambientRH_pct: 75,
+  dacCaptureFrac_pct: 60,
+  desorptionTemp_C: 95,
+  desorptionVac_bara: 0.2,
+  sorbentCycle_min: 60,
+  sorbentWorkingCap_molkg: 1.2,
+  dacThermalEnergy_GJpt: 8.0,
+  dacElecEnergy_kWhpt: 450,
+  dacHeatPumpEnabled: true,
 };
 
 export const OPERATING_CASES: CaseDefinition[] = [

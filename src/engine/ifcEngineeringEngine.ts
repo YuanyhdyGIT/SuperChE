@@ -103,7 +103,9 @@ export function computeAsmeVessels(model: SolvedPlantModel): AsmeVesselCalc[] {
     const R_mm = D_mm / 2;
 
     // Joint Efficiency E: 1.0 (full RT) for high-pressure (>15 barg), lethal/H2/syngas, or cryogenic CO2; 0.85 spot RT otherwise
-    const isCryoOrCO2JT = (eq.tag === 'V-602' || eq.tag === 'D-601' || eq.tag === 'U-601') && model.plantId === 'AMINE_CO2CCS';
+    const isCryoOrCO2JT =
+      ((eq.tag === 'V-602' || eq.tag === 'D-601' || eq.tag === 'U-601') && model.plantId === 'AMINE_CO2CCS') ||
+      ((eq.tag === 'V-402' || eq.tag === 'D-401' || eq.tag === 'P-401' || eq.tag === 'E-405') && model.plantId === 'DAC_TSA');
     const isHighRisk = designP_barg >= 15 || eq.kind === 'reactor' || isCryoOrCO2JT;
     const E = isHighRisk ? 1.0 : 0.85;
 
@@ -378,6 +380,30 @@ export interface CauseEffectMatrix {
 }
 
 export function buildCauseEffectMatrix(model: SolvedPlantModel): CauseEffectMatrix {
+  if (model.plantId === 'DAC_TSA') {
+    const effects = [
+      { id: 'B101', tag: 'B-101', label: 'Stop Air Fan Array' },
+      { id: 'XV301', tag: 'XV-301', label: 'Cut Desorption Heat' },
+      { id: 'VP201', tag: 'VP-201', label: 'Trip Vacuum Pumps' },
+      { id: 'XV601', tag: 'XV-601', label: 'Open N₂ Inert Purge' },
+      { id: 'K401', tag: 'K-401/U-401', label: 'Trip CO₂ Export Train' },
+      { id: 'HP301', tag: 'HP-301', label: 'Trip Heat Pump' },
+      { id: 'ESDV', tag: 'ESDV-402', label: 'Close Export Valve' },
+    ];
+    return {
+      effects,
+      rows: [
+        { sifId: 'SIF-01', causeTag: 'TAHH-103', causeDescription: 'Sorbent Bank B Over-Temperature (Amine Oxidation Risk)', setpoint: '115 °C', sil: 'SIL-2', voting: '2oo3', actions: { B101: 'TRIP', XV301: 'CLOSE', VP201: 'TRIP', XV601: 'OPEN', K401: '', HP301: 'TRIP', ESDV: '' } },
+        { sifId: 'SIF-02', causeTag: 'AT-103 (O₂-HH)', causeDescription: 'Vacuum Air Ingress During Hot Desorption (>0.5% O₂)', setpoint: '0.5% O₂', sil: 'SIL-2', voting: '1oo2', actions: { B101: '', XV301: 'CLOSE', VP201: 'TRIP', XV601: 'OPEN', K401: 'TRIP', HP301: 'TRIP', ESDV: '' } },
+        { sifId: 'SIF-03', causeTag: 'PAHH-401', causeDescription: 'CO₂ Compressor K-401 High-High Discharge Pressure', setpoint: '95 bara', sil: 'SIL-2', voting: '2oo3', actions: { B101: '', XV301: '', VP201: 'TRIP', XV601: '', K401: 'TRIP', HP301: '', ESDV: 'CLOSE' } },
+        { sifId: 'SIF-04', causeTag: 'LAHH-201', causeDescription: 'Water KO Drum V-201 High-High Level (Vacuum Pump Liquid)', setpoint: '85% L', sil: 'SIL-2', voting: '2oo3', actions: { B101: '', XV301: 'CLOSE', VP201: 'TRIP', XV601: '', K401: '', HP301: '', ESDV: '' } },
+        { sifId: 'SIF-05', causeTag: 'TALL-402', causeDescription: 'CO₂ Export Line Low-Low Temp (JT Dry-Ice / Embrittlement)', setpoint: '-40 °C', sil: 'SIL-2', voting: '2oo3', actions: { B101: '', XV301: '', VP201: '', XV601: '', K401: 'TRIP', HP301: '', ESDV: 'CLOSE' } },
+        { sifId: 'SIF-06', causeTag: 'PALL-501', causeDescription: 'Cooling Water Supply Header Total Loss', setpoint: '1.8 bara', sil: 'SIL-1', voting: '1oo2', actions: { B101: '', XV301: 'CLOSE', VP201: 'TRIP', XV601: '', K401: 'TRIP', HP301: 'TRIP', ESDV: '' } },
+        { sifId: 'SIF-07', causeTag: 'ESD-PB-01', causeDescription: 'Plant Emergency Shutdown / CO₂ Area Asphyxiation', setpoint: 'Manual / 3% CO₂', sil: 'SIL-3', voting: '1oo1', actions: { B101: 'TRIP', XV301: 'CLOSE', VP201: 'TRIP', XV601: 'OPEN', K401: 'TRIP', HP301: 'TRIP', ESDV: 'CLOSE' } },
+      ],
+    };
+  }
+
   if (model.plantId === 'BIOGAS_SAF') {
     const effects = [
       { id: 'XV101', tag: 'XV-101', label: 'Close Biogas Feed' },

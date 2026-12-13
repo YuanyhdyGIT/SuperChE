@@ -124,12 +124,15 @@ export const DesignBasisSidebar: React.FC<DesignBasisSidebarProps> = ({
   const [expandedPkgs, setExpandedPkgs] = useState<Record<string, boolean>>({});
   const [co2Presets, setCo2Presets] = useState<number[]>([20, 250, 500, 1000]);
   const [safPresets, setSafPresets] = useState<number[]>([10, 5000, 10000, 20000]);
+  const [dacPresets, setDacPresets] = useState<number[]>([5, 50, 100, 500]);
   const [editingPresets, setEditingPresets] = useState(false);
   const [tpdDraft, setTpdDraft] = useState<string | null>(null);
   const [safFlowDraft, setSafFlowDraft] = useState<string | null>(null);
+  const [dacTpdDraft, setDacTpdDraft] = useState<string | null>(null);
 
   const { basis, active } = model;
   const isSaf = model.plantId === 'BIOGAS_SAF';
+  const isDac = model.plantId === 'DAC_TSA';
 
   // Exact live nominal CO2 capture rate (TPD) from current basis
   const nominalCo2Tpd =
@@ -192,7 +195,280 @@ export const DesignBasisSidebar: React.FC<DesignBasisSidebarProps> = ({
       </div>
 
       {tab === 'BASIS' ? (
-        isSaf ? (
+        isDac ? (
+          <div className="flex-1 overflow-y-auto p-3.5 space-y-4">
+            {/* DAC-TSA Editable Presets & Direct Nominal TPD */}
+            <div className="space-y-2">
+              <div className="text-[10px] font-mono uppercase tracking-wider text-slate-500 flex items-center justify-between">
+                <span>DAC-TSA Presets (Editable)</span>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setEditingPresets((p) => !p)}
+                    className={`flex items-center gap-0.5 ${
+                      editingPresets ? 'text-sky-400 font-bold' : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {editingPresets ? <Check className="w-3 h-3" /> : <Pencil className="w-3 h-3" />}
+                    {editingPresets ? 'Done' : 'Edit'}
+                  </button>
+                  <button
+                    onClick={() => {
+                      setDacPresets([5, 50, 100, 500]);
+                      setEditingPresets(false);
+                      setDacTpdDraft(null);
+                      onResetAll();
+                    }}
+                    className="text-slate-400 hover:text-slate-200 flex items-center gap-1"
+                  >
+                    <RotateCcw className="w-3 h-3" /> Reset
+                  </button>
+                </div>
+              </div>
+              <div className="grid grid-cols-4 gap-1">
+                {dacPresets.map((tpd, idx) => {
+                  const isActive = Math.abs((basis.dacTarget_tpd ?? 100) - tpd) < Math.max(0.5, tpd * 0.02);
+                  return editingPresets ? (
+                    <input
+                      key={idx}
+                      type="number"
+                      min={0.5}
+                      max={20000}
+                      step="any"
+                      value={tpd}
+                      onChange={(e) => {
+                        const p = parseFloat(e.target.value);
+                        if (!Number.isNaN(p) && p > 0) {
+                          setDacPresets((prev) => prev.map((v, i) => (i === idx ? p : v)));
+                        }
+                      }}
+                      className="w-full px-1 py-1 rounded text-[10px] font-mono text-center bg-slate-900 border border-sky-500/60 text-sky-300 focus:outline-none"
+                    />
+                  ) : (
+                    <button
+                      key={idx}
+                      onClick={() => {
+                        setDacTpdDraft(null);
+                        onChangeBasis({ dacTarget_tpd: tpd });
+                      }}
+                      className={`px-1 py-1 rounded text-[10px] font-mono border transition-colors ${
+                        isActive
+                          ? 'bg-sky-600/25 border-sky-500/60 text-sky-200 font-bold'
+                          : 'bg-slate-900 hover:bg-slate-800 border-slate-800 text-slate-300'
+                      }`}
+                    >
+                      {tpd} TPD
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex items-center justify-between gap-2 bg-slate-900/90 border border-slate-800 rounded-lg px-2.5 py-1.5">
+                <span className="text-[11px] font-semibold text-sky-300">Nominal DAC</span>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="number"
+                    min={0.5}
+                    max={20000}
+                    step="any"
+                    value={dacTpdDraft !== null ? dacTpdDraft : (basis.dacTarget_tpd ?? 100)}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      setDacTpdDraft(raw);
+                      const p = parseFloat(raw);
+                      if (!Number.isNaN(p) && Number.isFinite(p) && p >= 0.5) {
+                        onChangeBasis({ dacTarget_tpd: p });
+                      }
+                    }}
+                    onBlur={() => setDacTpdDraft(null)}
+                    className="w-22 text-right font-mono font-bold text-xs px-1.5 py-0.5 rounded bg-slate-950 border border-sky-500/50 text-sky-300 focus:outline-none focus:border-sky-400"
+                  />
+                  <span className="text-[10px] font-mono text-slate-400">TPD</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="h-px bg-slate-800/80" />
+
+            {/* CO2 Export Mode Selector */}
+            <div className="space-y-2">
+              <div className="text-[10px] font-mono uppercase tracking-wider text-pink-400 flex items-center gap-1">
+                <Gauge className="w-3 h-3" /> 1. CO₂ Export Mode (PKG 4)
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  onClick={() => onChangeBasis({ co2ExportMode: 'PIPELINE_150BAR' })}
+                  className={`p-2 rounded-lg border text-left transition-all ${
+                    basis.co2ExportMode === 'PIPELINE_150BAR'
+                      ? 'bg-pink-500/20 border-pink-500 text-pink-100'
+                      : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <div className="text-[11px] font-bold">Pipeline 150b</div>
+                  <div className="text-[9px] opacity-80">Class VI Sequestration</div>
+                </button>
+                <button
+                  onClick={() => onChangeBasis({ co2ExportMode: 'LIQUEFACTION_MINUS28C' })}
+                  className={`p-2 rounded-lg border text-left transition-all ${
+                    basis.co2ExportMode === 'LIQUEFACTION_MINUS28C'
+                      ? 'bg-cyan-500/20 border-cyan-500 text-cyan-100'
+                      : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <div className="text-[11px] font-bold">Liquefy -28°C</div>
+                  <div className="text-[9px] opacity-80">Chiller + Bullets</div>
+                </button>
+              </div>
+            </div>
+
+            <div className="h-px bg-slate-800/80" />
+
+            {/* Ambient Air & Contactor Drivers */}
+            <div className="space-y-3">
+              <div className="text-[10px] font-mono uppercase tracking-wider text-sky-400">
+                2. Ambient Air &amp; Sorbent TVSA Basis
+              </div>
+              <ParamInputRow
+                label="Ambient CO₂ Conc."
+                value={basis.ambientCO2_ppm ?? 450}
+                unit="ppmv"
+                min={380}
+                max={600}
+                step={5}
+                hardMin={250}
+                hardMax={2000}
+                onChange={(v) => onChangeBasis({ ambientCO2_ppm: v })}
+              />
+              <ParamInputRow
+                label="Ambient Air Temp"
+                value={basis.ambientTemp_C ?? 15}
+                unit="°C"
+                min={-10}
+                max={40}
+                step={1}
+                hardMin={-25}
+                hardMax={50}
+                onChange={(v) => onChangeBasis({ ambientTemp_C: v })}
+              />
+              <ParamInputRow
+                label="Relative Humidity"
+                value={basis.ambientRH_pct ?? 75}
+                unit="%"
+                min={10}
+                max={95}
+                step={5}
+                hardMin={5}
+                hardMax={98}
+                onChange={(v) => onChangeBasis({ ambientRH_pct: v })}
+                hint="Governs psychrometric air moisture & co-product water harvest (m³/day)."
+              />
+              <ParamInputRow
+                label="Design Capture Eff."
+                value={basis.dacCaptureFrac_pct ?? 60}
+                unit="%"
+                min={40}
+                max={85}
+                step={1}
+                hardMin={35}
+                hardMax={95}
+                onChange={(v) => onChangeBasis({ dacCaptureFrac_pct: v })}
+              />
+            </div>
+
+            <div className="h-px bg-slate-800/80" />
+
+            {/* High-Temp Heat Pump Electrification */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-purple-400 flex items-center gap-1">
+                  <Sparkles className="w-3 h-3" /> 3. Heat Pump Electrification
+                </span>
+                <label className="inline-flex items-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={basis.dacHeatPumpEnabled ?? true}
+                    onChange={(e) => onChangeBasis({ dacHeatPumpEnabled: e.target.checked })}
+                    className="sr-only peer"
+                  />
+                  <div className="w-8 h-4 bg-slate-700 rounded-full peer peer-checked:bg-purple-600 relative after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:after:translate-x-4" />
+                </label>
+              </div>
+              <ParamInputRow
+                label="Specific Regen Duty"
+                value={basis.dacThermalEnergy_GJpt ?? 8.0}
+                unit="GJ/t"
+                min={4.0}
+                max={12.0}
+                step={0.1}
+                hardMin={3.5}
+                hardMax={15.0}
+                onChange={(v) => onChangeBasis({ dacThermalEnergy_GJpt: v })}
+              />
+              <ParamInputRow
+                label="Base Electric Demand"
+                value={basis.dacElecEnergy_kWhpt ?? 450}
+                unit="kWh/t"
+                min={250}
+                max={650}
+                step={10}
+                hardMin={180}
+                hardMax={1000}
+                onChange={(v) => onChangeBasis({ dacElecEnergy_kWhpt: v })}
+              />
+            </div>
+
+            <div className="h-px bg-slate-800/80" />
+
+            {/* TVSA Sorbent Kinetics & Cycle Controls */}
+            <div className="space-y-3">
+              <div className="text-[10px] font-mono uppercase tracking-wider text-amber-400">
+                4. TVSA Sorbent Kinetics &amp; Cycle
+              </div>
+              <ParamInputRow
+                label="Desorption Temp"
+                value={basis.desorptionTemp_C ?? 95}
+                unit="°C"
+                min={80}
+                max={115}
+                step={1}
+                hardMin={70}
+                hardMax={130}
+                onChange={(v) => onChangeBasis({ desorptionTemp_C: v })}
+              />
+              <ParamInputRow
+                label="Vacuum Pressure"
+                value={basis.desorptionVac_bara ?? 0.2}
+                unit="bara"
+                min={0.08}
+                max={0.40}
+                step={0.02}
+                hardMin={0.05}
+                hardMax={0.60}
+                onChange={(v) => onChangeBasis({ desorptionVac_bara: v })}
+              />
+              <ParamInputRow
+                label="Working Capacity"
+                value={basis.sorbentWorkingCap_molkg ?? 1.2}
+                unit="mol/kg"
+                min={0.7}
+                max={2.0}
+                step={0.05}
+                hardMin={0.4}
+                hardMax={3.5}
+                onChange={(v) => onChangeBasis({ sorbentWorkingCap_molkg: v })}
+              />
+              <ParamInputRow
+                label="TVSA Cycle Time"
+                value={basis.sorbentCycle_min ?? 60}
+                unit="min"
+                min={30}
+                max={90}
+                step={5}
+                hardMin={15}
+                hardMax={180}
+                onChange={(v) => onChangeBasis({ sorbentCycle_min: v })}
+              />
+            </div>
+          </div>
+        ) : isSaf ? (
           <div className="flex-1 overflow-y-auto p-3.5 space-y-4">
             {/* Biogas-SAF Quick Scale Presets & Direct Nominal Capacity */}
             <div className="space-y-2">

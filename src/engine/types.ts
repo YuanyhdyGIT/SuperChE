@@ -1,4 +1,4 @@
-export type PlantId = 'AMINE_CO2CCS' | 'BIOGAS_SAF';
+export type PlantId = 'AMINE_CO2CCS' | 'BIOGAS_SAF' | 'DAC_TSA';
 
 export type OperatingCaseId =
   | 'NOMINAL'
@@ -293,6 +293,20 @@ export interface DesignBasis {
   greenH2BoostEnabled?: boolean; // Toggle EL-601 Electrolyzer Carbon-Utilization Boost
   greenH2Boost_MW?: number; // Electrolyzer size, default 18 MWe
   safProductMode?: SAFProductMode; // MAX_SAF vs MAX_DIESEL_SAF
+
+  // --- DAC-TSA (Solid-Sorbent Temperature-Vacuum Swing Adsorption) Drivers ---
+  dacTarget_tpd?: number;            // Nominal CO2 removal capacity, default 100 TPD (~36.5 ktCO2/yr)
+  ambientCO2_ppm?: number;           // Atmospheric CO2 concentration, default 450 ppmv
+  ambientTemp_C?: number;            // Design ambient air temp, default 15 C
+  ambientRH_pct?: number;            // Design ambient relative humidity, default 75%
+  dacCaptureFrac_pct?: number;       // Single-pass air contactor CO2 capture efficiency, default 60%
+  desorptionTemp_C?: number;         // Solid amine TVSA regeneration temp, default 95 C
+  desorptionVac_bara?: number;       // Vacuum swing desorption pressure, default 0.20 bara
+  sorbentCycle_min?: number;         // Full adsorption-desorption-cooling cycle time, default 60 min
+  sorbentWorkingCap_molkg?: number;  // Cyclic CO2 working capacity, default 1.20 mol CO2/kg sorbent
+  dacThermalEnergy_GJpt?: number;    // Specific low-grade desorption heat duty, default 8.0 GJth/tCO2
+  dacElecEnergy_kWhpt?: number;      // Base electric consumption (fans+vac+comp), default 450 kWhe/tCO2
+  dacHeatPumpEnabled?: boolean;      // High-temp Heat Pump (COP 2.8) for 100% electrified DAC
 }
 
 export interface CaseDefinition {
