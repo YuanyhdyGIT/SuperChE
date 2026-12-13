@@ -14,6 +14,33 @@ import { EquipmentNode, SolvedPlantModel, StreamEdge, SubPackageId } from './typ
 
 export type ReviewStatus = 'PASS' | 'WARN' | 'FAIL';
 
+export interface HmbConsistencyCheck {
+  id: string;
+  category: 'Feedstock vs Capacity' | 'Product Balance' | 'Thermal / Energy' | 'Utility Loop' | 'Multi-Case Scaling' | 'Composition Closure';
+  checkName: string;
+  formulaBasis: string;
+  hmbValue: string;
+  designBasisTarget: string;
+  deltaPct: number;
+  tolerancePct: number;
+  status: ReviewStatus;
+  detail: string;
+}
+
+export interface HmbStreamAuditRow {
+  streamId: string;
+  service: string;
+  phase: string;
+  massFlow_tph: number;
+  volFlow_m3h: number;
+  temp_C: number;
+  pressure_bara: number;
+  compSum_pct: number;
+  activeInCase: boolean;
+  status: ReviewStatus;
+  note: string;
+}
+
 export interface HxSizingCalc {
   tag: string;
   name: string;
@@ -118,12 +145,16 @@ export interface FinalReviewReport {
   passCount: number;
   warnCount: number;
   failCount: number;
+  hmbFeedstockDeltaPct: number;
+  hmbClosurePass: boolean;
   minLmtd_C: number;
   maxPipeDpPct: number;
   maxEquipDpPct: number;
   lmtdViolations: number;
   dpViolations: number;
   steps: ReviewStepItem[];
+  hmbChecks: HmbConsistencyCheck[];
+  hmbStreamAudits: HmbStreamAuditRow[];
   hxCalcs: HxSizingCalc[];
   equipmentCalcs: EquipmentSizingCalc[];
   pipingCalcs: PipingSizingCalc[];
@@ -672,9 +703,10 @@ function buildPipingSizingCalcs(model: SolvedPlantModel): PipingSizingCalc[] {
     // API RP 14E Erosional Velocity v_e = C / sqrt(rho), C = 122 SI continuous
     const erosionalVel = r1(122 / Math.sqrt(Math.max(0.15, rho)));
 
-    // Perry's Ch. 6 / Peters-Timmerhaus Economic Optimum Pipe Diameter (turbulent flow):
-    // D_opt (m) ≈ 0.363 * Q(m3/s)^0.45 * rho(kg/m3)^0.13
-    const q_m3s = Math.max(1e-4, s.volFlow_m3h / 3600);
+    // Perry's Ch. 6 / Peters-Timmerhaus Economic Optimum Pipe Diameter (turbulent flow, per parallel run):
+    const runMatch = s.lineNumber.match(/-(\d+)x\d+"/i);
+    const parallelRuns = runMatch ? Math.max(1, parseInt(runMatch[1], 10)) : 1;
+    const q_m3s = Math.max(1e-4, (s.volFlow_m3h / parallelRuns) / 3600);
     const dOpt_m = 0.363 * Math.pow(q_m3s, 0.45) * Math.pow(rho, 0.13);
     const economicNPS = nearestStdNps(dOpt_m / 0.0254);
 
@@ -727,43 +759,330 @@ function r4(n: number): number {
 }
 
 /**
+ * FIRST-GATE HMB AUDIT: Verifies that feedstock flow rate is consistent with plant capacity,
+ * product export balances design basis, thermal & CW loops close, 50/100/120% load scaling holds,
+ * and every HMB stream composition sums to 100% before equipment & piping sizing reviews.
+ */
+function buildHmbFirstCheckAudit(model: SolvedPlantModel): {
+  checks: HmbConsistencyCheck[];
+  streamAudits: HmbStreamAuditRow[];
+  feedstockDeltaPct: number;
+} {
+  const { plantId, basis, active, allCases, activeCaseId } = model;
+  const streams = active.streams;
+  const kpis = active.kpis;
+  const caseDef = model.caseDefinitions.find((c) => c.id === activeCaseId);
+  const lf = caseDef?.loadFactor ?? 1.0;
+  const isSafetyShutdown = activeCaseId === 'SAFETY_COMP_TRIP' || activeCaseId === 'SAFETY_BLOCKED_OUTLET';
+  const isCWFail = activeCaseId === 'SAFETY_CW_FAILURE';
+
+  const byId = (id: string) => streams.find((s) => s.id === id);
+  const byIdCase = (cid: keyof typeof allCases, id: string) => allCases[cid]?.streams.find((s) => s.id === id);
+
+  const checks: HmbConsistencyCheck[] = [];
+  let feedstockDeltaPct = 0;
+
+  const pctDiff = (actual: number, expected: number) => {
+    if (Math.abs(expected) < 1e-6) return Math.abs(actual) < 1e-4 ? 0 : 100;
+    return r2((Math.abs(actual - expected) / Math.abs(expected)) * 100);
+  };
+
+  if (plantId === 'DAC_TSA') {
+    const s01 = byId('S-01');
+    const s13 = byId('S-13');
+    const s20 = byId('S-20');
+    const s21 = byId('S-21');
+    const ambPpm = basis.ambientCO2_ppm ?? 450;
+    const ambT = basis.ambientTemp_C ?? 15;
+    const ambRH = activeCaseId === 'TURNUP_120' ? Math.min(95, (basis.ambientRH_pct ?? 75) + 15) : (basis.ambientRH_pct ?? 75);
+    const capFrac = (basis.dacCaptureFrac_pct ?? 60) / 100;
+    const pSat = 0.0061094 * Math.exp((17.625 * ambT) / (ambT + 243.04));
+    const yH2o = Math.min(0.08, Math.max(0.0005, ((ambRH / 100) * pSat) / 1.01325));
+    const yCo2 = ambPpm * 1e-6;
+    const mwAir = yH2o * 18.015 + yCo2 * 44.01 + (1 - yH2o - yCo2) * 28.965;
+    const wCo2 = (yCo2 * 44.01) / mwAir;
+
+    const targetCo2_tph = activeCaseId === 'SAFETY_COMP_TRIP' ? 0 : ((basis.dacTarget_tpd ?? 100) * lf) / 24;
+    const reqAir_tph = targetCo2_tph > 0 ? targetCo2_tph / (wCo2 * capFrac) : 0;
+    const hmbAir_tph = s01?.massFlow_tph ?? 0;
+    feedstockDeltaPct = pctDiff(hmbAir_tph, reqAir_tph);
+
+    checks.push({
+      id: 'HMB-01',
+      category: 'Feedstock vs Capacity',
+      checkName: 'Ambient Air Feedstock vs. DAC CO₂ Removal Capacity',
+      formulaBasis: `m_air = m_CO2 / (w_CO2 × η_cap) = ${r2(targetCo2_tph)} / (${(wCo2 * 100).toFixed(4)}% × ${basis.dacCaptureFrac_pct ?? 60}%)`,
+      hmbValue: `${r1(hmbAir_tph).toLocaleString()} t/h (S-01)`,
+      designBasisTarget: `${r1(reqAir_tph).toLocaleString()} t/h req.`,
+      deltaPct: feedstockDeltaPct,
+      tolerancePct: 2.0,
+      status: feedstockDeltaPct <= 2.0 ? 'PASS' : feedstockDeltaPct <= 5.0 ? 'WARN' : 'FAIL',
+      detail: `S-01 Ambient Air (${ambPpm} ppmv CO₂, ${ambT}°C, ${ambRH}% RH) supplies exact CO₂ for ${r1(targetCo2_tph * 24)} TPD @ ${basis.dacCaptureFrac_pct ?? 60}% capture.`,
+    });
+
+    const expCo2_tph = s13?.massFlow_tph ?? 0;
+    const prodDelta = isSafetyShutdown ? 0 : pctDiff(expCo2_tph, targetCo2_tph);
+    checks.push({
+      id: 'HMB-02',
+      category: 'Product Balance',
+      checkName: 'Export CO₂ Product Stream (S-13) vs. Nameplate Capacity',
+      formulaBasis: `S-13 Export CO₂ × 24 h/d = ${r1(expCo2_tph * 24)} TPD vs Target ${r1(targetCo2_tph * 24)} TPD`,
+      hmbValue: `${r2(expCo2_tph)} t/h (${r1(expCo2_tph * 24)} TPD)`,
+      designBasisTarget: `${r2(targetCo2_tph)} t/h (${r1(targetCo2_tph * 24)} TPD)`,
+      deltaPct: prodDelta,
+      tolerancePct: 2.0,
+      status: prodDelta <= 2.0 ? 'PASS' : prodDelta <= 5.0 ? 'WARN' : 'FAIL',
+      detail: isSafetyShutdown ? 'Safety trip / blocked discharge active; export isolated cleanly.' : 'Battery-limit CO₂ export matches nameplate capacity.',
+    });
+
+    const reqThermal_MW = (targetCo2_tph * (basis.dacThermalEnergy_GJpt ?? 8.0)) / 3.6;
+    const thDelta = pctDiff(kpis.reboilerDuty_MW, reqThermal_MW);
+    checks.push({
+      id: 'HMB-03',
+      category: 'Thermal / Energy',
+      checkName: 'TVSA Desorption Thermal Duty vs. Specific Regen Basis',
+      formulaBasis: `Q_des = m_CO2 × ${basis.dacThermalEnergy_GJpt ?? 8.0} GJ/t / 3.6`,
+      hmbValue: `${kpis.reboilerDuty_MW} MWth`,
+      designBasisTarget: `${r2(reqThermal_MW)} MWth`,
+      deltaPct: thDelta,
+      tolerancePct: 2.0,
+      status: thDelta <= 2.0 ? 'PASS' : thDelta <= 5.0 ? 'WARN' : 'FAIL',
+      detail: `Matches ${basis.dacThermalEnergy_GJpt ?? 8.0} GJ/tCO₂ solid-amine TVSA desorption energy basis.`,
+    });
+
+    const cwSup = s20?.massFlow_tph ?? 0;
+    const cwRet = s21?.massFlow_tph ?? 0;
+    const cwDelta = isCWFail ? 0 : pctDiff(cwSup, cwRet);
+    checks.push({
+      id: 'HMB-04',
+      category: 'Utility Loop',
+      checkName: 'Cooling Water Supply (S-20) vs. Return (S-21) Loop Closure',
+      formulaBasis: `m_CWS(S-20) == m_CWR(S-21) == Q_cool / (4.184 × ΔT)`,
+      hmbValue: `${r1(cwSup)} / ${r1(cwRet)} t/h`,
+      designBasisTarget: `${kpis.cwCirculation_m3h} m³/h closed`,
+      deltaPct: cwDelta,
+      tolerancePct: 2.0,
+      status: cwDelta <= 2.0 ? 'PASS' : 'FAIL',
+      detail: isCWFail ? 'Cooling Water Failure safety case active.' : 'Cooling water loop mass balance closed.',
+    });
+  } else if (plantId === 'BIOGAS_SAF') {
+    const s01 = byId('S-01');
+    const s15 = byId('S-15');
+    const s19 = byId('S-19');
+    const s20 = byId('S-20');
+    const nomNm3h = (basis.biogasFlow_Nm3h ?? 10000) * lf;
+    const ch4Frac = (basis.biogasCH4_volPct ?? 60) / 100;
+    const co2Frac = Math.max(0.15, 0.995 - ch4Frac);
+    const reqBiogas_tph = ((nomNm3h * ch4Frac) / 22.414) * (16.04 / 1000) + ((nomNm3h * co2Frac) / 22.414) * (44.01 / 1000);
+    const hmbBiogas_tph = s01?.massFlow_tph ?? 0;
+    feedstockDeltaPct = pctDiff(hmbBiogas_tph, reqBiogas_tph);
+
+    checks.push({
+      id: 'HMB-01',
+      category: 'Feedstock vs Capacity',
+      checkName: 'Raw Biogas Feedstock (S-01) vs. Design Nm³/h & CH₄/CO₂ Basis',
+      formulaBasis: `m_BG = (${Math.round(nomNm3h).toLocaleString()} Nm³/h / 22.414) × (${(ch4Frac * 100).toFixed(0)}% CH₄ + ${(co2Frac * 100).toFixed(1)}% CO₂)`,
+      hmbValue: `${r2(hmbBiogas_tph)} t/h (S-01)`,
+      designBasisTarget: `${r2(reqBiogas_tph)} t/h req.`,
+      deltaPct: feedstockDeltaPct,
+      tolerancePct: 2.0,
+      status: feedstockDeltaPct <= 2.0 ? 'PASS' : feedstockDeltaPct <= 5.0 ? 'WARN' : 'FAIL',
+      detail: `S-01 Raw Biogas mass flow matches volumetric Nm³/h and CH₄/CO₂ molecular weight exactly.`,
+    });
+
+    const saf_tph = s15?.massFlow_tph ?? 0;
+    const kpiSaf_tph = kpis.co2Captured_tph;
+    const prodDelta = isSafetyShutdown ? 0 : pctDiff(saf_tph, kpiSaf_tph);
+    checks.push({
+      id: 'HMB-02',
+      category: 'Product Balance',
+      checkName: 'Jet-A1 SAF Product Stream (S-15) vs. Plant SAF Capacity',
+      formulaBasis: `S-15 Jet-A1 SAF × 24 h/d vs Nameplate ${kpis.co2Captured_tpd} TPD SAF`,
+      hmbValue: `${r2(saf_tph)} t/h (${r1(saf_tph * 24)} TPD)`,
+      designBasisTarget: `${r2(kpiSaf_tph)} t/h (${kpis.co2Captured_tpd} TPD)`,
+      deltaPct: prodDelta,
+      tolerancePct: 2.0,
+      status: prodDelta <= 2.0 ? 'PASS' : prodDelta <= 5.0 ? 'WARN' : 'FAIL',
+      detail: `Carbon-to-Liquid utilization = ${kpis.captureEfficiency_pct}% · LHV efficiency = ${kpis.specificReboilerDuty_GJpt}%.`,
+    });
+
+    const cwSup = s19?.massFlow_tph ?? 0;
+    const cwRet = s20?.massFlow_tph ?? 0;
+    const cwDelta = isCWFail ? 0 : pctDiff(cwSup, cwRet);
+    checks.push({
+      id: 'HMB-03',
+      category: 'Utility Loop',
+      checkName: 'Cooling Water Supply (S-19) vs. Return (S-20) Closure',
+      formulaBasis: `m_CWS(S-19) == m_CWR(S-20)`,
+      hmbValue: `${r1(cwSup)} / ${r1(cwRet)} t/h`,
+      designBasisTarget: `${kpis.cwCirculation_m3h} m³/h closed`,
+      deltaPct: cwDelta,
+      tolerancePct: 2.0,
+      status: cwDelta <= 2.0 ? 'PASS' : 'FAIL',
+      detail: isCWFail ? 'Cooling Water Failure safety case active.' : 'Cooling water loop mass balance closed.',
+    });
+  } else {
+    // AMINE_CO2CCS
+    const s01 = byId('S-01');
+    const s24 = byId('S-24');
+    const s03 = byId('S-03');
+    const s12 = byId('S-12');
+    const s17 = byId('S-17');
+    const s18 = byId('S-18');
+
+    const reqFg_tph = basis.flueGasFlow_tph * lf;
+    const hmbFg_tph = s01?.massFlow_tph ?? 0;
+    feedstockDeltaPct = pctDiff(hmbFg_tph, reqFg_tph);
+    const expectedCo2_tph = (hmbFg_tph * (basis.flueGasCO2_wtPct / 100) * (basis.captureTarget_pct / 100));
+
+    checks.push({
+      id: 'HMB-01',
+      category: 'Feedstock vs Capacity',
+      checkName: 'Flue Gas Feedstock (S-01) vs. Capture Plant Capacity',
+      formulaBasis: `m_FG × ${basis.flueGasCO2_wtPct}% CO₂ × ${basis.captureTarget_pct}% eff = ${r2(expectedCo2_tph)} t/h (${r1(expectedCo2_tph * 24)} TPD)`,
+      hmbValue: `${r2(hmbFg_tph)} t/h (S-01)`,
+      designBasisTarget: `${r2(reqFg_tph)} t/h req.`,
+      deltaPct: feedstockDeltaPct,
+      tolerancePct: 2.0,
+      status: feedstockDeltaPct <= 2.0 ? 'PASS' : feedstockDeltaPct <= 5.0 ? 'WARN' : 'FAIL',
+      detail: `S-01 Flue Gas flow matches Design Basis (${basis.flueGasFlow_tph} t/h × ${lf}) and CO₂ capture target.`,
+    });
+
+    const expCo2_tph = s24?.massFlow_tph ?? 0;
+    const prodDelta = isSafetyShutdown ? 0 : pctDiff(expCo2_tph, expectedCo2_tph);
+    checks.push({
+      id: 'HMB-02',
+      category: 'Product Balance',
+      checkName: 'Export CO₂ Product (S-24) vs. Flue Gas CO₂ Captured',
+      formulaBasis: `S-24 Export CO₂ == S-01 × ${basis.flueGasCO2_wtPct} wt% × ${basis.captureTarget_pct}%`,
+      hmbValue: `${r2(expCo2_tph)} t/h (${r1(expCo2_tph * 24)} TPD)`,
+      designBasisTarget: `${r2(expectedCo2_tph)} t/h (${r1(expectedCo2_tph * 24)} TPD)`,
+      deltaPct: prodDelta,
+      tolerancePct: 2.0,
+      status: prodDelta <= 2.0 ? 'PASS' : prodDelta <= 5.0 ? 'WARN' : 'FAIL',
+      detail: isSafetyShutdown ? 'Safety trip / blocked outlet active; CO₂ export isolated.' : 'CO₂ component balance closes from Absorber inlet to Pipeline/Liquid export.',
+    });
+
+    const rich_tph = s03?.massFlow_tph ?? 0;
+    const leanPlusCo2 = (s12?.massFlow_tph ?? 0) + expectedCo2_tph;
+    const amineDelta = pctDiff(rich_tph, leanPlusCo2);
+    checks.push({
+      id: 'HMB-03',
+      category: 'Thermal / Energy',
+      checkName: 'Rich Amine (S-03) vs. Lean Amine (S-12) + Captured CO₂ Closure',
+      formulaBasis: `m_rich(S-03) == m_lean(S-12) + m_CO2`,
+      hmbValue: `${r1(rich_tph)} t/h`,
+      designBasisTarget: `${r1(leanPlusCo2)} t/h`,
+      deltaPct: amineDelta,
+      tolerancePct: 2.5,
+      status: amineDelta <= 2.5 ? 'PASS' : amineDelta <= 5.0 ? 'WARN' : 'FAIL',
+      detail: `Closed-loop solvent circulation check across Absorber C-102 & Stripper C-103.`,
+    });
+
+    const cwSup = s17?.massFlow_tph ?? 0;
+    const cwRet = s18?.massFlow_tph ?? 0;
+    const cwDelta = isCWFail ? 0 : pctDiff(cwSup, cwRet);
+    checks.push({
+      id: 'HMB-04',
+      category: 'Utility Loop',
+      checkName: 'Cooling Water Supply (S-17) vs. Return (S-18) Loop Closure',
+      formulaBasis: `m_CWS(S-17) == m_CWR(S-18)`,
+      hmbValue: `${r1(cwSup)} / ${r1(cwRet)} t/h`,
+      designBasisTarget: `${kpis.cwCirculation_m3h} m³/h closed`,
+      deltaPct: cwDelta,
+      tolerancePct: 2.0,
+      status: cwDelta <= 2.0 ? 'PASS' : 'FAIL',
+      detail: isCWFail ? 'Cooling Water Failure safety case active.' : 'Cooling water loop mass balance closed.',
+    });
+  }
+
+  // Universal Check: 50% Turndown / 100% Nominal / 120% Turn-Up Feedstock Scaling Consistency
+  const f50 = byIdCase('TURNDOWN_50', 'S-01')?.massFlow_tph ?? 0;
+  const f100 = byIdCase('NOMINAL', 'S-01')?.massFlow_tph ?? 1;
+  const f120 = byIdCase('TURNUP_120', 'S-01')?.massFlow_tph ?? 0;
+  const ratio50 = f100 > 0 ? f50 / f100 : 0;
+  const ratio120 = f100 > 0 ? f120 / f100 : 0;
+  const scaleDelta = r2(Math.max(Math.abs(ratio50 - 0.5), Math.abs(ratio120 - 1.2)) * 100);
+  checks.push({
+    id: `HMB-0${checks.length + 1}`,
+    category: 'Multi-Case Scaling',
+    checkName: '50% Turndown / 100% Nominal / 120% Turn-Up Feedstock Scaling',
+    formulaBasis: `S-01(50%)/S-01(100%) = ${r3(ratio50)} (target 0.500) · S-01(120%)/S-01(100%) = ${r3(ratio120)} (target 1.200)`,
+    hmbValue: `${r1(f50)} / ${r1(f100)} / ${r1(f120)} t/h`,
+    designBasisTarget: `0.50× / 1.00× / 1.20×`,
+    deltaPct: scaleDelta,
+    tolerancePct: 2.5,
+    status: scaleDelta <= 2.5 ? 'PASS' : scaleDelta <= 5.0 ? 'WARN' : 'FAIL',
+    detail: 'Verifies feedstock scales linearly across Turndown (50%), Nominal (100%), and Turn-Up (120%) cases.',
+  });
+
+  // Universal Stream-by-Stream Composition Sum & Sanity Audit
+  const streamAudits: HmbStreamAuditRow[] = streams.map((s) => {
+    const compSum = r2(s.co2_wtPct + s.h2o_wtPct + s.amine_wtPct + s.other_wtPct);
+    const compOk = Math.abs(compSum - 100) <= 1.5;
+    const flowOk = s.massFlow_tph >= 0 && (!s.activeInCase || s.isReliefLine || s.massFlow_tph > 0);
+    const tpOk = s.pressure_bara > 0.05 && s.temp_C > -100 && s.temp_C < 1200;
+    const status: ReviewStatus = !compOk || !flowOk || !tpOk ? 'FAIL' : Math.abs(compSum - 100) > 0.5 ? 'WARN' : 'PASS';
+    const note = !compOk
+      ? `Composition sum = ${compSum}% (≠ 100%)`
+      : !flowOk
+      ? 'Zero flow on active process stream'
+      : !tpOk
+      ? 'Out-of-bounds T/P'
+      : 'Mass, T/P & composition verified';
+    return {
+      streamId: s.id,
+      service: s.name,
+      phase: s.phase,
+      massFlow_tph: s.massFlow_tph,
+      volFlow_m3h: s.volFlow_m3h,
+      temp_C: s.temp_C,
+      pressure_bara: s.pressure_bara,
+      compSum_pct: compSum,
+      activeInCase: s.activeInCase,
+      status,
+      note,
+    };
+  });
+
+  const badStreams = streamAudits.filter((x) => x.status === 'FAIL').length;
+  const maxCompErr = streamAudits.length > 0 ? r2(Math.max(...streamAudits.map((x) => Math.abs(x.compSum_pct - 100)))) : 0;
+  checks.push({
+    id: `HMB-0${checks.length + 1}`,
+    category: 'Composition Closure',
+    checkName: `All ${streams.length} HMB Streams Composition (=100 wt%) & T/P Sanity`,
+    formulaBasis: `Σ(wt% CO₂ + H₂O + Solvent/HC + Inerts) = 100.0% ± 1.5% on every stream`,
+    hmbValue: `${streams.length - badStreams}/${streams.length} streams PASS`,
+    designBasisTarget: `100.0% closure (max Δ ${maxCompErr}%)`,
+    deltaPct: maxCompErr,
+    tolerancePct: 1.5,
+    status: badStreams === 0 ? 'PASS' : 'FAIL',
+    detail: badStreams === 0 ? 'Every HMB stream passes composition closure and T/P bounds.' : `${badStreams} stream(s) require composition or flow correction.`,
+  });
+
+  return { checks, streamAudits, feedstockDeltaPct };
+}
+
+/**
  * Generates the complete Final Reviews & Perry's Chemical Engineers' Handbook Engineering Report
  * for ANY SuperChE plant (Amine-CO2CCS, Biogas-SAF, DAC-TSA).
  */
 export function buildFinalReviewReport(model: SolvedPlantModel): FinalReviewReport {
+  const { checks: hmbChecks, streamAudits: hmbStreamAudits, feedstockDeltaPct: hmbFeedstockDeltaPct } = buildHmbFirstCheckAudit(model);
   const hxCalcs = buildHxSizingCalcs(model);
   const equipmentCalcs = buildEquipmentSizingCalcs(model);
   const pipingCalcs = buildPipingSizingCalcs(model);
   const { kpis, clashes, tiePoints, equipment, streams } = model.active;
 
-  // --- STEP 1: Process Design Basis & HMB Closure ---
-  const step1Findings: string[] = [];
-  let s1Pass = 0, s1Warn = 0, s1Fail = 0;
-  const s1Checks: { ok: boolean; warn?: boolean; msg: string }[] = [
-    {
-      ok: kpis.co2Captured_tpd > 0 || model.activeCaseId === 'SAFETY_COMP_TRIP',
-      msg: `Primary output active (${kpis.primaryProductValue ?? `${kpis.co2Captured_tpd} TPD`})`,
-    },
-    {
-      ok: Object.keys(model.allCases).length === 7,
-      msg: 'Full 7-case design envelope solved (50%, 100%, 120% + 4 Safety cases)',
-    },
-    {
-      ok: model.basis.designMargin_pct >= 10,
-      warn: model.basis.designMargin_pct < 15,
-      msg: `Mechanical/hydraulic design margin = +${model.basis.designMargin_pct}% (Perry's EPC target ≥ +10–15%)`,
-    },
-    {
-      ok: equipment.length >= 18 && streams.length >= 20,
-      msg: `Complete digital plant topology (${equipment.length} equipment units, ${streams.length} routed streams)`,
-    },
-  ];
-  for (const c of s1Checks) {
-    if (!c.ok) { s1Fail++; step1Findings.push(`FAIL: ${c.msg}`); }
-    else if (c.warn) { s1Warn++; step1Findings.push(`WARN: ${c.msg}`); }
-    else { s1Pass++; }
-  }
+  // --- STEP 1 (FIRST GATE): HMB Feedstock-to-Capacity & Mass/Energy Closure ---
+  const s1Pass = hmbChecks.filter((c) => c.status === 'PASS').length;
+  const s1Warn = hmbChecks.filter((c) => c.status === 'WARN').length;
+  const s1Fail = hmbChecks.filter((c) => c.status === 'FAIL').length;
+  const step1Findings = hmbChecks
+    .filter((c) => c.status !== 'PASS')
+    .map((c) => `${c.id} (${c.checkName}): HMB=${c.hmbValue} vs Target=${c.designBasisTarget} (Δ=${c.deltaPct}%)`);
   const step1Status: ReviewStatus = s1Fail > 0 ? 'FAIL' : s1Warn > 0 ? 'WARN' : 'PASS';
+  const hmbClosurePass = s1Fail === 0;
 
   // --- STEP 2: Heat Exchanger Sizing & LMTD >= 5 °C (Perry's Ch. 11) ---
   const s2Pass = hxCalcs.filter((h) => h.status === 'PASS').length;
@@ -835,17 +1154,21 @@ export function buildFinalReviewReport(model: SolvedPlantModel): FinalReviewRepo
     {
       stepNumber: 1,
       id: 'STEP_1_BASIS',
-      shortTitle: 'Basis & HMB',
-      title: 'Step 1 Review — Design Basis & 7-Case HMB Closure',
-      perrysRef: "Perry's Ch. 4 & Ch. 9 (Mass/Energy Balance & Process Basis)",
+      shortTitle: 'HMB & Feedstock',
+      title: 'Step 1 Review (First Gate) — HMB Feedstock-to-Capacity & Mass Closure',
+      perrysRef: "Perry's Ch. 4 & Ch. 9 (Stoichiometry, Mass & Energy Balance Closure)",
       linkedViews: ['PFD', 'HMB', 'DOCS'],
-      keyCriteria: ['Feedstock & product balance closed', '50% / 100% / 120% + 4 safety cases solved', 'Mechanical design margin ≥ +10%'],
+      keyCriteria: [
+        'Feedstock flow rate (S-01) consistent with nameplate plant capacity (≤ 2% Δ)',
+        'Product export stream, thermal & CW utility loops closed across 50/100/120%',
+        'Every HMB stream composition sums to 100.0 wt% with valid T/P bounds',
+      ],
       totalChecks: s1Pass + s1Warn + s1Fail,
       passCount: s1Pass,
       warnCount: s1Warn,
       failCount: s1Fail,
       status: step1Status,
-      summaryText: `${model.plantCode} (${model.activeCaseId}): ${equipment.length} units & ${streams.length} streams closed with +${model.basis.designMargin_pct}% margin.`,
+      summaryText: `${model.plantCode} (${model.activeCaseId}): Feedstock-to-capacity Δ = ${hmbFeedstockDeltaPct}% (limit ≤ 2.0%), ${s1Pass}/${s1Pass + s1Warn + s1Fail} HMB closures verified across ${streams.length} streams.`,
       actionItems: step1Findings,
     },
     {
@@ -932,12 +1255,16 @@ export function buildFinalReviewReport(model: SolvedPlantModel): FinalReviewRepo
     passCount,
     warnCount,
     failCount,
+    hmbFeedstockDeltaPct,
+    hmbClosurePass,
     minLmtd_C: r1(minLmtd),
     maxPipeDpPct: r2(maxPipeDpPct),
     maxEquipDpPct: r1(maxEquipDpPct),
     lmtdViolations,
     dpViolations: hxDpViolations + eqDpViolations + pipeDpViolations,
     steps,
+    hmbChecks,
+    hmbStreamAudits,
     hxCalcs,
     equipmentCalcs,
     pipingCalcs,

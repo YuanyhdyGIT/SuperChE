@@ -6,6 +6,7 @@ import {
 } from '../engine/perrysReviewEngine';
 import { SolvedPlantModel } from '../engine/types';
 import {
+  Activity,
   AlertTriangle,
   BookOpen,
   CheckCircle2,
@@ -31,7 +32,7 @@ interface FinalReviewsViewProps {
   onSelectStream: (streamId: string) => void;
 }
 
-type ReviewTab = 'STEPS' | 'HX_LMTD' | 'EQUIP_CALC' | 'PIPING_CALC';
+type ReviewTab = 'HMB_CHECK' | 'STEPS' | 'HX_LMTD' | 'EQUIP_CALC' | 'PIPING_CALC';
 
 function StatusBadge({ status }: { status: ReviewStatus }) {
   if (status === 'PASS') {
@@ -58,6 +59,13 @@ function StatusBadge({ status }: { status: ReviewStatus }) {
 function downloadFinalReviewCsv(report: FinalReviewReport) {
   const lines: string[] = [
     `SuperChE Final Reviews & Perry's Handbook Sizing Report,${report.plantCode},${report.caseId},Overall:${report.overallStatus},Score:${report.overallScore_pct}%`,
+    '',
+    'SECTION 0 (FIRST CHECK): HMB FEEDSTOCK-TO-CAPACITY & MASS/ENERGY CLOSURE',
+    'ID,Category,Check,Formula Basis,HMB Value,Design Target,Delta_Pct,Tol_Pct,Status',
+    ...report.hmbChecks.map(
+      (c) =>
+        `${c.id},"${c.category}","${c.checkName}","${c.formulaBasis.replace(/"/g, '""')}","${c.hmbValue}","${c.designBasisTarget}",${c.deltaPct}%,${c.tolerancePct}%,${c.status}`
+    ),
     '',
     'SECTION 1: REVIEW-STEP GATE SUMMARY',
     'Step,Title,Perry Ref,Pass,Warn,Fail,Status,Summary',
@@ -107,13 +115,14 @@ export const FinalReviewsView: React.FC<FinalReviewsViewProps> = ({
   onSelectEquipment,
   onSelectStream,
 }) => {
-  const [activeTab, setActiveTab] = useState<ReviewTab>('STEPS');
+  const [activeTab, setActiveTab] = useState<ReviewTab>('HMB_CHECK');
   const [onlyIssues, setOnlyIssues] = useState(false);
 
   const approvedSteps = report.steps.filter((s) => signoffs[s.id] === 'APPROVED').length;
 
   const jumpToStepDetail = (step: ReviewStepItem) => {
-    if (step.id === 'STEP_2_HX_LMTD') setActiveTab('HX_LMTD');
+    if (step.id === 'STEP_1_BASIS') setActiveTab('HMB_CHECK');
+    else if (step.id === 'STEP_2_HX_LMTD') setActiveTab('HX_LMTD');
     else if (step.id === 'STEP_3_EQUIP_SIZE') setActiveTab('EQUIP_CALC');
     else if (step.id === 'STEP_4_PIPING_DP') setActiveTab('PIPING_CALC');
     else setActiveTab('STEPS');
@@ -155,7 +164,19 @@ export const FinalReviewsView: React.FC<FinalReviewsViewProps> = ({
       </div>
 
       {/* ================= HEADLINE KPI CARDS ================= */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
+        <div className="rounded-xl border border-slate-800 bg-slate-900/75 p-3">
+          <div className="text-[10px] font-mono uppercase text-slate-400 flex items-center gap-1">
+            <Activity className="w-3.5 h-3.5 text-emerald-400" /> HMB Feed vs Cap.
+          </div>
+          <div className={`text-2xl font-mono font-bold mt-1 ${!report.hmbClosurePass ? 'text-red-400' : report.hmbFeedstockDeltaPct > 1 ? 'text-amber-300' : 'text-emerald-300'}`}>
+            {report.hmbFeedstockDeltaPct}% Δ
+          </div>
+          <div className="text-[10px] font-mono text-slate-400 mt-0.5">
+            {report.hmbClosurePass ? `All ${report.hmbChecks.length} HMB checks PASS` : 'HMB CLOSURE FAIL'}
+          </div>
+        </div>
+
         <div className="rounded-xl border border-slate-800 bg-slate-900/75 p-3">
           <div className="text-[10px] font-mono uppercase text-slate-400 flex items-center gap-1">
             <Thermometer className="w-3.5 h-3.5 text-orange-400" /> Min HX LMTD (≥ 5.0 °C)
@@ -274,6 +295,7 @@ export const FinalReviewsView: React.FC<FinalReviewsViewProps> = ({
         <div className="flex flex-wrap gap-1.5">
           {(
             [
+              { id: 'HMB_CHECK', label: `1. HMB Feedstock & Closure (${report.hmbChecks.length})`, icon: Activity },
               { id: 'STEPS', label: `All 5 Review-Steps (${report.steps.length})`, icon: ClipboardCheck },
               { id: 'HX_LMTD', label: `HX Sizing & LMTD ≥ 5°C (${report.hxCalcs.length})`, icon: Flame },
               { id: 'EQUIP_CALC', label: `Equipment Sizing Calcs (${report.equipmentCalcs.length})`, icon: Wrench },
@@ -309,6 +331,110 @@ export const FinalReviewsView: React.FC<FinalReviewsViewProps> = ({
           </label>
         )}
       </div>
+
+      {/* ================= TAB 0 (FIRST CHECK): HMB FEEDSTOCK-TO-CAPACITY & STREAM AUDIT ================= */}
+      {activeTab === 'HMB_CHECK' && (
+        <div className="space-y-4">
+          <div className="rounded-xl border border-emerald-900/50 bg-slate-900/80 overflow-x-auto">
+            <div className="px-4 py-2.5 bg-emerald-950/30 border-b border-emerald-900/40 flex items-center justify-between">
+              <div className="text-xs font-bold text-emerald-200 flex items-center gap-1.5">
+                <Activity className="w-4 h-4 text-emerald-400" />
+                First-Gate HMB Audit — Feedstock Flow Rate vs. Plant Capacity &amp; Mass/Energy Closure
+              </div>
+              <span className="font-mono text-[11px] text-slate-300">
+                Tolerance: ≤ 2.0% mass/stoichiometric closure
+              </span>
+            </div>
+            <table className="w-full text-xs text-left font-mono">
+              <thead className="bg-slate-950 text-slate-400 text-[10px] uppercase border-b border-slate-800">
+                <tr>
+                  <th className="px-3 py-2.5">ID</th>
+                  <th className="px-3 py-2.5">HMB Verification Check &amp; Basis Formula</th>
+                  <th className="px-3 py-2.5 text-right">HMB Value</th>
+                  <th className="px-3 py-2.5 text-right">Design Target</th>
+                  <th className="px-3 py-2.5 text-right">Delta (Δ%)</th>
+                  <th className="px-3 py-2.5">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/70">
+                {report.hmbChecks
+                  .filter((c) => !onlyIssues || c.status !== 'PASS')
+                  .map((c) => (
+                    <tr key={c.id} className={c.status === 'FAIL' ? 'bg-red-950/25' : ''}>
+                      <td className="px-3 py-2 font-bold text-emerald-400">{c.id}</td>
+                      <td className="px-3 py-2">
+                        <div className="font-sans text-slate-100 font-semibold">{c.checkName}</div>
+                        <div className="text-[10px] text-cyan-300/90">{c.formulaBasis}</div>
+                        <div className="font-sans text-[10px] text-slate-400">{c.detail}</div>
+                      </td>
+                      <td className="px-3 py-2 text-right text-slate-100 font-bold">{c.hmbValue}</td>
+                      <td className="px-3 py-2 text-right text-slate-300">{c.designBasisTarget}</td>
+                      <td
+                        className={`px-3 py-2 text-right font-bold ${
+                          c.status === 'FAIL' ? 'text-red-400' : c.status === 'WARN' ? 'text-amber-300' : 'text-emerald-300'
+                        }`}
+                      >
+                        {c.deltaPct}%
+                      </td>
+                      <td className="px-3 py-2">
+                        <StatusBadge status={c.status} />
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="rounded-xl border border-slate-800 bg-slate-900/80 overflow-x-auto">
+            <div className="px-4 py-2.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
+              <div className="text-xs font-bold text-slate-200">
+                Full HMB Stream-by-Stream Audit ({report.hmbStreamAudits.length} Streams — Composition Sum = 100 wt% &amp; T/P Verification)
+              </div>
+              <span className="font-mono text-[10px] text-slate-400">Click any stream to inspect in Inspector</span>
+            </div>
+            <table className="w-full text-xs text-left font-mono">
+              <thead className="bg-slate-950 text-slate-400 text-[10px] uppercase border-b border-slate-800">
+                <tr>
+                  <th className="px-3 py-2">Stream</th>
+                  <th className="px-3 py-2">Service</th>
+                  <th className="px-3 py-2">Phase</th>
+                  <th className="px-3 py-2 text-right">Mass (t/h)</th>
+                  <th className="px-3 py-2 text-right">Vol (m³/h)</th>
+                  <th className="px-3 py-2 text-right">T (°C) / P (bara)</th>
+                  <th className="px-3 py-2 text-right">Σ Comp (wt%)</th>
+                  <th className="px-3 py-2">Audit Note</th>
+                  <th className="px-3 py-2">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/70">
+                {report.hmbStreamAudits
+                  .filter((s) => !onlyIssues || s.status !== 'PASS')
+                  .map((s) => (
+                    <tr
+                      key={s.streamId}
+                      onClick={() => onSelectStream(s.streamId)}
+                      className={`cursor-pointer hover:bg-slate-800/60 ${s.status === 'FAIL' ? 'bg-red-950/25' : ''}`}
+                    >
+                      <td className="px-3 py-1.5 font-bold text-blue-400">{s.streamId}</td>
+                      <td className="px-3 py-1.5 font-sans text-slate-200">{s.service}</td>
+                      <td className="px-3 py-1.5 text-slate-400">{s.phase}</td>
+                      <td className="px-3 py-1.5 text-right text-slate-100 font-semibold">{s.massFlow_tph.toLocaleString()}</td>
+                      <td className="px-3 py-1.5 text-right text-slate-300">{s.volFlow_m3h.toLocaleString()}</td>
+                      <td className="px-3 py-1.5 text-right text-orange-300">
+                        {s.temp_C}°C / {s.pressure_bara}b
+                      </td>
+                      <td className="px-3 py-1.5 text-right text-emerald-300">{s.compSum_pct}%</td>
+                      <td className="px-3 py-1.5 font-sans text-[11px] text-slate-400">{s.note}</td>
+                      <td className="px-3 py-1.5">
+                        <StatusBadge status={s.status} />
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {/* ================= TAB 1: ALL 5 REVIEW-STEPS CHECKLIST ================= */}
       {activeTab === 'STEPS' && (
@@ -602,6 +728,12 @@ export const StepReviewGateBar: React.FC<{
         <span className="text-slate-200 font-sans font-semibold truncate">{step.shortTitle}</span>
         <StatusBadge status={step.status} />
         <span className="text-slate-500 hidden lg:inline">|</span>
+        <span className="text-slate-400 hidden lg:inline">
+          HMB Feed Δ:{' '}
+          <strong className={!report.hmbClosurePass ? 'text-red-400' : 'text-emerald-300'}>
+            {report.hmbFeedstockDeltaPct}%
+          </strong>
+        </span>
         <span className="text-slate-400 hidden lg:inline">
           Min LMTD:{' '}
           <strong className={report.minLmtd_C < 5 ? 'text-red-400' : 'text-emerald-300'}>

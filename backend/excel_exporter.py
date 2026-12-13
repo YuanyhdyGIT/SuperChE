@@ -984,13 +984,27 @@ def generate_master_excel_workbook(payload: Dict[str, Any]) -> bytes:
     r = _banner(
         ws13,
         f"Final Reviews & Perry's Handbook Sizing Calculations — {plant_code} [{case_id}]",
-        f"{banner_sub} · Gate Status: {fr_status} ({fr_score}%) · Min LMTD: {final_review.get('minLmtd_C', 'N/A')} °C (≥5°C) · Max Pipe ΔP/P_op: {final_review.get('maxPipeDpPct', 'N/A')}% (<20%)",
+        f"{banner_sub} · Gate Status: {fr_status} ({fr_score}%) · HMB Feed Δ: {final_review.get('hmbFeedstockDeltaPct', 0)}% · Min LMTD: {final_review.get('minLmtd_C', 'N/A')} °C (≥5°C) · Max Pipe ΔP/P_op: {final_review.get('maxPipeDpPct', 'N/A')}% (<20%)",
         14,
     )
 
+    fr_hmb = final_review.get("hmbChecks", [])
+    if fr_hmb:
+        r = _section_header(ws13, r, "1. FIRST-GATE HMB CHECK — Feedstock Flow Rate vs. Plant Capacity & Mass/Energy Closure", 14)
+        hmbc_headers = ["ID", "Category", "HMB Check Name", "Stoichiometric / Balance Formula", "HMB Value", "Design Target", "Delta (%)", "Tol (%)", "Status"]
+        hmbc_rows = [
+            [
+                c.get("id", ""), c.get("category", ""), c.get("checkName", ""), c.get("formulaBasis", ""),
+                c.get("hmbValue", ""), c.get("designBasisTarget", ""), c.get("deltaPct", 0), c.get("tolerancePct", 2.0),
+                c.get("status", "PASS"),
+            ]
+            for c in fr_hmb
+        ]
+        r = _write_table(ws13, r, hmbc_headers, hmbc_rows, num_formats={7: "0.00", 8: "0.0"})
+
     fr_steps = final_review.get("steps", [])
     if fr_steps:
-        r = _section_header(ws13, r, "1. Step-by-Step Engineering Review Gate Summary (Perry's Chemical Engineers' Handbook 9th Ed.)", 14)
+        r = _section_header(ws13, r, "2. Step-by-Step Engineering Review Gate Summary (Perry's Chemical Engineers' Handbook 9th Ed.)", 14)
         st_headers = ["Step", "Review Gate Title", "Perry's Reference", "Pass", "Warn", "Fail", "Status", "Review Summary"]
         st_rows = [
             [
@@ -1004,7 +1018,7 @@ def generate_master_excel_workbook(payload: Dict[str, Any]) -> bytes:
 
     fr_hx = final_review.get("hxCalcs", [])
     if fr_hx:
-        r = _section_header(ws13, r, "2. Heat Exchanger Sizing & LMTD ≥ 5.0 °C Verification (Perry's Ch. 11)", 14)
+        r = _section_header(ws13, r, "3. Heat Exchanger Sizing & LMTD ≥ 5.0 °C Verification (Perry's Ch. 11)", 14)
         hx_headers = [
             "Tag", "Service / Type", "Duty (MW)", "T_h,in (°C)", "T_h,out (°C)", "T_c,in (°C)", "T_c,out (°C)",
             "LMTD (°C)", "Ft", "U (W/m²·K)", "Calc Area (m²)", "Design Area (m²)", "ΔP / P_op (%)", "Status",
@@ -1025,7 +1039,7 @@ def generate_master_excel_workbook(payload: Dict[str, Any]) -> bytes:
 
     fr_eq = final_review.get("equipmentCalcs", [])
     if fr_eq:
-        r = _section_header(ws13, r, "3. Major Equipment Sizing Calculations (Perry's Ch. 10, 14, 16, 18 & 19)", 14)
+        r = _section_header(ws13, r, "4. Major Equipment Sizing Calculations (Perry's Ch. 10, 14, 16, 18 & 19)", 14)
         eqc_headers = [
             "Tag", "Equipment", "Perry's Sizing Method", "Formula / Calculation", "Calculated Metric",
             "Selected Size", "Perry's Criterion", "Op P (bara)", "Est ΔP (bar)", "ΔP / P_op (%)", "Status",
@@ -1042,7 +1056,7 @@ def generate_master_excel_workbook(payload: Dict[str, Any]) -> bytes:
 
     fr_pipe = final_review.get("pipingCalcs", [])
     if fr_pipe:
-        r = _section_header(ws13, r, "4. Piping Sizing & Darcy-Weisbach Hydraulics Review — ΔP < 20% of P_op (Perry's Ch. 6)", 14)
+        r = _section_header(ws13, r, "5. Piping Sizing & Darcy-Weisbach Hydraulics Review — ΔP < 20% of P_op (Perry's Ch. 6)", 14)
         pc_headers = [
             "Stream", "Line Number", "Service", "Phase", "NPS (in)", "D_opt (in)", "Vel (m/s)",
             "Eros. Vel (m/s)", "Re", "Moody f", "Op P (bara)", "Calc ΔP (bar)", "ΔP / P_op (%)", "Status",

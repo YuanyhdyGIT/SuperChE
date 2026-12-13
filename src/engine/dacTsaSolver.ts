@@ -418,11 +418,12 @@ function solveDacThermo(basis: DesignBasis, caseId: OperatingCaseId): DacCaseThe
   const airH2o_wtPct = ((yH2o * 18.015) / mwAir) * 100;
   const airOther_wtPct = Math.max(0, 100 - airCo2_wtPct - airH2o_wtPct);
 
-  // Air mass & volume required: 1 Nm3 air @ 450 ppmv holds (450e-6 / 22.414) * 44.01 = 0.0008835 kg CO2
+  // Air mass & volume required: 1 Nm3 air (0 C, 1 atm) holds (ambPpm*1e-6 / 22.414) * 44.01 kg CO2
+  // Mass of 1 Nm3 moist air = mwAir / 22.414 kg/Nm3 (exact conservation: m_air * w_CO2 * capFrac == co2Captured_tph!)
   const co2Conc_kgNm3 = ((ambPpm * 1e-6) / 22.414) * 44.01;
   const ambientAir_Nm3h = activeFlow * ((co2Captured_tph * 1000) / Math.max(1e-6, co2Conc_kgNm3 * capFrac));
-  const airDensity_kgNm3 = (mwAir / 22.414) * (273.15 / Math.max(230, ambT + 273.15));
-  const ambientAir_tph = (ambientAir_Nm3h * airDensity_kgNm3) / 1000;
+  const airNormalDensity_kgNm3 = mwAir / 22.414;
+  const ambientAir_tph = (ambientAir_Nm3h * airNormalDensity_kgNm3) / 1000;
 
   // Atmospheric co-product water co-adsorbed by solid-amine sorbent (scales with RH% & T; ~1.1 - 2.3 t H2O / tCO2)
   const satVaporFactor = Math.exp(17.27 * ambT / (ambT + 237.3)) / Math.exp(17.27 * 15 / 252.3);
@@ -833,7 +834,7 @@ export function solveDacTsaModel(
       phase: FluidPhase; spec: string; mass: number; rho: number; dMass: number;
       vTarg: number; vMax: number; temp: number; pres: number;
       co2: number; h2o: number; n2: number; mw: number;
-      active?: boolean; relief?: boolean; cv?: string; insul?: number;
+      active?: boolean; relief?: boolean; cv?: string; insul?: number; parallelRuns?: number;
     }): StreamEdge => {
       const a = eqMap[cfg.fromId];
       const b = eqMap[cfg.toId];
@@ -841,11 +842,12 @@ export function solveDacTsaModel(
       const { waypoints, length_m, elbowCount, hasExpansionLoop } = buildPipeWaypoints(
         cfg.id, a, b, cfg.relief ?? false, rov
       );
-      const dVol = Math.max(0.002, (cfg.dMass * 1000) / Math.max(0.2, cfg.rho) / 3600);
-      const nps = selectNPS(Math.sqrt((4 * (dVol * margin)) / (Math.PI * cfg.vTarg)), cfg.phase === 'Gas' && cfg.mass > 100 ? 12 : 2);
+      const runs = Math.max(1, cfg.parallelRuns ?? 1);
+      const dVolPerRun = Math.max(0.002, ((cfg.dMass / runs) * 1000) / Math.max(0.2, cfg.rho) / 3600);
+      const nps = selectNPS(Math.sqrt((4 * (dVolPerRun * margin)) / (Math.PI * cfg.vTarg)), cfg.phase === 'Gas' && cfg.mass > 100 ? 12 : 2);
       const id_m = nps * 0.0254 * 0.94;
       const vol_m3h = cfg.rho > 0 ? (cfg.mass * 1000) / cfg.rho : 0;
-      const vel = round((vol_m3h / 3600) / ((Math.PI * id_m * id_m) / 4), 2);
+      const vel = round(((vol_m3h / runs) / 3600) / ((Math.PI * id_m * id_m) / 4), 2);
       const dp = round((0.018 * (length_m / id_m) * (0.5 * cfg.rho * vel * vel) * (1 + elbowCount * 0.08)) / 1e5, 3);
       const supports = buildPipeSupports(cfg.id, waypoints, nps, cfg.temp, rov);
       const stress = evaluatePipeStress({
@@ -860,7 +862,7 @@ export function solveDacTsaModel(
 
       return {
         id: cfg.id,
-        lineNumber: `300-${cfg.code}-${nps}"-${cfg.spec}`,
+        lineNumber: runs > 1 ? `300-${cfg.code}-${runs}x${nps}"-${cfg.spec}` : `300-${cfg.code}-${nps}"-${cfg.spec}`,
         name: cfg.name,
         fromId: cfg.fromId,
         toId: cfg.toId,
@@ -895,12 +897,10 @@ export function solveDacTsaModel(
     };
 
     const airDuctCount = Math.max(1, Math.ceil(tc.ambientAir_Nm3h / 85000));
-    const perDuctAirMass = tc.ambientAir_tph / airDuctCount;
-    const perDuctAirDMass = t120.ambientAir_tph / airDuctCount;
 
     const streams: StreamEdge[] = [
-      mkStream({ id: 'S-01', code: 'AIR', name: `Ambient Air Plenum (${airDuctCount}× Ducts, ${basis.ambientCO2_ppm ?? 450} ppmv, ${basis.ambientRH_pct ?? 75}% RH)`, fromId: 'F-101', toId: 'B-101', phase: 'Gas', spec: 'CS150', mass: perDuctAirMass, rho: 1.22, dMass: perDuctAirDMass, vTarg: 12, vMax: 20, temp: basis.ambientTemp_C ?? 15, pres: 1.013, co2: tc.airCo2_wtPct, h2o: tc.airH2o_wtPct, n2: tc.airOther_wtPct, mw: 0 }),
-      mkStream({ id: 'S-02', code: 'AIR', name: `Fan Discharge Plenum (${airDuctCount}× Ducts) to TVSA Bank A`, fromId: 'B-101', toId: 'A-101', phase: 'Gas', spec: 'CS150', mass: perDuctAirMass, rho: 1.22, dMass: perDuctAirDMass, vTarg: 12, vMax: 20, temp: (basis.ambientTemp_C ?? 15) + 1, pres: 1.015, co2: tc.airCo2_wtPct, h2o: tc.airH2o_wtPct, n2: tc.airOther_wtPct, mw: tc.airFanPower_kW / 1000 }),
+      mkStream({ id: 'S-01', code: 'AIR', name: `Ambient Air Feed (${airDuctCount}× Plenums, ${basis.ambientCO2_ppm ?? 450} ppmv, ${basis.ambientRH_pct ?? 75}% RH)`, fromId: 'F-101', toId: 'B-101', phase: 'Gas', spec: 'CS150', mass: tc.ambientAir_tph, rho: 1.22, dMass: t120.ambientAir_tph, vTarg: 12, vMax: 20, temp: basis.ambientTemp_C ?? 15, pres: 1.013, co2: tc.airCo2_wtPct, h2o: tc.airH2o_wtPct, n2: tc.airOther_wtPct, mw: 0, parallelRuns: airDuctCount }),
+      mkStream({ id: 'S-02', code: 'AIR', name: `Fan Discharge Air (${airDuctCount}× Plenums) to TVSA Bank A`, fromId: 'B-101', toId: 'A-101', phase: 'Gas', spec: 'CS150', mass: tc.ambientAir_tph, rho: 1.22, dMass: t120.ambientAir_tph, vTarg: 12, vMax: 20, temp: (basis.ambientTemp_C ?? 15) + 1, pres: 1.015, co2: tc.airCo2_wtPct, h2o: tc.airH2o_wtPct, n2: tc.airOther_wtPct, mw: tc.airFanPower_kW / 1000, parallelRuns: airDuctCount }),
       mkStream({ id: 'S-03', code: 'CYC', name: 'Loaded Sorbent Bank Switch (A → B)', fromId: 'A-101', toId: 'A-102', phase: 'Gas', spec: 'SS316L-150', mass: tc.co2Captured_tph + tc.waterHarvest_tph, rho: 1.5, dMass: t120.co2Captured_tph + t120.waterHarvest_tph, vTarg: 14, vMax: 22, temp: 22, pres: 1.01, co2: 40, h2o: 58, n2: 2, mw: 0.1 }),
       mkStream({ id: 'S-04', code: 'CYC', name: 'Regenerated Sorbent Cooling (B → C)', fromId: 'A-102', toId: 'A-103', phase: 'Gas', spec: 'SS316L-150', mass: tc.desorbSteam_tph * 0.2, rho: 0.8, dMass: t120.desorbSteam_tph * 0.2, vTarg: 18, vMax: 26, temp: desorbT, pres: 0.5, co2: 5, h2o: 95, n2: 0, mw: tc.thermalDuty_MW * 0.15 }),
       mkStream({ id: 'S-05', code: 'DES', name: 'Vacuum Desorption Wet CO₂ (0.20 bara)', fromId: 'A-102', toId: 'E-201', phase: 'Gas', spec: 'SS316L-150', mass: tc.co2Captured_tph + tc.waterHarvest_tph, rho: 0.28, dMass: t120.co2Captured_tph + t120.waterHarvest_tph, vTarg: 24, vMax: 34, temp: desorbT, pres: vacP, co2: 40, h2o: 59, n2: 1, mw: tc.thermalDuty_MW * 0.65, active: !isVacTrip, insul: 50 }),
