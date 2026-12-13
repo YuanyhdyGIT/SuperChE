@@ -585,7 +585,7 @@ function buildPipeFromWaypoints(
   showSupports: boolean
 ): THREE.Group {
   const group = new THREE.Group();
-  const radius = Math.max(0.08, Math.min(0.44, (stream.nominalSize_in * 0.0254) / 2));
+  const radius = Math.max(0.08, Math.min(0.65, (stream.nominalSize_in * 0.0254) / 2));
   const color = isSelected ? 0xfbbf24 : getStreamColor(stream, mode, pkgColorHex);
 
   const mat = new THREE.MeshStandardMaterial({

@@ -224,11 +224,14 @@ export function evaluatePipeStress(params: {
 
   // Pipe geometry (OD & wall thickness from schedule)
   const OD_mm = nps * 25.4 + (nps >= 14 ? 0 : 12);
-  const wall_mm = is900
-    ? Math.max(9.5, nps * 1.45)
-    : is300
-    ? Math.max(6.0, nps * 0.72)
-    : Math.max(4.5, nps * 0.45);
+  const wall_mm =
+    nps > 60 && pressure_bara < 3.0
+      ? Math.min(18.0, 6.0 + nps * 0.02) // Large low-pressure air/flue-gas fabricated plate duct wall
+      : is900
+      ? Math.max(9.5, Math.min(65, nps * 1.45))
+      : is300
+      ? Math.max(6.0, Math.min(45, nps * 0.72))
+      : Math.max(4.5, Math.min(28, nps * 0.45));
   const ID_mm = Math.max(20, OD_mm - 2 * wall_mm);
   const Z_mm3 = (Math.PI * (Math.pow(OD_mm, 4) - Math.pow(ID_mm, 4))) / (32 * OD_mm);
 
@@ -257,17 +260,17 @@ export function evaluatePipeStress(params: {
     : 138;
   const SA_MPa = r(1.25 * Sc_MPa + 0.25 * Sh_MPa, 1); // ~206 MPa (f=1.0)
 
-  // 1. Sustained Stress S_L = P*D/(4*t) + 0.75*i*M_w/Z
-  const P_MPa = pressure_bara * 0.1;
+  // 1. Sustained Stress S_L = P_gauge*D/(4*t) + 0.75*i*M_w/Z
+  const isLargeLpDuct = nps > 60 && pressure_bara < 3.0;
+  const P_MPa = Math.max(0.01, pressure_bara - 1.013) * 0.1;
   const axialPressureStress = (P_MPa * OD_mm) / (4 * wall_mm);
-  const w_Nmm = Math.max(0.25, nps * 0.14); // N/mm
+  const w_Nmm = isLargeLpDuct ? Math.max(2.0, nps * 0.04) : Math.max(0.25, nps * 0.14); // N/mm
   const Mw_Nmm = (w_Nmm * Math.pow(maxSpan_m * 1000, 2)) / 10;
   const bendingSustained = (0.75 * 1.35 * Mw_Nmm) / Math.max(1000, Z_mm3);
   const sustainedStress_MPa = r(axialPressureStress + bendingSustained, 1);
   const sustainedRatio = r(sustainedStress_MPa / Sh_MPa, 2);
 
-  // 2. Thermal Expansion Stress S_E (Guided Cantilever approximation across orthogonal legs)
-  // Effective absorber leg length grows significantly when a Thermal Expansion U-Loop is present!
+  // 2. Thermal Expansion Stress S_E (Guided Cantilever approximation; large LP ducts use EJMA/SMACNA expansion joints)
   const anchorCount = supports.filter((s) => s.type === 'ANCHOR').length;
   const springCount = supports.filter((s) => s.type === 'SPRING').length;
   const baseLeg_m = Math.max(2.2, length_m * 0.22);
@@ -278,8 +281,9 @@ export function evaluatePipeStress(params: {
 
   const absDelta_mm = Math.abs(thermalGrowth_mm);
   // ASME B31.3 elbow SIF ~ 1.65; guided cantilever: S_E = i * (3 * E * OD * delta) / (2 * L_eff^2)
+  const ductFlexFactor = isLargeLpDuct ? 0.05 : 1.0;
   const rawExpansion =
-    (1.65 * 3 * E_MPa * OD_mm * absDelta_mm) / (2 * Math.pow(effectiveLeg_m * 1000, 2));
+    (ductFlexFactor * 1.65 * 3 * E_MPa * OD_mm * absDelta_mm) / (2 * Math.pow(effectiveLeg_m * 1000, 2));
   // Clamp to realistic upper scale while remaining strictly responsive to U-loops & supports
   const expansionStress_MPa = r(Math.min(340, rawExpansion), 1);
   const expansionRatio = r(expansionStress_MPa / SA_MPa, 2);
@@ -418,7 +422,7 @@ export function detectPlantClashes(
   let clashCounter = 1;
 
   const pipeRadius = (s: StreamEdge) =>
-    Math.max(0.08, (s.nominalSize_in * 0.0254) / 2) + s.insulation_mm / 1000;
+    Math.max(0.08, Math.min(0.85, (s.nominalSize_in * 0.0254) / 2)) + s.insulation_mm / 1000;
 
   // 1. Pipe-to-Pipe Hard & Soft Clash Check
   for (let i = 0; i < streams.length; i++) {

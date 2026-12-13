@@ -300,6 +300,8 @@ export const INITIAL_BRANCHES: EngineeringBranch[] = [
 
 export const STANDARD_NPS_INCHES = [
   2, 3, 4, 6, 8, 10, 12, 14, 16, 18, 20, 24, 30, 36, 42, 48, 54, 60,
+  66, 72, 84, 96, 108, 120, 132, 144, 156, 168, 180, 192, 204, 216, 228, 240,
+  264, 288, 300, 324, 348, 360, 384, 408, 420, 444, 468, 480, 504, 528, 540, 564, 588, 600,
 ];
 
 export function npsToDN(nps: number): number {

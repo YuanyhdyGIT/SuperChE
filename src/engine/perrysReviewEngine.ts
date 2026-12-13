@@ -10,6 +10,7 @@
  *   - Review Step 5: Process Safety (API 520/521), 3D Spatial Clashes & Final IFC Sign-Off
  */
 
+import { STANDARD_NPS_INCHES } from './constants';
 import { EquipmentNode, SolvedPlantModel, StreamEdge, SubPackageId } from './types';
 
 export type ReviewStatus = 'PASS' | 'WARN' | 'FAIL';
@@ -164,12 +165,11 @@ const r1 = (n: number) => Math.round(n * 10) / 10;
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 
-const STD_NPS = [2, 3, 4, 6, 8, 10, 12, 14, 16, 18, 20, 24, 30, 36, 42, 48, 54, 60];
 function nearestStdNps(inVal: number): number {
-  for (const n of STD_NPS) {
+  for (const n of STANDARD_NPS_INCHES) {
     if (n >= inVal) return n;
   }
-  return 60;
+  return STANDARD_NPS_INCHES[STANDARD_NPS_INCHES.length - 1];
 }
 
 function calcLmtd(dt1: number, dt2: number): number {

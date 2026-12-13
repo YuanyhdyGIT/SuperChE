@@ -9,7 +9,7 @@
  *   - Fasihi, Efimova & Breyer (2019), J. Cleaner Production 224, 957–980: LT-DAC Techno-Economics
  */
 
-import { DEFAULT_DESIGN_BASIS, npsToDN, SubPackageMeta } from './constants';
+import { DEFAULT_DESIGN_BASIS, npsToDN, STANDARD_NPS_INCHES, SubPackageMeta } from './constants';
 import {
   buildPipeSupports,
   buildPipeWaypoints,
@@ -43,13 +43,12 @@ function round(n: number, d = 2): number {
   return Math.round(n * f) / f;
 }
 
-const STANDARD_NPS = [2, 3, 4, 6, 8, 10, 12, 14, 16, 18, 20, 24, 30, 36, 42, 48, 54, 60];
 function selectNPS(reqDiam_m: number, minNPS = 2): number {
   const reqIn = reqDiam_m / 0.0254;
-  for (const n of STANDARD_NPS) {
+  for (const n of STANDARD_NPS_INCHES) {
     if (n >= minNPS && n >= reqIn) return n;
   }
-  return 60;
+  return STANDARD_NPS_INCHES[STANDARD_NPS_INCHES.length - 1];
 }
 
 const API526_ORIFICES: { letter: string; area_cm2: number }[] = [
@@ -896,11 +895,14 @@ export function solveDacTsaModel(
       };
     };
 
-    const airDuctCount = Math.max(1, Math.ceil(tc.ambientAir_Nm3h / 85000));
+    // Max single duct/pipe size is 600" (15.24 m eq. dia); only split into parallel 600" ducts if required dia > 600"
+    const maxSingleAirArea_m2 = (Math.PI * Math.pow(600 * 0.0254 * 0.94, 2)) / 4;
+    const reqAirVol120_m3s = ((t120.ambientAir_tph * 1000) / 1.22 / 3600) * margin;
+    const airDuctCount = Math.max(1, Math.ceil(reqAirVol120_m3s / (maxSingleAirArea_m2 * 22)));
 
     const streams: StreamEdge[] = [
-      mkStream({ id: 'S-01', code: 'AIR', name: `Ambient Air Feed (${airDuctCount}× Plenums, ${basis.ambientCO2_ppm ?? 450} ppmv, ${basis.ambientRH_pct ?? 75}% RH)`, fromId: 'F-101', toId: 'B-101', phase: 'Gas', spec: 'CS150', mass: tc.ambientAir_tph, rho: 1.22, dMass: t120.ambientAir_tph, vTarg: 12, vMax: 20, temp: basis.ambientTemp_C ?? 15, pres: 1.013, co2: tc.airCo2_wtPct, h2o: tc.airH2o_wtPct, n2: tc.airOther_wtPct, mw: 0, parallelRuns: airDuctCount }),
-      mkStream({ id: 'S-02', code: 'AIR', name: `Fan Discharge Air (${airDuctCount}× Plenums) to TVSA Bank A`, fromId: 'B-101', toId: 'A-101', phase: 'Gas', spec: 'CS150', mass: tc.ambientAir_tph, rho: 1.22, dMass: t120.ambientAir_tph, vTarg: 12, vMax: 20, temp: (basis.ambientTemp_C ?? 15) + 1, pres: 1.015, co2: tc.airCo2_wtPct, h2o: tc.airH2o_wtPct, n2: tc.airOther_wtPct, mw: tc.airFanPower_kW / 1000, parallelRuns: airDuctCount }),
+      mkStream({ id: 'S-01', code: 'AIR', name: airDuctCount > 1 ? `Ambient Air Intake Duct (${airDuctCount}× Parallel, ${basis.ambientCO2_ppm ?? 450} ppmv, ${basis.ambientRH_pct ?? 75}% RH)` : `Ambient Air Intake Duct (${basis.ambientCO2_ppm ?? 450} ppmv, ${basis.ambientRH_pct ?? 75}% RH)`, fromId: 'F-101', toId: 'B-101', phase: 'Gas', spec: 'CS150', mass: tc.ambientAir_tph, rho: 1.22, dMass: t120.ambientAir_tph, vTarg: 18, vMax: 26, temp: basis.ambientTemp_C ?? 15, pres: 1.013, co2: tc.airCo2_wtPct, h2o: tc.airH2o_wtPct, n2: tc.airOther_wtPct, mw: 0, parallelRuns: airDuctCount }),
+      mkStream({ id: 'S-02', code: 'AIR', name: airDuctCount > 1 ? `Fan Discharge Air Duct (${airDuctCount}× Parallel) to TVSA Bank A` : 'Fan Discharge Air Duct to TVSA Bank A', fromId: 'B-101', toId: 'A-101', phase: 'Gas', spec: 'CS150', mass: tc.ambientAir_tph, rho: 1.22, dMass: t120.ambientAir_tph, vTarg: 18, vMax: 26, temp: (basis.ambientTemp_C ?? 15) + 1, pres: 1.015, co2: tc.airCo2_wtPct, h2o: tc.airH2o_wtPct, n2: tc.airOther_wtPct, mw: tc.airFanPower_kW / 1000, parallelRuns: airDuctCount }),
       mkStream({ id: 'S-03', code: 'CYC', name: 'Loaded Sorbent Bank Switch (A → B)', fromId: 'A-101', toId: 'A-102', phase: 'Gas', spec: 'SS316L-150', mass: tc.co2Captured_tph + tc.waterHarvest_tph, rho: 1.5, dMass: t120.co2Captured_tph + t120.waterHarvest_tph, vTarg: 14, vMax: 22, temp: 22, pres: 1.01, co2: 40, h2o: 58, n2: 2, mw: 0.1 }),
       mkStream({ id: 'S-04', code: 'CYC', name: 'Regenerated Sorbent Cooling (B → C)', fromId: 'A-102', toId: 'A-103', phase: 'Gas', spec: 'SS316L-150', mass: tc.desorbSteam_tph * 0.2, rho: 0.8, dMass: t120.desorbSteam_tph * 0.2, vTarg: 18, vMax: 26, temp: desorbT, pres: 0.5, co2: 5, h2o: 95, n2: 0, mw: tc.thermalDuty_MW * 0.15 }),
       mkStream({ id: 'S-05', code: 'DES', name: 'Vacuum Desorption Wet CO₂ (0.20 bara)', fromId: 'A-102', toId: 'E-201', phase: 'Gas', spec: 'SS316L-150', mass: tc.co2Captured_tph + tc.waterHarvest_tph, rho: 0.28, dMass: t120.co2Captured_tph + t120.waterHarvest_tph, vTarg: 24, vMax: 34, temp: desorbT, pres: vacP, co2: 40, h2o: 59, n2: 1, mw: tc.thermalDuty_MW * 0.65, active: !isVacTrip, insul: 50 }),
