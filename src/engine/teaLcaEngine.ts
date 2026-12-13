@@ -116,8 +116,11 @@ export interface TeaLcaResult {
   // Headline TEA Metrics
   primaryMetricLabel: string;          // "Levelized Cost of Capture (LCOC)" or "Minimum SAF Selling Price (MFSP)"
   primaryMetricUnit: string;           // "$/tCO₂" or "$/gal"
-  primaryMetricGross: number;          // Gross $/tCO2 captured OR Gross $/gal SAF
+  primaryMetricGross: number;          // Gross $/tCO2 captured OR Gross $/gal SAF (at WACC)
   primaryMetricNet: number;            // Net $/tCO2 (after 45Q) OR Net $/gal (after 45Z/LCFS)
+  mspAt10PctIRR_Gross: number;         // Exact after-tax Minimum Selling Price @ 10% IRR (unsubsidized)
+  mspAt10PctIRR_Net: number;           // Exact after-tax Minimum Selling Price @ 10% IRR (net of 45Q/45Z credits)
+  npvAt10Pct_MUSD: number;             // Project NPV evaluated at 10% discount rate ($M)
   secondaryMetricLabel: string;        // "Cost of CO₂ Avoided" or "SAF Cost per Liter"
   secondaryMetricValue: string;        // e.g. "$94.2 /tCO₂ avoided" or "$1.42 /L ($1,778/t)"
 
@@ -172,6 +175,37 @@ function computeCRF(ratePct: number, years: number): number {
   const n = Math.max(1, years);
   const p = Math.pow(1 + r, n);
   return (r * p) / (p - 1);
+}
+
+/**
+ * Exact after-tax Minimum Selling Price (MSP) required to achieve a target IRR (e.g. 10.0%)
+ * over project lifetime N with straight-line depreciation and corporate tax rate.
+ * Satisfies NPV(targetIRR) = 0 exactly.
+ */
+function computeMspAtTargetIRR(
+  capexM: number,
+  annualNetOpexM: number,
+  annualOutputUnits: number,
+  years: number,
+  taxRatePct: number,
+  targetIrrPct = 10.0
+): number {
+  const crfTarget = computeCRF(targetIrrPct, years);
+  const reqAnnualAfterTaxCF_M = capexM * crfTarget;
+  const deprM = capexM / Math.max(1, years);
+  const tax = Math.max(0, Math.min(0.6, taxRatePct / 100));
+  const reqEbitdaM = (reqAnnualAfterTaxCF_M - deprM * tax) / Math.max(0.1, 1 - tax);
+  const reqAnnualRevM = annualNetOpexM + reqEbitdaM;
+  return (reqAnnualRevM * 1e6) / Math.max(1e-6, annualOutputUnits);
+}
+
+function computeNpvAtRate(capexM: number, annualCF_M: number, years: number, ratePct: number): number {
+  const r = Math.max(0.001, ratePct / 100);
+  let npv = -capexM;
+  for (let yr = 1; yr <= years; yr++) {
+    npv += annualCF_M / Math.pow(1 + r, yr);
+  }
+  return r2(npv);
 }
 
 function computeIRR(capexM: number, annualCF: number, years: number): number | null {
@@ -322,6 +356,18 @@ function evaluateCore(model: SolvedPlantModel, tea: TeaLcaBasis): Omit<TeaLcaRes
       { id: 's3e', label: 'Scope 3 — Embodied CAPEX', value: r1(embodied_kg_tCO2), annual_ktCO2e: r2((embodied_kg_tCO2 * annualCO2_t) / 1e6), color: '#64748b' },
     ];
 
+    // Exact After-Tax Minimum CO2 Capture Price @ 10% IRR (gate capture vs full-chain net of 45Q)
+    const msp10Gross = computeMspAtTargetIRR(
+      effectiveCapex_M,
+      fixedOm_M + annualVarOpex_M,
+      annualCO2_t,
+      n,
+      tea.taxRate_pct,
+      10.0
+    );
+    const msp10Net = msp10Gross + tea.co2TransportStorage_USD_tCO2 - tea.credit45Q_USD_tCO2;
+    const npv10 = computeNpvAtRate(effectiveCapex_M, annualNetCF_M, n, 10.0);
+
     return {
       plantId: 'AMINE_CO2CCS',
       plantCode: model.plantCode,
@@ -329,6 +375,9 @@ function evaluateCore(model: SolvedPlantModel, tea: TeaLcaBasis): Omit<TeaLcaRes
       primaryMetricUnit: '$/tCO₂',
       primaryMetricGross: r2(lcocGross),
       primaryMetricNet: r2(lcocNet),
+      mspAt10PctIRR_Gross: r2(msp10Gross),
+      mspAt10PctIRR_Net: r2(msp10Net),
+      npvAt10Pct_MUSD: npv10,
       secondaryMetricLabel: 'CO₂ Avoided Cost (LCA-Adjusted)',
       secondaryMetricValue: `$${r2(lcocAvoided)} /tCO₂ avoided (Full-Chain: $${r2(lcocFullChain)}/t)`,
       effectiveCapex_MUSD: effectiveCapex_M,
@@ -523,6 +572,18 @@ function evaluateCore(model: SolvedPlantModel, tea: TeaLcaBasis): Omit<TeaLcaRes
 
   const corsiaPass = ghgReduction_pct >= 50;
 
+  // Exact After-Tax Minimum SAF Selling Price @ 10% IRR (net of Diesel/Naphtha co-products)
+  const msp10Gross = computeMspAtTargetIRR(
+    effectiveCapex_M,
+    fixedOm_M + annualVarOpex_M - annualCoProduct_M,
+    annualSaf_gal,
+    n,
+    tea.taxRate_pct,
+    10.0
+  );
+  const msp10Net = msp10Gross - tea.safCredit45Z_USD_gal;
+  const npv10 = computeNpvAtRate(effectiveCapex_M, annualNetCF_M, n, 10.0);
+
   return {
     plantId: 'BIOGAS_SAF',
     plantCode: model.plantCode,
@@ -530,6 +591,9 @@ function evaluateCore(model: SolvedPlantModel, tea: TeaLcaBasis): Omit<TeaLcaRes
     primaryMetricUnit: '$/gal',
     primaryMetricGross: r2(mfspGross_gal),
     primaryMetricNet: r2(mfspNet_gal),
+    mspAt10PctIRR_Gross: r2(msp10Gross),
+    mspAt10PctIRR_Net: r2(msp10Net),
+    npvAt10Pct_MUSD: npv10,
     secondaryMetricLabel: 'Volumetric & Mass SAF Cost',
     secondaryMetricValue: `$${r2(mfspGross_L)} /L · $${Math.round(mfspGross_t).toLocaleString()} /t SAF`,
     effectiveCapex_MUSD: effectiveCapex_M,
@@ -683,8 +747,11 @@ export function exportTeaLcaCSV(res: TeaLcaResult, tea: TeaLcaBasis): void {
     ['SuperChE TEA & LCA Summary Report', res.plantCode],
     [],
     ['HEADLINE METRICS', 'Value', 'Unit'],
-    [res.primaryMetricLabel + ' (Gross)', String(res.primaryMetricGross), res.primaryMetricUnit],
-    [res.primaryMetricLabel + ' (Net of Credits)', String(res.primaryMetricNet), res.primaryMetricUnit],
+    [res.primaryMetricLabel + ' (Gross @ WACC)', String(res.primaryMetricGross), res.primaryMetricUnit],
+    [res.primaryMetricLabel + ' (Net @ WACC)', String(res.primaryMetricNet), res.primaryMetricUnit],
+    ['Minimum Selling Price @ 10% IRR (After-Tax Gross)', String(res.mspAt10PctIRR_Gross), res.primaryMetricUnit],
+    ['Minimum Selling Price @ 10% IRR (After-Tax Net)', String(res.mspAt10PctIRR_Net), res.primaryMetricUnit],
+    ['NPV @ 10% Discount Rate', String(res.npvAt10Pct_MUSD), '$M USD'],
     [res.secondaryMetricLabel, res.secondaryMetricValue, ''],
     ['Total Installed Cost (TIC)', String(res.effectiveCapex_MUSD), '$M USD'],
     ['NPV (at ' + tea.discountRate_pct + '% WACC)', String(res.npv_MUSD), '$M USD'],

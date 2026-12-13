@@ -1,10 +1,20 @@
 import { getCaseDef } from './plantRegistry';
 import {
   buildCostEstimate,
+  buildDefaultOpenPoints,
+  buildDesignBasisReferences,
   buildInstrumentIndex,
   buildMasterDocumentationMarkdown,
   OpenPointItem,
 } from './docGenerator';
+import {
+  buildCauseEffectMatrix,
+  buildElectricalSld,
+  buildReliefRegister,
+  buildSpoolBom,
+  computeAsmeVessels,
+} from './ifcEngineeringEngine';
+import { TeaLcaBasis, TeaLcaResult } from './teaLcaEngine';
 import { EngineeringBranch, SolvedPlantModel, SubPackageId } from './types';
 
 function downloadBlob(filename: string, content: string, mime = 'text/plain;charset=utf-8') {
@@ -378,4 +388,60 @@ export function exportMasterEngineeringBookMD(
     md,
     'text/markdown;charset=utf-8'
   );
+}
+
+/**
+ * Exports a comprehensive 12-sheet styled Microsoft Excel (.XLSX) Master Plant Summary Workbook
+ * via the SuperChE Python backend (openpyxl).
+ */
+export async function exportMasterExcelXLSX(
+  model: SolvedPlantModel,
+  branch: EngineeringBranch,
+  teaBasis: TeaLcaBasis,
+  teaLca: TeaLcaResult
+): Promise<void> {
+  const asmeVessels = computeAsmeVessels(model);
+  const reliefs = buildReliefRegister(model, asmeVessels);
+  const ceMatrix = buildCauseEffectMatrix(model);
+  const electricalSld = buildElectricalSld(model);
+  const spoolBom = buildSpoolBom(model);
+  const instruments = buildInstrumentIndex(model);
+  const costEstimate = buildCostEstimate(model);
+  const references = buildDesignBasisReferences(model);
+  const openPoints = buildDefaultOpenPoints(model);
+
+  const payload = {
+    model,
+    branch,
+    teaBasis,
+    teaLca,
+    asmeVessels,
+    reliefs,
+    ceMatrix,
+    electricalSld,
+    spoolBom,
+    instruments,
+    costEstimate,
+    references,
+    openPoints,
+  };
+
+  const res = await fetch('/api/export/excel', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const errText = await res.text().catch(() => `HTTP ${res.status}`);
+    throw new Error(`Excel export failed (${res.status}): ${errText}`);
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `SuperChE_${model.plantCode}_${model.activeCaseId}_Master_Summary.xlsx`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
 }

@@ -270,7 +270,16 @@ export const TeaLcaView: React.FC<TeaLcaViewProps> = ({
             </span>
           </div>
           <div className="text-[11px] font-mono text-slate-300">
-            Net (after credits):{' '}
+            MSP @ 10% IRR (after-tax):{' '}
+            <span className="text-cyan-300 font-bold">
+              ${result.mspAt10PctIRR_Gross.toFixed(2)}
+            </span>{' '}
+            <span className="text-slate-500">
+              (Net: ${result.mspAt10PctIRR_Net.toFixed(2)})
+            </span>
+          </div>
+          <div className="text-[11px] font-mono text-slate-300">
+            Net @ WACC (after credits):{' '}
             <span className={result.primaryMetricNet <= (isSaf ? teaBasis.safMarketPrice_USD_gal : 0) ? 'text-emerald-400 font-bold' : 'text-amber-300 font-bold'}>
               ${result.primaryMetricNet.toFixed(2)} {result.primaryMetricUnit}
             </span>

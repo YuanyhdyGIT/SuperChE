@@ -5,6 +5,7 @@ import {
   exportHMBCSV,
   exportInstrumentIndexCSV,
   exportMasterEngineeringBookMD,
+  exportMasterExcelXLSX,
   exportPlantJSON,
   exportPlotPlanDXF,
 } from './engine/exporters';
@@ -362,11 +363,24 @@ export function App() {
                 onMouseLeave={() => setExportMenuOpen(false)}
               >
                 <button
+                  onClick={async () => {
+                    setExportMenuOpen(false);
+                    try {
+                      await exportMasterExcelXLSX(model, activeBranch, activeTeaBasis, teaLcaResult);
+                    } catch (e) {
+                      alert(e instanceof Error ? e.message : String(e));
+                    }
+                  }}
+                  className="w-full px-3 py-2 text-left hover:bg-slate-800 flex items-center gap-2 text-emerald-300 font-bold border-b border-slate-800 bg-emerald-950/30"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" /> Master Plant Excel (13-Sheet .XLSX)
+                </button>
+                <button
                   onClick={() => {
                     exportMasterEngineeringBookMD(model, activeBranch, buildDefaultOpenPoints(model));
                     setExportMenuOpen(false);
                   }}
-                  className="w-full px-3 py-2 text-left hover:bg-slate-800 flex items-center gap-2 text-emerald-300 font-semibold border-b border-slate-800"
+                  className="w-full px-3 py-2 text-left hover:bg-slate-800 flex items-center gap-2 text-slate-200 border-b border-slate-800"
                 >
                   <FileText className="w-3.5 h-3.5 text-emerald-400" /> Full 11-Doc FEED Book (.MD)
                 </button>

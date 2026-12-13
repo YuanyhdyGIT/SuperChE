@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse, Response
 
 from cad_exporters import generate_ifc43, generate_step_ap214
+from excel_exporter import generate_master_excel_workbook
 from interop_bridges import (
     generate_aspen_plus_inp,
     generate_dexpi_pid_xml,
@@ -51,6 +52,7 @@ def health() -> Dict[str, Any]:
             "DEXPI 1.3 P&ID XML",
             "DWSIM Native .dwxmz (Automation3 Engine)",
             "Aspen HYSYS V14 Native .hsc (COM Engine)",
+            "Master 12-Sheet Excel Engineering Workbook (.XLSX)",
             "Aspen Plus .INP & CSV Sync",
         ],
     }
@@ -102,6 +104,21 @@ def export_aspen_inp(payload: Dict[str, Any] = Body(...)) -> PlainTextResponse:
     return PlainTextResponse(
         content=content,
         headers={"Content-Disposition": f'attachment; filename="SuperChE_{plant_code}_{case_id}.inp"'},
+    )
+
+
+@app.post("/api/export/excel")
+def export_master_excel(payload: Dict[str, Any] = Body(...)) -> Response:
+    content = generate_master_excel_workbook(payload)
+    model = payload.get("model", payload)
+    plant_code = model.get("plantCode", "SuperChE")
+    case_id = model.get("activeCaseId", "NOMINAL")
+    return Response(
+        content=content,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={
+            "Content-Disposition": f'attachment; filename="SuperChE_{plant_code}_{case_id}_Master_Summary.xlsx"'
+        },
     )
 
 
