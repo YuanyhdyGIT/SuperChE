@@ -40,6 +40,11 @@ import { ComputeInteropView } from './components/ComputeInteropView';
 import { DesignBasisSidebar } from './components/DesignBasisSidebar';
 import { DocumentationView } from './components/DocumentationView';
 import { Drawing2DView } from './components/Drawing2DView';
+import {
+  FinalReviewsView,
+  SignoffState,
+  StepReviewGateBar,
+} from './components/FinalReviewsView';
 import { HMBView } from './components/HMBView';
 import { IfcDeliverablesView } from './components/IfcDeliverablesView';
 import { ParametricInspector } from './components/ParametricInspector';
@@ -48,11 +53,13 @@ import { RevisionsView } from './components/RevisionsView';
 import { SchematicView } from './components/SchematicView';
 import { SubPackagesView } from './components/SubPackagesView';
 import { TeaLcaView } from './components/TeaLcaView';
+import { buildFinalReviewReport } from './engine/perrysReviewEngine';
 import {
   Activity,
   AlertTriangle,
   Box,
   CheckCircle2,
+  ClipboardCheck,
   Cpu,
   DollarSign,
   Download,
@@ -69,7 +76,7 @@ import {
   Workflow,
 } from 'lucide-react';
 
-type WorkspaceView = '3D' | 'PFD' | 'PID' | '2D' | 'PACKAGES' | 'HMB' | 'TEALCA' | 'IFC' | 'DOCS' | 'COMPUTE' | 'REVISIONS';
+type WorkspaceView = '3D' | 'PFD' | 'PID' | '2D' | 'PACKAGES' | 'HMB' | 'TEALCA' | 'IFC' | 'DOCS' | 'REVIEWS' | 'COMPUTE' | 'REVISIONS';
 
 export function App() {
   const [plantId, setPlantId] = useState<PlantId>('BIOGAS_SAF');
@@ -105,6 +112,11 @@ export function App() {
     AMINE_CO2CCS: { ...DEFAULT_TEA_LCA_BASIS_CO2 },
     BIOGAS_SAF: { ...DEFAULT_TEA_LCA_BASIS_SAF },
     DAC_TSA: { ...DEFAULT_TEA_LCA_BASIS_DAC },
+  });
+  const [signoffsByPlant, setSignoffsByPlant] = useState<Record<PlantId, Record<string, SignoffState>>>({
+    AMINE_CO2CCS: {},
+    BIOGAS_SAF: {},
+    DAC_TSA: {},
   });
 
   const branches = branchesByPlant[plantId];
@@ -165,6 +177,34 @@ export function App() {
   const { kpis } = model.active;
   const isSaf = plantId === 'BIOGAS_SAF';
   const isDac = plantId === 'DAC_TSA';
+  const finalReviewReport = useMemo(() => buildFinalReviewReport(model), [model]);
+  const activeSignoffs = signoffsByPlant[plantId];
+
+  const handleCycleSignoff = (stepId: string) => {
+    setSignoffsByPlant((prev) => {
+      const cur = prev[plantId][stepId] ?? 'PENDING';
+      const next: SignoffState = cur === 'PENDING' ? 'APPROVED' : cur === 'APPROVED' ? 'HOLD' : 'PENDING';
+      return {
+        ...prev,
+        [plantId]: { ...prev[plantId], [stepId]: next },
+      };
+    });
+  };
+
+  // Map each workflow view to its corresponding Perry's Review-Step
+  const viewToReviewStepIdx: Record<Exclude<WorkspaceView, 'REVIEWS'>, number> = {
+    PFD: 0,
+    DOCS: 0,
+    HMB: 1,
+    COMPUTE: 1,
+    TEALCA: 0,
+    PID: 2,
+    PACKAGES: 2,
+    '3D': 3,
+    '2D': 3,
+    IFC: 4,
+    REVISIONS: 4,
+  };
 
   const handleChangeBasis = (patch: Partial<DesignBasis>) => {
     setBasis((prev) => ({ ...prev, ...patch }));
@@ -280,6 +320,7 @@ export function App() {
     { id: 'TEALCA', label: 'TEA / LCA', icon: <DollarSign className="w-3.5 h-3.5" /> },
     { id: 'IFC', label: 'IFC Pack', icon: <HardHat className="w-3.5 h-3.5" /> },
     { id: 'DOCS', label: 'Docs & FEED', icon: <FileText className="w-3.5 h-3.5" /> },
+    { id: 'REVIEWS', label: 'Final Reviews', icon: <ClipboardCheck className="w-3.5 h-3.5" /> },
     { id: 'COMPUTE', label: 'Compute & CAD', icon: <Server className="w-3.5 h-3.5" /> },
     { id: 'REVISIONS', label: 'Revisions', icon: <GitCompare className="w-3.5 h-3.5" /> },
   ];
@@ -332,6 +373,17 @@ export function App() {
               >
                 {item.icon}
                 <span>{item.label}</span>
+                {item.id === 'REVIEWS' && (
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      finalReviewReport.overallStatus === 'FAIL'
+                        ? 'bg-red-400'
+                        : finalReviewReport.overallStatus === 'WARN'
+                        ? 'bg-amber-400'
+                        : 'bg-emerald-400'
+                    }`}
+                  />
+                )}
               </button>
             );
           })}
@@ -380,7 +432,7 @@ export function App() {
                   }}
                   className="w-full px-3 py-2 text-left hover:bg-slate-800 flex items-center gap-2 text-emerald-300 font-bold border-b border-slate-800 bg-emerald-950/30"
                 >
-                  <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" /> Master Plant Excel (13-Sheet .XLSX)
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" /> Master Plant Excel (14-Sheet .XLSX)
                 </button>
                 <button
                   onClick={() => {
@@ -614,7 +666,20 @@ export function App() {
           onHighlightPackage={setHighlightPackage}
         />
 
-        <main className="flex-1 min-w-0 min-h-0 relative overflow-hidden">
+        <main className="flex-1 min-w-0 min-h-0 flex flex-col relative overflow-hidden">
+          {activeView !== 'REVIEWS' && (() => {
+            const step = finalReviewReport.steps[viewToReviewStepIdx[activeView]] ?? finalReviewReport.steps[0];
+            return (
+              <StepReviewGateBar
+                step={step}
+                report={finalReviewReport}
+                signoff={activeSignoffs[step.id] ?? 'PENDING'}
+                onCycleSignoff={handleCycleSignoff}
+                onOpenFinalReviews={() => setActiveView('REVIEWS')}
+              />
+            );
+          })()}
+          <div className="flex-1 min-h-0 relative overflow-hidden">
           {activeView === '3D' && (
             <Plant3DViewer
               model={model}
@@ -707,6 +772,16 @@ export function App() {
               onSelectEquipment={selectEquipment}
             />
           )}
+          {activeView === 'REVIEWS' && (
+            <FinalReviewsView
+              model={model}
+              report={finalReviewReport}
+              signoffs={activeSignoffs}
+              onCycleSignoff={handleCycleSignoff}
+              onSelectEquipment={selectEquipment}
+              onSelectStream={selectStream}
+            />
+          )}
           {activeView === 'COMPUTE' && (
             <ComputeInteropView
               model={model}
@@ -725,6 +800,7 @@ export function App() {
               onCommitCurrent={handleCommitCurrent}
             />
           )}
+          </div>
         </main>
 
         <ParametricInspector

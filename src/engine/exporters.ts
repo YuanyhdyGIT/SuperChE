@@ -14,6 +14,7 @@ import {
   buildSpoolBom,
   computeAsmeVessels,
 } from './ifcEngineeringEngine';
+import { buildFinalReviewReport } from './perrysReviewEngine';
 import { TeaLcaBasis, TeaLcaResult } from './teaLcaEngine';
 import { EngineeringBranch, SolvedPlantModel, SubPackageId } from './types';
 
@@ -272,7 +273,7 @@ export function exportVendorRFQMarkdown(model: SolvedPlantModel, pkgId: SubPacka
     `- **Generated From**: SuperChE Single-Source-of-Truth Digital Plant Model`,
     `- **Vendor Category**: ${pkg.vendorCategory}`,
     `- **Target Vendor**: ${pkg.selectedVendor}`,
-    `- **Plant Basis**: ${model.basis.flueGasFlow_tph} t/h Flue Gas (${model.basis.flueGasCO2_wtPct} wt% CO₂), ${model.basis.captureTarget_pct}% Capture (~${model.allCases.NOMINAL.kpis.co2Captured_tpd} TPD CO₂)`,
+    `- **Plant Basis**: ${model.plantCode} · Feed: ${model.feedLabel} · Product: ${model.productLabel}`,
     `- **Estimated Equipment Budget**: $${pkg.totalCapex_kUSD.toLocaleString()} kUSD`,
     `- **Total Connected Electrical Load**: ${pkg.totalPower_kW} kWe | **Thermal Duty**: ${pkg.totalThermalDuty_MW} MWth`,
     `- **Control / Instrumentation I/O**: ${pkg.ioCount} hardwired/fieldbus points`,
@@ -314,7 +315,7 @@ export function exportVendorRFQMarkdown(model: SolvedPlantModel, pkgId: SubPacka
     `- **Nominal (100%)**: Continuous steady-state efficiency.`,
     `- **Turndown (50%)**: Stable operation without surge, weeping, or pump cavitation.`,
     `- **Turn-up (120%)**: Hydraulic & thermal peak design margin.`,
-    `- **Safety / Upset Events**: Blocked Stripper Outlet, Cooling Water Failure, and API 521 Fire Case.`,
+    `- **Safety / Upset Events**: ${model.plantId === 'DAC_TSA' ? 'Blocked CO₂ Discharge, Cooling Water Failure, API 521 Fire on V-402, and Vacuum Loss / Sorbent Oxidation Protection (N₂ Purge).' : model.plantId === 'BIOGAS_SAF' ? 'FT Reactor Blocked Outlet, Cooling Water Failure, API 521 Pool Fire, and Syngas Compressor Trip.' : 'Blocked Stripper Outlet, Cooling Water Failure, and API 521 Fire Case.'}`,
   ].join('\n');
 
   downloadBlob(`SuperChE_RFQ_${pkg.id}.md`, md, 'text/markdown;charset=utf-8');
@@ -409,6 +410,7 @@ export async function exportMasterExcelXLSX(
   const costEstimate = buildCostEstimate(model);
   const references = buildDesignBasisReferences(model);
   const openPoints = buildDefaultOpenPoints(model);
+  const finalReview = buildFinalReviewReport(model);
 
   const payload = {
     model,
@@ -424,6 +426,7 @@ export async function exportMasterExcelXLSX(
     costEstimate,
     references,
     openPoints,
+    finalReview,
   };
 
   const res = await fetch('/api/export/excel', {

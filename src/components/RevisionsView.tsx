@@ -48,6 +48,7 @@ export const RevisionsView: React.FC<RevisionsViewProps> = ({
   const branchA = branches.find((b) => b.id === compareAId) ?? branches[0];
   const branchB = branches.find((b) => b.id === compareBId) ?? branches[1] ?? branches[0];
   const isSaf = plantId === 'BIOGAS_SAF';
+  const isDac = plantId === 'DAC_TSA';
 
   const solvedA = useMemo(
     () =>
@@ -162,7 +163,19 @@ export const RevisionsView: React.FC<RevisionsViewProps> = ({
                 </div>
                 <p className="text-[11px] text-slate-400 mt-2 leading-relaxed">{b.description}</p>
                 <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] font-mono">
-                  {isSaf ? (
+                  {isDac ? (
+                    <>
+                      <span className="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 text-pink-300">
+                        {b.basis.co2ExportMode === 'PIPELINE_150BAR' ? `Pipeline ${b.basis.pipelineExportP_bara}b` : 'Liquefaction -28°C'}
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 text-purple-300">
+                        HP-301: {(b.basis.dacHeatPumpEnabled ?? true) ? 'ON (COP 2.8)' : 'OFF'}
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 text-sky-300">
+                        {b.basis.dacTarget_tpd ?? 100} TPD · {b.basis.ambientCO2_ppm ?? 450} ppm Air
+                      </span>
+                    </>
+                  ) : isSaf ? (
                     <>
                       <span className="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 text-pink-300">
                         {(b.basis.safProductMode ?? 'MAX_SAF') === 'MAX_SAF' ? 'Max SAF (72%)' : 'SAF + Diesel'}
@@ -307,7 +320,7 @@ export const RevisionsView: React.FC<RevisionsViewProps> = ({
                 <td className="px-4 py-2 text-right">{fmtDelta(kA.co2Captured_tpd, kB.co2Captured_tpd, 'TPD', false)}</td>
               </tr>
               <tr>
-                <td className="px-4 py-2 font-sans text-slate-200">{isSaf ? 'Internal Heat-Recovery Steam Gen' : 'Net LP Steam Demand (BLR-201)'}</td>
+                <td className="px-4 py-2 font-sans text-slate-200">{isSaf ? 'Internal Heat-Recovery Steam Gen' : isDac ? 'Aux Trim Steam Demand (BLR-301)' : 'Net LP Steam Demand (BLR-201)'}</td>
                 <td className="px-4 py-2 text-right">{kA.lpSteamFlow_tph} t/h</td>
                 <td className="px-4 py-2 text-right">{kB.lpSteamFlow_tph} t/h</td>
                 <td className="px-4 py-2 text-right">{fmtDelta(kA.lpSteamFlow_tph, kB.lpSteamFlow_tph, 't/h', !isSaf)}</td>
@@ -319,13 +332,13 @@ export const RevisionsView: React.FC<RevisionsViewProps> = ({
                 <td className="px-4 py-2 text-right">{fmtDelta(kA.totalPower_MW, kB.totalPower_MW, 'MW', true)}</td>
               </tr>
               <tr>
-                <td className="px-4 py-2 font-sans text-slate-200">{isSaf ? 'Green H₂ Electrolyzer Load (EL-601)' : 'CO₂ Conditioning Power (PKG 6)'}</td>
+                <td className="px-4 py-2 font-sans text-slate-200">{isSaf ? 'Green H₂ Electrolyzer Load (EL-601)' : isDac ? 'CO₂ Export Train Power (CO2_PURIFY)' : 'CO₂ Conditioning Power (PKG 6)'}</td>
                 <td className="px-4 py-2 text-right">{kA.co2CondPower_MW} MWe</td>
                 <td className="px-4 py-2 text-right">{kB.co2CondPower_MW} MWe</td>
                 <td className="px-4 py-2 text-right">{fmtDelta(kA.co2CondPower_MW, kB.co2CondPower_MW, 'MW', true)}</td>
               </tr>
               <tr>
-                <td className="px-4 py-2 font-sans text-slate-200">Total Cooling Duty (CT-401)</td>
+                <td className="px-4 py-2 font-sans text-slate-200">{isDac || isSaf ? 'Total Cooling Duty (CT-501)' : 'Total Cooling Duty (CT-401)'}</td>
                 <td className="px-4 py-2 text-right">{kA.coolingDuty_MW} MWth</td>
                 <td className="px-4 py-2 text-right">{kB.coolingDuty_MW} MWth</td>
                 <td className="px-4 py-2 text-right">{fmtDelta(kA.coolingDuty_MW, kB.coolingDuty_MW, 'MW', true)}</td>

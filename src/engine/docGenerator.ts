@@ -273,16 +273,22 @@ export function buildInstrumentIndex(model: SolvedPlantModel): InstrumentRow[] {
     const linkedStream = streams.find((s) => s.fromId === eq.id || s.toId === eq.id);
     if (eq.kind === 'psv' && !seen.has(eq.tag)) {
       seen.add(eq.tag);
+      const isSafPsv = model.plantId === 'BIOGAS_SAF';
+      const isDacPsv = model.plantId === 'DAC_TSA';
       rows.push({
         tag: eq.tag,
         category: 'Safety Valve',
-        service: `Stripper Overpressure Protection — API 526 Orifice "${model.active.kpis.psvOrificeLetter}"`,
-        equipmentTag: 'C-103',
+        service: isDacPsv
+          ? `CO₂ Compression & Export Overpressure Protection — API 526 Orifice "${model.active.kpis.psvOrificeLetter}"`
+          : isSafPsv
+          ? `FT Reactor Overpressure Protection — API 526 Orifice "${model.active.kpis.psvOrificeLetter}"`
+          : `Stripper Overpressure Protection — API 526 Orifice "${model.active.kpis.psvOrificeLetter}"`,
+        equipmentTag: isDacPsv ? 'K-401' : isSafPsv ? 'R-301' : 'C-103',
         subPackage: eq.subPackage,
-        lineNumber: linkedStream?.lineNumber ?? '100-RV-10"-SS316L-300',
+        lineNumber: linkedStream?.lineNumber ?? (isDacPsv ? '300-RV-6"-SS316L-600' : '100-RV-10"-SS316L-300'),
         normalCondition: `Set ${eq.designPressure_bara} bara · Max ${model.allCases.SAFETY_BLOCKED_OUTLET.kpis.psvReliefLoad_tph} t/h`,
         failAction: 'Spring Lift @ 100% MAWP',
-        ioType: 'Mech + ZSO-103',
+        ioType: isDacPsv ? 'Mech + ZS-401' : isSafPsv ? 'Mech + ZSO-301' : 'Mech + ZSO-103',
         silRating: 'SIL-2',
       });
     }
@@ -431,16 +437,31 @@ export function buildCostEstimate(model: SolvedPlantModel): CostEstimateSummary 
   const totalCapex_c3_MUSD = r((directTotal_c3 + indirectTotal_c3 + contingency_c3) / 1000, 2);
   const totalCapex_c2_MUSD = r((directTotal_c2 + indirectTotal_c2 + contingency_c2) / 1000, 2);
 
-  // Annual OPEX & Unit Economics (LCOC $/tCO2 for Amine-CO2CCS | MESP $/gal for Biogas-SAF)
+  // Annual OPEX & Unit Economics (LCOC $/tCO2 for Amine-CO2CCS | LCOD $/tCO2 for DAC-TSA | MESP $/gal for Biogas-SAF)
   const opHours = 8000;
   const isSaf = model.plantId === 'BIOGAS_SAF';
+  const isDac = model.plantId === 'DAC_TSA';
   const annualizedCapex_kUSD = totalCapex_c2_MUSD * 1000 * 0.094;
 
   let annualOpex_kUSD = 0;
   let lcoc_USD_per_tCO2 = 0;
   let opexBreakdown: { item: string; annual_kUSD: number; perTonne_USD: number; basis: string }[] = [];
 
-  if (isSaf) {
+  if (isDac) {
+    const annualCO2_t = Math.max(1, nomKpi.co2Captured_tph * opHours);
+    const elecCost_kUSD = Math.round((nomKpi.totalPower_MW * 1000 * opHours * 0.045) / 1000);
+    const auxSteam_kUSD = Math.round((nomKpi.lpSteamFlow_tph * opHours * 14) / 1000);
+    const sorbentCost_kUSD = Math.round((annualCO2_t * 38.0) / 1000);
+    const maintLabor_kUSD = Math.round(totalCapex_c2_MUSD * 1000 * 0.04 + 650);
+    annualOpex_kUSD = elecCost_kUSD + auxSteam_kUSD + sorbentCost_kUSD + maintLabor_kUSD;
+    lcoc_USD_per_tCO2 = r(((annualOpex_kUSD + annualizedCapex_kUSD) * 1000) / annualCO2_t, 2);
+    opexBreakdown = [
+      { item: 'Renewable Electricity (Fans, Vacuum, HP-301 & CO₂ Train)', annual_kUSD: elecCost_kUSD, perTonne_USD: r((elecCost_kUSD * 1000) / annualCO2_t, 2), basis: `${nomKpi.totalPower_MW} MWe @ $45/MWh PPA · 8,000 h/yr` },
+      { item: 'Solid-Amine Sorbent Replacement (3-yr Bed Life)', annual_kUSD: sorbentCost_kUSD, perTonne_USD: r((sorbentCost_kUSD * 1000) / annualCO2_t, 2), basis: `1.8 kg solid amine/tCO₂ (~$38/tCO₂, NETL 2022)` },
+      { item: 'Aux Trim Boiler Steam (BLR-301)', annual_kUSD: auxSteam_kUSD, perTonne_USD: r((auxSteam_kUSD * 1000) / annualCO2_t, 2), basis: `${nomKpi.lpSteamFlow_tph} t/h trim steam @ $14/t (net of HP-301)` },
+      { item: 'Modular Contactor Maintenance, Spares & Operations Labor', annual_kUSD: maintLabor_kUSD, perTonne_USD: r((maintLabor_kUSD * 1000) / annualCO2_t, 2), basis: `4.0% CAPEX/yr + automated TVSA shift supervision` },
+    ];
+  } else if (isSaf) {
     // Biogas feedstock ($5.5/MMBtu ~ $0.19/Nm3 CH4) + Green Electricity ($55/MWh) + Catalyst/Water + Maint/Labor
     const annualSafGal = Math.max(1, (nomKpi.co2Captured_tph * 1315.8 * opHours) / 3.78541);
     const biogasFeed_kUSD = Math.round(((model.basis.biogasFlow_Nm3h ?? 10000) * ((model.basis.biogasCH4_volPct ?? 60) / 100) * opHours * 0.19) / 1000);
@@ -537,6 +558,67 @@ export function buildDefaultOpenPoints(model: SolvedPlantModel): OpenPointItem[]
       targetGate: 'IFA',
       autoTriggered: true,
     });
+  }
+
+  if (model.plantId === 'DAC_TSA') {
+    if (model.basis.dacHeatPumpEnabled) {
+      items.push({
+        id: 'OP-03',
+        discipline: 'Process',
+        priority: 'Medium',
+        status: 'In Review',
+        title: 'Confirm High-Temp Heat Pump HP-301 / TES TK-301 Cyclic Desorption Handover',
+        detail: `HP-301 supplies 90% of ${model.allCases.NOMINAL.kpis.reboilerDuty_MW} MWth TVSA desorption heat (${model.basis.dacThermalEnergy_GJpt ?? 8.0} GJ/tCO₂). Verify TES buffer sizing across 60-min staggered contactor cycling.`,
+        owner: 'Thermal Integration Lead',
+        targetGate: 'IFR',
+        autoTriggered: true,
+      });
+    }
+    items.push(
+      {
+        id: 'OP-04',
+        discipline: 'Process',
+        priority: 'High',
+        status: 'Open',
+        title: 'Confirm Site Ambient Air Particulate (PM2.5), SOx/NOx & Seasonal Humidity Envelope',
+        detail: `Design basis uses ${model.basis.ambientCO2_ppm ?? 450} ppmv CO₂, ${model.basis.ambientTemp_C ?? 15} °C, ${model.basis.ambientRH_pct ?? 75}% RH ambient air. Verify local dust/acid gas levels upstream of F-101 to protect solid-amine sorbent 3-year life.`,
+        owner: 'DAC Process Lead',
+        targetGate: 'IFR',
+      },
+      {
+        id: 'OP-05',
+        discipline: 'Safety / HSE',
+        priority: 'High',
+        status: 'Open',
+        title: isLiq
+          ? 'Solid-Amine Oxidation (O₂ Ingress @ 95 °C) & -28 °C Liquid CO₂ Embrittlement Study'
+          : `Solid-Amine Oxidation N₂ Purge (V-601) & ${model.basis.pipelineExportP_bara} bara Dense-Phase CO₂ Blowdown Study`,
+        detail: 'Confirm SIL-2 interlock timing for TAHH-103 (>115 °C) and AT-103 (>0.5% O₂) triggering N₂ purge XV-601, plus Joule-Thomson cold-embrittlement MDMT (-56 °C) downstream of K-401/V-402.',
+        owner: 'Process Safety / HSE Lead',
+        targetGate: 'IFA',
+      },
+      {
+        id: 'OP-06',
+        discipline: 'Commercial',
+        priority: 'Medium',
+        status: 'In Review',
+        title: 'Freeze Battery-Limit Tie-Points (TP-01..TP-08) for TVSA, Vacuum & Heat Pump RFQs',
+        detail: 'Issue Tie-Point schedule (150#/300#/900# flanges) across Solid-Amine Contactor Array, Dry Screw Vacuum Skid (0.20 bara), Heat Pump HP-301, and CO₂ Export Train.',
+        owner: 'Package Manager',
+        targetGate: 'IFA',
+      },
+      {
+        id: 'OP-07',
+        discipline: 'Electrical / I&C',
+        priority: 'Medium',
+        status: 'Open',
+        title: 'Confirm Low-Carbon Renewable PPA (<50 gCO₂e/kWh) & SWG-601 Switchgear Tie-In',
+        detail: `Substation SWG-601 feeds ${model.allCases.TURNUP_120.kpis.totalPower_MW} MWe peak load; verify renewable PPA carbon intensity to preserve >85% LCA net removal for IRA 45Q ($180/t) & Frontier/Puro CDR certification.`,
+        owner: 'Electrical & Sustainability Lead',
+        targetGate: 'IFA',
+      }
+    );
+    return items;
   }
 
   if (model.plantId === 'BIOGAS_SAF') {
@@ -646,6 +728,67 @@ export function buildEngineeringGaps(model: SolvedPlantModel): GapItem[] {
   const clashClear = model.active.kpis.hardClashCount === 0;
   const stressClear = model.active.kpis.maxStressRatio <= 1.0;
 
+  if (model.plantId === 'DAC_TSA') {
+    return [
+      {
+        id: 'GAP-01',
+        area: 'Dynamic Cyclic TVSA Solid-Amine Breakthrough & Toth Isotherm Validation',
+        currentState: `Calibrated parametric TVSA HMB (${model.basis.ambientCO2_ppm ?? 450} ppmv, ${model.basis.ambientTemp_C ?? 15} °C, ${model.basis.ambientRH_pct ?? 75}% RH, ${model.basis.dacCaptureFrac_pct ?? 60}% capture, ${model.basis.dacThermalEnergy_GJpt ?? 8.0} GJ/tCO₂) live in browser.`,
+        targetForClass3: 'Validate cyclic adsorption/desorption & water co-adsorption against pilot monolith breakthrough curves.',
+        targetForClass2: 'Vendor-guaranteed solid-amine working capacity (1.20 mol/kg), ΔP (≤180 Pa), and 3-year oxidative stability warranty.',
+        readinessPct: 70,
+        severity: 'High',
+      },
+      {
+        id: 'GAP-02',
+        area: '3D Piping Clash Closure & Vacuum / Dense-Phase CO₂ Stress (ASME B31.3)',
+        currentState: clashClear && stressClear
+          ? 'All hard clashes cleared and B31.3 screening stress ≤ 100% in browser.'
+          : `${model.active.kpis.hardClashCount} hard clashes & max B31.3 ${Math.round(model.active.kpis.maxStressRatio * 100)}% active.`,
+        targetForClass3: 'Zero hard clashes; vacuum manifold (0.20 bara) buckling & 900# CO₂ stress screening passed.',
+        targetForClass2: 'Full CAESAR II nozzle load sign-off with vacuum pump VP-201 & CO₂ compressor K-401 OEM allowables.',
+        readinessPct: clashClear && stressClear ? 84 : 55,
+        severity: clashClear && stressClear ? 'Low' : 'High',
+      },
+      {
+        id: 'GAP-03',
+        area: 'Modular Contactor Array Geotechnical, Wind-Load & Air Recirculation CFD',
+        currentState: 'Modular 3-bank TVSA footprint laid out on flat grade with axial fan array B-101.',
+        targetForClass3: 'Site CFD study to prevent CO₂-depleted exhaust recirculation back into F-101 air intakes.',
+        targetForClass2: 'PE-stamped modular foundations, seismic anchoring & compressor pedestal drawings.',
+        readinessPct: 45,
+        severity: 'High',
+      },
+      {
+        id: 'GAP-04',
+        area: 'Formal HAZOP, LOPA & SIL Verification (IEC 61511)',
+        currentState: 'DAC-specific 7×7 C&E SIL matrix (TAHH-103, AT-103 O₂ N₂ purge, PSV-401) generated.',
+        targetForClass3: 'Facilitated HAZOP covering vacuum O₂ ingress, sorbent hot-spots, and dense-phase CO₂ release.',
+        targetForClass2: 'Completed LOPA, SRS (Safety Requirements Spec) & certified PSV-401 relief datasheets.',
+        readinessPct: 64,
+        severity: 'Medium',
+      },
+      {
+        id: 'GAP-05',
+        area: 'Binding Sub-Package Vendor Proposals & Commercial Bid Tabulation',
+        currentState: '6 modular DAC sub-packages scoped with RFQ Markdown bundles & 8 Battery-Limit Tie-Points.',
+        targetForClass3: 'Budgetary OEM quotes for Solid-Amine Contactors, Dry Screw Vacuum Pumps, High-Temp Heat Pump & CO₂ Train.',
+        targetForClass2: 'Firm binding vendor quotes (±5%) with GA drawings, weights & tie-point loads.',
+        readinessPct: 58,
+        severity: 'Medium',
+      },
+      {
+        id: 'GAP-06',
+        area: 'MRV Certification, Class VI Storage Tie-In & Simulator Handover',
+        currentState: 'Live 13-sheet Excel, 4-component ambient-air DWSIM .dwxmz, Aspen HYSYS .hsc, ISOGEN .PCF & DXF operational.',
+        targetForClass3: 'ISO 14064 / Puro.earth / Frontier MRV metering protocol on custody meter FT-402.',
+        targetForClass2: 'Signed Class VI sequestration pipeline/transport agreement & certified IFC fabrication handover.',
+        readinessPct: 72,
+        severity: 'Low',
+      },
+    ];
+  }
+
   return [
     {
       id: 'GAP-01',
@@ -733,7 +876,15 @@ export function buildMasterDocumentationMarkdown(
     ``,
     `---`,
     `## 1. Design Basis Memorandum (DBM)`,
-    ...(model.plantId === 'BIOGAS_SAF'
+    ...(model.plantId === 'DAC_TSA'
+      ? [
+          `- **Ambient Air Feedstock**: ${model.feedLabel} (0.0687 wt% CO₂, 0.787 wt% H₂O, 76.04 wt% N₂, 23.10 wt% O₂ @ 450 ppmv / 15 °C / 75% RH)`,
+          `- **DAC CO₂ Removal Target**: ${basis.dacTarget_tpd ?? 100} TPD nominal (${kNom.co2Captured_tph} t/h) @ **${basis.dacCaptureFrac_pct ?? 60}%** design capture efficiency`,
+          `- **Solid Sorbent System**: Amine-functionalized porous monolith (Working capacity ${basis.sorbentWorkingCap_molkg ?? 1.2} mol CO₂/kg, ${basis.sorbentCycle_min ?? 60}-min 3-bank TVSA cycle)`,
+          `- **TVSA Regeneration & Heat Integration**: ${basis.desorptionTemp_C ?? 95} °C / ${basis.desorptionVac_bara ?? 0.2} bara · Specific Regen Duty **${basis.dacThermalEnergy_GJpt ?? 8.0} GJ/tCO₂** (${kNom.reboilerDuty_MW} MWth); Heat Pump HP-301 ${basis.dacHeatPumpEnabled ? 'ON (90% heat @ COP 2.8)' : 'OFF (Waste Heat / Trim Boiler)'}`,
+          `- **CO₂ Export & Co-Product Water**: ${isLiq ? 'Ship/Truck Liquefaction (-28 °C / 15.5 bara)' : `Dense-Phase Pipeline (${basis.pipelineExportP_bara} bara / 38 °C)`} · Co-Product H₂O Harvest: ${kNom.primaryProductValue}`,
+        ]
+      : model.plantId === 'BIOGAS_SAF'
       ? [
           `- **Raw Biogas Feed**: ${(basis.biogasFlow_Nm3h ?? 10000).toLocaleString()} Nm³/h (${basis.biogasCH4_volPct ?? 60} vol% CH₄)`,
           `- **SAF Output**: ${kNom.primaryProductValue ?? `${kNom.co2Captured_tpd} TPD`} (ASTM D7566 Annex A1 FT-SPK)`,
@@ -753,7 +904,9 @@ export function buildMasterDocumentationMarkdown(
     ...refs.map((rItem) => `- **[${rItem.refId}]** ${rItem.citation}  \n  *Default Basis*: ${rItem.defaultValuesSummary}`),
     ``,
     `## 2. Process Description`,
-    model.plantId === 'BIOGAS_SAF'
+    model.plantId === 'DAC_TSA'
+      ? `Ambient air (${model.feedLabel}) passes through intake prefilters **F-101** and ultra-low-ΔP axial fans **B-101** into a 3-bank cycling solid-amine TVSA contactor array (**A-101** Adsorption, **A-102** Desorption, **A-103** Cooling/Heat Recovery) capturing **${basis.dacCaptureFrac_pct ?? 60}%** of inlet CO₂ (**${kNom.co2Captured_tpd} TPD**). During desorption, **A-102** is sealed, evacuated to **${basis.desorptionVac_bara ?? 0.2} bara** by Dry Screw Vacuum Pumps **VP-201**, and heated to **${basis.desorptionTemp_C ?? 95} °C** (${kNom.reboilerDuty_MW} MWth, **${basis.dacThermalEnergy_GJpt ?? 8.0} GJ/tCO₂**) via Thermal Manifold **E-301** supplied by High-Temp Heat Pump **HP-301**, TES Tank **TK-301**, and Auxiliary Trim Boiler **BLR-301**. Desorbed wet CO₂ condenses co-adsorbed atmospheric water in **E-201** and **V-201** (harvesting distilled-grade water into **TK-601**), passes through **VP-201** and Aftercooler **E-202**, and enters **K-401**, 3A Mol-Sieve Dryer **D-401** (<30 ppmv H₂O), and ${isLiq ? `-28 °C liquefaction (**E-405**) & bullets (**V-402**)` : `Dense-Phase Export Pump **P-401** (${basis.pipelineExportP_bara} bara) & Surge/Custody Skid **V-402**`}. Nitrogen Skid **V-601** protects hot solid-amine beds against O₂ oxidation.`
+      : model.plantId === 'BIOGAS_SAF'
       ? `Raw biogas (${model.feedLabel}) is boosted by **B-101**, purified of H₂S (<0.1 ppmv) and siloxanes in **V-101**, conditioned in **C-101**, and compressed to 26 bara by **K-101**. Catalytic Dry/Steam Reformer **R-201** (${basis.reformerTemp_C ?? 880} °C) converts biogas${basis.greenH2BoostEnabled ? ` plus green H₂/O₂ from **EL-601** (${basis.greenH2Boost_MW} MWe)` : ''} into H₂/CO=2.05 syngas. Waste Heat Boiler **E-201** generates 42 bara HP steam. Cobalt FT Reactor **R-301** converts syngas into syncrude/wax while generating 20 bara MP steam, driving Steam Turbine **ST-501**. Hydrocracker **R-401** and Fractionator **C-401** upgrade FT wax into drop-in ASTM D7566 Jet-A1 SAF stored in **TK-401**.`
       : `Flue gas (${basis.flueGasFlow_tph} t/h at ${basis.flueGasTemp_C} °C) is boosted by **B-101**, quenched in **C-101**, and scrubbed in CO₂ Absorber **C-102** (${basis.captureTarget_pct}% capture, **${kNom.co2Captured_tpd} TPD**). Rich amine passes through **P-101** and Cross-HX **E-101** into Stripper **C-103** (${basis.stripperPressure_bara} bara). Reboiler **E-102** (${kNom.reboilerDuty_MW} MWth) uses LP steam from **BLR-201**${basis.heatPumpEnabled ? ` and Heat Pump **HP-301**` : ''}. Wet CO₂ enters **PKG 6** (**K-601**, **D-601**) for ${isLiq ? `-28 °C liquefaction in **E-605** & bullets **V-602A/B**` : `${basis.pipelineExportP_bara} bara pipeline export via **P-601**`}.`,
     ``,
@@ -768,20 +921,22 @@ export function buildMasterDocumentationMarkdown(
     ...inst.map((i) => `| **${i.tag}** | ${i.category} | ${i.equipmentTag} | \`${i.lineNumber}\` | ${i.normalCondition} | ${i.failAction} | ${i.ioType} | ${i.silRating} |`),
     ``,
     `## 5. Process Control Narrative`,
-    model.plantId === 'BIOGAS_SAF'
+    model.plantId === 'DAC_TSA'
+      ? `- **3-Bank TVSA Sequencing & Air Fan Control**: DCS PLC orchestrates staggered Adsorption (**A-101**), Vacuum Desorption (**A-102**), and Cooling (**A-103**) across a ${basis.sorbentCycle_min ?? 60}-min cycle; **B-101** VFDs modulate air flow for **${basis.dacCaptureFrac_pct ?? 60}%** capture via **AT-101/AT-102**.\n- **Sorbent Oxidation Guard (SIL-2)**: **TAHH-103** (>115 °C) or **AT-103** (>0.5% O₂ during hot desorption) immediately isolates heating manifold **TCV-301** and opens **XV-601** for N₂ inert purge from **V-601**.\n- **Vacuum, Heat Pump & CO₂ Export**: **PIC-202** holds **${basis.desorptionVac_bara ?? 0.2} bara** on **VP-201**; **HP-301** charges TES **TK-301** (lead) with **BLR-301** trim; **AT-401** trips **ESDV-402** if CO₂ moisture >30 ppmv H₂O.`
+      : model.plantId === 'BIOGAS_SAF'
       ? `- **Biogas Feed & H₂/CO Ratio**: FT-101 & AT-201 maintain syngas H₂/CO = 2.05 across 50%–120% load.\n- **FT Reactor Isothermal Control**: TCV-301 modulates 20 bara boiling-water steam drum pressure to hold Cobalt FT bed at 225 °C.\n- **Hydrocracker & Fractionator**: FCV-401 proportions PSA H₂ into R-401; C-401 cut-point control guarantees ASTM D7566 flash/freeze specs.`
       : `- **Load & L/G Ratio Control**: FT-101 feeds forward to FCV-103 / VFD-109.\n- **Turndown Protection**: Below 58% flow, P-101 min-flow spillback opens.\n- **Stripper & CO₂ Train**: PT-105 → PCV-105, TT-105 → TCV-106 + HP-301, ASV-601 anti-surge.`,
     ``,
     `## 6. Utilities Consumption Balance (50% / 100% / 120%)`,
     `| Utility | 50% Turndown | 100% Nominal | 120% Turn-Up |`,
     `| :--- | ---: | ---: | ---: |`,
-    `| ${model.plantId === 'BIOGAS_SAF' ? 'Steam Recovery Gen' : 'LP Steam Demand'} | ${k50.lpSteamFlow_tph} t/h | ${kNom.lpSteamFlow_tph} t/h | ${k120.lpSteamFlow_tph} t/h |`,
+    `| ${model.plantId === 'BIOGAS_SAF' ? 'Steam Recovery Gen' : model.plantId === 'DAC_TSA' ? 'Aux Trim Steam (BLR-301)' : 'LP Steam Demand'} | ${k50.lpSteamFlow_tph} t/h | ${kNom.lpSteamFlow_tph} t/h | ${k120.lpSteamFlow_tph} t/h |`,
     `| Net Electrical Power | ${k50.totalPower_MW} MWe | ${kNom.totalPower_MW} MWe | ${k120.totalPower_MW} MWe |`,
     `| Cooling Water Circ. | ${k50.cwCirculation_m3h} m³/h | ${kNom.cwCirculation_m3h} m³/h | ${k120.cwCirculation_m3h} m³/h |`,
     `| CW Make-Up Water | ${k50.cwMakeup_m3h} m³/h | ${kNom.cwMakeup_m3h} m³/h | ${k120.cwMakeup_m3h} m³/h |`,
     ``,
     `## 7. Process Safety, Relief Sizing & HAZOP`,
-    `- **Governing Relief Valve**: ${model.plantId === 'BIOGAS_SAF' ? 'PSV-301 on FT Reactor R-301' : 'PSV-103 on Stripper C-103'} → **API 526 Orifice "${kNom.psvOrificeLetter}"** (Peak ${allCases.SAFETY_BLOCKED_OUTLET.kpis.psvReliefLoad_tph} t/h).`,
+    `- **Governing Relief Valve**: ${model.plantId === 'BIOGAS_SAF' ? 'PSV-301 on FT Reactor R-301' : model.plantId === 'DAC_TSA' ? 'PSV-401 on CO₂ Compression Train K-401 (plus SIL-2 Sorbent Oxidation N₂ Purge V-601)' : 'PSV-103 on Stripper C-103'} → **API 526 Orifice "${kNom.psvOrificeLetter}"** (Peak ${allCases.SAFETY_BLOCKED_OUTLET.kpis.psvReliefLoad_tph} t/h).`,
     ``,
     `## 8. Cost Estimation — AACE Class 3 vs Class 2`,
     `| WBS | Cost Category | AACE Class 3 (FEED, $k) | AACE Class 2 (MTO, $k) |`,
@@ -789,7 +944,7 @@ export function buildMasterDocumentationMarkdown(
     ...cost.lines.map((l) => `| ${l.wbs} | ${l.category} | $${l.class3_kUSD.toLocaleString()} | $${l.class2_kUSD.toLocaleString()} |`),
     `| **TOTAL** | **Total Installed Cost (TIC)** | **$${cost.totalCapex_c3_MUSD}M ($${cost.c3Low_MUSD}M–$${cost.c3High_MUSD}M)** | **$${cost.totalCapex_c2_MUSD}M ($${cost.c2Low_MUSD}M–$${cost.c2High_MUSD}M)** |`,
     ``,
-    `**Annual OPEX**: $${cost.annualOpex_MUSD}M/yr · **${model.plantId === 'BIOGAS_SAF' ? 'Minimum SAF Selling Price (MESP)' : 'Levelized Cost of Capture (LCOC)'}**: **$${cost.lcoc_USD_per_tCO2}${model.plantId === 'BIOGAS_SAF' ? '/gal SAF' : '/tCO₂'}**`,
+    `**Annual OPEX**: $${cost.annualOpex_MUSD}M/yr · **${model.plantId === 'BIOGAS_SAF' ? 'Minimum SAF Selling Price (MESP)' : model.plantId === 'DAC_TSA' ? 'Levelized Cost of DAC (LCOD)' : 'Levelized Cost of Capture (LCOC)'}**: **$${cost.lcoc_USD_per_tCO2}${model.plantId === 'BIOGAS_SAF' ? '/gal SAF' : '/tCO₂'}**`,
     ``,
     `## 9. Open Points Register (${openPoints.length} Items)`,
     ...openPoints.map((o) => `- **[${o.id} | ${o.priority} | ${o.status} | Gate: ${o.targetGate}]** (${o.discipline}) ${o.title} — ${o.detail}`),
@@ -798,7 +953,9 @@ export function buildMasterDocumentationMarkdown(
     ...gaps.map((g) => `- **[${g.id} | ${g.readinessPct}% Ready]** ${g.area}: ${g.currentState} → *Class 2 Target*: ${g.targetForClass2}`),
     ``,
     `## 11. Operations SOPs`,
-    model.plantId === 'BIOGAS_SAF'
+    model.plantId === 'DAC_TSA'
+      ? `- **SOP-01 Cold Start-Up**: Verify **SWG-601**, N₂ Guard **V-601** (8.5 bara), and Cooling Water **CT-501/P-501**; charge TES **TK-301** to 105 °C via **HP-301/BLR-301**; start axial air fans **B-101** across Adsorption Bank **A-101**; pull vacuum to **${basis.desorptionVac_bara ?? 0.2} bara** on **VP-201**; align **K-401/D-401** and open CO₂ export **V-402**.\n- **SOP-02 Normal Steady-State Cycling**: Hold ${basis.sorbentCycle_min ?? 60}-min staggered TVSA cycle, ${basis.desorptionTemp_C ?? 95} °C desorption (<115 °C oxidation limit), <30 ppmv H₂O at **D-401**, and route distilled atmospheric water from **V-201** to **TK-601**.\n- **SOP-03 Renewable Curtailment (50%) / Humid Summer (120%)**: Shed modular contactor banks cleanly during 50% wind/solar curtailment; monitor **E-201** condensate load and **VP-201** capacity during high-RH summer peaks.\n- **SOP-04 Planned Shutdown**: Finish active desorption cycle, cool solid-amine beds to <45 °C under vacuum/N₂ blanket before opening air dampers, unload **K-401**, close **ESDV-402**.\n- **SOP-05 Emergency ESD**: On vacuum loss/O₂ ingress (**AT-103** >0.5% O₂) or bed high temp (**TAHH-103** >115 °C), immediately cut **HP-301/BLR-301**, inject N₂ purge via **XV-601** from **V-601**, trip **K-401**, and verify **PSV-401** integrity.`
+      : model.plantId === 'BIOGAS_SAF'
       ? `- **SOP-01 Cold Start-Up**: Establish CW (**CT-501/P-501**), purge **R-201/R-301** with N₂, heat Reformer **R-201** to 880 °C, align biogas via **B-101/V-101/K-101**, initiate FT boiling-water steam drum on **R-301**, start **ST-501**, bring **R-401/C-401** on spec.\n- **SOP-02 Normal Operation**: Hold H₂/CO=2.05, FT bed 225 °C, sulfur <0.1 ppmv, SAF freeze point <-47 °C.\n- **SOP-03 Turndown (50%) / Turn-Up (120%)**: Ramp biogas ≤2%/min; maintain **K-101** anti-surge and **R-301** cooling stability.\n- **SOP-04 Shutdown**: Isolate biogas feed, steam-purge **R-201**, flush hot wax lines from **V-301/P-301**.\n- **SOP-05 Emergency ESD**: On FT runaway (**PAH-301**) or CW loss (**PAL-503**), trip **K-101/EL-601**, isolate syngas feed, relieve via **PSV-301** to flare.`
       : `- **SOP-01 Cold Start-Up**: Establish CW, fill MEA loop, warm **C-103**, start **B-101**, align **HP-301** & **K-601**.\n- **SOP-02 Normal Operation**: Hold 40 °C absorber/lean temp, ${basis.stripperPressure_bara} bara stripper, <25 ppmv H₂O export.\n- **SOP-03 Turndown (50%) / Turn-Up (120%)**: Ramp ≤3%/min; verify **P-101** min-flow & **K-601** anti-surge.\n- **SOP-04 Shutdown**: Unload **K-601**, ramp down **HP-301/BLR-201**, circulate amine until <60 °C.\n- **SOP-05 Emergency ESD**: Trip **BLR-201/HP-301/K-601**, verify **PSV-103** reseats cleanly.`,
   ].join('\n');

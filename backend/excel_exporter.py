@@ -192,6 +192,7 @@ def generate_master_excel_workbook(payload: Dict[str, Any]) -> bytes:
     cost_est: Dict[str, Any] = payload.get("costEstimate", {})
     references: List[Dict[str, Any]] = payload.get("references", [])
     open_points: List[Dict[str, Any]] = payload.get("openPoints", [])
+    final_review: Dict[str, Any] = payload.get("finalReview", {})
     branch: Dict[str, Any] = payload.get("branch", {})
 
     is_saf = plant_id == "BIOGAS_SAF"
@@ -573,14 +574,15 @@ def generate_master_excel_workbook(payload: Dict[str, Any]) -> bytes:
         ]
         r = _write_table(ws1, r, ["TEA / LCA Metric", "Result", "TEA / LCA Metric", "Result", "TEA / LCA Metric", "Result"], tea_sum_rows)
 
-    r = _section_header(ws1, r, "3. Workbook Navigation Index (13 Integrated Engineering Sheets — See 'Key Parameters' Tab #1)", 6)
+    r = _section_header(ws1, r, "3. Workbook Navigation Index (14 Integrated Engineering Sheets — See 'Key Parameters' Tab #1)", 6)
     toc_rows = [
-        ["01_Executive_Summary", "Executive KPIs, TEA/LCA headline results & Workbook TOC", "07_ASME_VIII_Vessels", f"ASME Sec. VIII Div. 1 shell/head thickness, MAWP & MDMT ({len(vessels)} vessels)"],
-        ["02_Design_Basis_Refs", f"Editable Design Basis parameters & {len(references)} peer-reviewed literature refs", "08_Relief_PSV_CE_SIL", f"Full-plant API 520/521 Relief Register ({len(reliefs)} PSVs) & IEC 61511 C&E Matrix"],
-        ["03_HMB_Active_Case", f"Detailed Heat & Material Balance ({len(streams)} streams) for {case_id}", "09_Electrical_SLD_MCC", f"Electrical SLD sizing & NEC/IEC MCC Load List ({len(sld.get('loads', []))} feeders)"],
-        ["04_HMB_7Case_Matrix", f"7-Case Design Envelope (50%, 100%, 120% & 4 Safety Relief cases)", "10_Piping_Spool_BOM", f"3D Piping Spool Fabrication BOM, welds, supports & B31.3 stress ({len(spool_bom)} lines)"],
-        ["05_Equipment_List", f"Master Mechanical Equipment Schedule ({len(equipment)} units + CAPEX totals)", "11_Instruments_Valves", f"Instrument, Control Valve & Analyzer Index ({len(instruments)} tags + Open Points)"],
-        ["06_SubPackages_Vendors", f"{len(packages)} Smart Vendor Sub-Packages & {len(tie_points)} Battery-Limit Tie-Points", "12_TEA_LCA_Economics", "Full Cost Breakdown, LCA Waterfall, ±25% Tornado, 20-yr Cash Flow & Class 3/2 Cost"],
+        ["Key Parameters", "Consolidated Process Conditions, Kinetics, CAPEX, OPEX, NPV & MSP @ 10% IRR", "08_Relief_PSV_CE_SIL", f"Full-plant API 520/521 Relief Register ({len(reliefs)} PSVs) & IEC 61511 C&E Matrix"],
+        ["01_Executive_Summary", "Executive KPIs, TEA/LCA headline results & Workbook TOC", "09_Electrical_SLD_MCC", f"Electrical SLD sizing & NEC/IEC MCC Load List ({len(sld.get('loads', []))} feeders)"],
+        ["02_Design_Basis_Refs", f"Editable Design Basis parameters & {len(references)} peer-reviewed literature refs", "10_Piping_Spool_BOM", f"3D Piping Spool Fabrication BOM, welds, supports & B31.3 stress ({len(spool_bom)} lines)"],
+        ["03_HMB_Active_Case", f"Detailed Heat & Material Balance ({len(streams)} streams) for {case_id}", "11_Instruments_Valves", f"Instrument, Control Valve & Analyzer Index ({len(instruments)} tags + Open Points)"],
+        ["04_HMB_7Case_Matrix", "7-Case Design Envelope (50%, 100%, 120% & 4 Safety Relief cases)", "12_TEA_LCA_Economics", "Full Cost Breakdown, LCA Waterfall, ±25% Tornado, 20-yr Cash Flow & Class 3/2 Cost"],
+        ["05_Equipment_List", f"Master Mechanical Equipment Schedule ({len(equipment)} units + CAPEX totals)", "13_Final_Reviews_Perrys", f"Perry's Handbook Final Reviews: Equipment Sizing, LMTD ≥ 5°C & Piping ΔP < 20% P_op"],
+        ["06_SubPackages_Vendors", f"{len(packages)} Smart Vendor Sub-Packages & {len(tie_points)} Battery-Limit Tie-Points", "07_ASME_VIII_Vessels", f"ASME Sec. VIII Div. 1 shell/head thickness, MAWP & MDMT ({len(vessels)} vessels)"],
     ]
     _write_table(ws1, r, ["Sheet Tab", "Contents", "Sheet Tab", "Contents"], toc_rows)
     _autofit(ws1)
@@ -590,8 +592,34 @@ def generate_master_excel_workbook(payload: Dict[str, Any]) -> bytes:
     # =========================================================================
     ws2 = wb.create_sheet("02_Design_Basis_Refs")
     r = _banner(ws2, f"Design Basis Parameters & Peer-Reviewed Literature References — {plant_code}", banner_sub, 4)
-    r = _section_header(ws2, r, "1. Active Parametric Design Basis (User-Editable Inputs)", 4)
-    basis_rows = [[k, v, type(v).__name__, "Active SuperChE SSOT Parameter"] for k, v in basis.items()]
+    r = _section_header(ws2, r, f"1. Active Parametric Design Basis ({plant_code} User-Editable Inputs)", 4)
+    if is_dac:
+        allowed_basis_keys = [
+            "dacTarget_tpd", "ambientCO2_ppm", "ambientTemp_C", "ambientRH_pct",
+            "dacCaptureFrac_pct", "desorptionTemp_C", "desorptionVac_bara",
+            "sorbentCycle_min", "sorbentWorkingCap_molkg", "dacThermalEnergy_GJpt",
+            "dacElecEnergy_kWhpt", "dacHeatPumpEnabled", "co2ExportMode",
+            "pipelineExportP_bara", "cwSupplyTemp_C", "cwDeltaT_C", "designMargin_pct",
+        ]
+    elif is_saf:
+        allowed_basis_keys = [
+            "biogasFlow_Nm3h", "biogasCH4_volPct", "reformerTemp_C", "ftPressure_bara",
+            "ftCOConversion_pct", "greenH2BoostEnabled", "greenH2Boost_MW",
+            "safProductMode", "cwSupplyTemp_C", "cwDeltaT_C", "designMargin_pct",
+        ]
+    else:
+        allowed_basis_keys = [
+            "flueGasFlow_tph", "flueGasCO2_wtPct", "flueGasTemp_C", "captureTarget_pct",
+            "amineConc_wtPct", "leanLoading", "richLoading", "crossApproachDT_C",
+            "specificReboilerDuty_GJpt", "heatPumpEnabled", "heatPumpShare_pct",
+            "heatPumpCOP", "stripperPressure_bara", "co2ExportMode",
+            "pipelineExportP_bara", "cwSupplyTemp_C", "cwDeltaT_C", "designMargin_pct",
+        ]
+    basis_rows = [
+        [k, basis[k], type(basis[k]).__name__, f"Active {plant_code} SSOT Parameter"]
+        for k in allowed_basis_keys
+        if k in basis
+    ]
     r = _write_table(ws2, r, ["Parameter Key", "Configured Value", "Type", "Source"], basis_rows)
 
     r = _section_header(ws2, r, "2. Literature References Backing Default Process Settings", 4)
@@ -929,7 +957,11 @@ def generate_master_excel_workbook(payload: Dict[str, Any]) -> bytes:
         r = _write_table(ws12, r, sens_headers, sens_rows, num_formats={3: "$#,##0.00", 4: "$#,##0.00"})
 
         r = _section_header(ws12, r, "4. TEA & LCA Assumptions Used", 6)
-        tb_rows = [[k, v] for k, v in tea_basis.items()]
+        if is_saf:
+            skip_tb = {"credit45Q_USD_tCO2", "co2TransportStorage_USD_tCO2"}
+        else:
+            skip_tb = {"biogasPrice_USD_MMBtu", "biogasFeedstockCI_gCO2e_MJ", "safSellingPrice_USD_gal", "credit45Z_USD_gal", "lcfsCredit_USD_tCO2"}
+        tb_rows = [[k, v] for k, v in tea_basis.items() if k not in skip_tb]
         r = _write_table(ws12, r, ["TEA/LCA Input Parameter", "Value"], tb_rows)
 
     if cost_est and cost_est.get("lines"):
@@ -942,6 +974,93 @@ def generate_master_excel_workbook(payload: Dict[str, Any]) -> bytes:
         _write_table(ws12, r, ce_cost_headers, ce_cost_rows, num_formats={4: "$#,##0", 5: "$#,##0"}, sum_cols=[4, 5], total_label="TOTAL DIRECT/INDIRECT CAPEX")
 
     _autofit(ws12)
+
+    # =========================================================================
+    # SHEET 13: FINAL REVIEWS & PERRY'S HANDBOOK SIZING CALCULATIONS
+    # =========================================================================
+    ws13 = wb.create_sheet("13_Final_Reviews_Perrys")
+    fr_status = final_review.get("overallStatus", "PASS")
+    fr_score = final_review.get("overallScore_pct", 100)
+    r = _banner(
+        ws13,
+        f"Final Reviews & Perry's Handbook Sizing Calculations — {plant_code} [{case_id}]",
+        f"{banner_sub} · Gate Status: {fr_status} ({fr_score}%) · Min LMTD: {final_review.get('minLmtd_C', 'N/A')} °C (≥5°C) · Max Pipe ΔP/P_op: {final_review.get('maxPipeDpPct', 'N/A')}% (<20%)",
+        14,
+    )
+
+    fr_steps = final_review.get("steps", [])
+    if fr_steps:
+        r = _section_header(ws13, r, "1. Step-by-Step Engineering Review Gate Summary (Perry's Chemical Engineers' Handbook 9th Ed.)", 14)
+        st_headers = ["Step", "Review Gate Title", "Perry's Reference", "Pass", "Warn", "Fail", "Status", "Review Summary"]
+        st_rows = [
+            [
+                f"Step {s.get('stepNumber', '')}", s.get("title", ""), s.get("perrysRef", ""),
+                s.get("passCount", 0), s.get("warnCount", 0), s.get("failCount", 0),
+                s.get("status", "PASS"), s.get("summaryText", ""),
+            ]
+            for s in fr_steps
+        ]
+        r = _write_table(ws13, r, st_headers, st_rows)
+
+    fr_hx = final_review.get("hxCalcs", [])
+    if fr_hx:
+        r = _section_header(ws13, r, "2. Heat Exchanger Sizing & LMTD ≥ 5.0 °C Verification (Perry's Ch. 11)", 14)
+        hx_headers = [
+            "Tag", "Service / Type", "Duty (MW)", "T_h,in (°C)", "T_h,out (°C)", "T_c,in (°C)", "T_c,out (°C)",
+            "LMTD (°C)", "Ft", "U (W/m²·K)", "Calc Area (m²)", "Design Area (m²)", "ΔP / P_op (%)", "Status",
+        ]
+        hx_rows = [
+            [
+                h.get("tag", ""), h.get("serviceType", ""), h.get("duty_MW", 0),
+                h.get("tHotIn_C", 0), h.get("tHotOut_C", 0), h.get("tColdIn_C", 0), h.get("tColdOut_C", 0),
+                h.get("lmtd_C", 0), h.get("ftFactor", 0), h.get("uOverall_Wm2K", 0),
+                h.get("calcArea_m2", 0), h.get("designArea_m2", 0), h.get("dpPctOfOpP", 0), h.get("status", "PASS"),
+            ]
+            for h in fr_hx
+        ]
+        r = _write_table(
+            ws13, r, hx_headers, hx_rows,
+            num_formats={3: "0.00", 4: "0.0", 5: "0.0", 6: "0.0", 7: "0.0", 8: "0.00", 9: "0.00", 10: "#,##0", 11: "#,##0.0", 12: "#,##0.0", 13: "0.0"},
+        )
+
+    fr_eq = final_review.get("equipmentCalcs", [])
+    if fr_eq:
+        r = _section_header(ws13, r, "3. Major Equipment Sizing Calculations (Perry's Ch. 10, 14, 16, 18 & 19)", 14)
+        eqc_headers = [
+            "Tag", "Equipment", "Perry's Sizing Method", "Formula / Calculation", "Calculated Metric",
+            "Selected Size", "Perry's Criterion", "Op P (bara)", "Est ΔP (bar)", "ΔP / P_op (%)", "Status",
+        ]
+        eqc_rows = [
+            [
+                e.get("tag", ""), e.get("name", ""), e.get("sizingMethod", ""), e.get("formulaUsed", ""),
+                e.get("calculatedValue", ""), e.get("selectedSize", ""), e.get("perrysCriterion", ""),
+                e.get("opPressure_bara", 0), e.get("estDeltaP_bar", 0), e.get("dpPctOfOpP", 0), e.get("status", "PASS"),
+            ]
+            for e in fr_eq
+        ]
+        r = _write_table(ws13, r, eqc_headers, eqc_rows, num_formats={8: "0.00", 9: "0.000", 10: "0.0"})
+
+    fr_pipe = final_review.get("pipingCalcs", [])
+    if fr_pipe:
+        r = _section_header(ws13, r, "4. Piping Sizing & Darcy-Weisbach Hydraulics Review — ΔP < 20% of P_op (Perry's Ch. 6)", 14)
+        pc_headers = [
+            "Stream", "Line Number", "Service", "Phase", "NPS (in)", "D_opt (in)", "Vel (m/s)",
+            "Eros. Vel (m/s)", "Re", "Moody f", "Op P (bara)", "Calc ΔP (bar)", "ΔP / P_op (%)", "Status",
+        ]
+        pc_rows = [
+            [
+                p.get("streamId", ""), p.get("lineNumber", ""), p.get("service", ""), p.get("phase", ""),
+                p.get("selectedNPS_in", 0), p.get("economicNPS_in", 0), p.get("velocity_ms", 0),
+                p.get("erosionalVel_ms", 0), p.get("reynolds", 0), p.get("frictionFactor", 0),
+                p.get("opPressure_bara", 0), p.get("calcDeltaP_bar", 0), p.get("dpPctOfOpP", 0), p.get("status", "PASS"),
+            ]
+            for p in fr_pipe
+        ]
+        _write_table(
+            ws13, r, pc_headers, pc_rows,
+            num_formats={5: "0", 6: "0", 7: "0.00", 8: "0.0", 9: "#,##0", 10: "0.0000", 11: "0.00", 12: "0.000", 13: "0.00"},
+        )
+    _autofit(ws13, max_w=48)
 
     buf = io.BytesIO()
     wb.save(buf)

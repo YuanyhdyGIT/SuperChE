@@ -30,6 +30,7 @@ export const HMBView: React.FC<HMBViewProps> = ({
   const activeCase = getCaseDef(model, model.activeCaseId);
   const activeSnap = model.active;
   const isSaf = model.plantId === 'BIOGAS_SAF';
+  const isDac = model.plantId === 'DAC_TSA';
 
   // Choose which safety case to include in the 4-column comparison table
   const compareSafetyId: OperatingCaseId =
@@ -213,7 +214,9 @@ export const HMBView: React.FC<HMBViewProps> = ({
             Turndown 50% Governing Checks
           </div>
           <p className="text-xs text-slate-300 mt-1">
-            {isSaf
+            {isDac
+              ? 'Half of modular solid-amine TVSA contactor banks shed for wind/solar curtailment; Vacuum Pump VP-201 & CO₂ Compressor K-401 checked for turndown.'
+              : isSaf
               ? 'Evaluates Reformer R-201 turndown, Biogas Compressor K-101 anti-surge recycle, and Fractionator C-401 tray weeping.'
               : 'Rich Pump P-101 activates minimum-flow spillback recycle (≥58% Q_nom); Absorber C-102 checked for weeping & Blower B-101 for surge.'}
           </p>
@@ -224,7 +227,9 @@ export const HMBView: React.FC<HMBViewProps> = ({
             Turn-Up 120% Hydraulic &amp; Thermal Sizing
           </div>
           <p className="text-xs text-slate-300 mt-1">
-            {isSaf
+            {isDac
+              ? `Peak 120% humid summer desorption governs Condenser E-201, Vacuum Pump VP-201, High-Temp Heat Pump HP-301, Cooling Tower CT-501 cells & SWG-601 kVA.`
+              : isSaf
               ? `Peak 120% load governs FT Reactor R-301 boiling-water tubes, Fractionator C-401 diameter, Cooling Tower cells, and Substation kVA.`
               : `Peak 120% load governs Absorber diameter (${activeSnap.equipment.find((e) => e.id === 'C-102')?.geometry.diameter_m} m), Reboiler & Cross-HX area, Cooling Tower cells, and Transformer kVA.`}
           </p>
@@ -235,7 +240,9 @@ export const HMBView: React.FC<HMBViewProps> = ({
             <Flame className="w-3.5 h-3.5" /> Safety / Relief Governing Envelope
           </div>
           <p className="text-xs text-slate-300 mt-1">
-            {isSaf
+            {isDac
+              ? `Evaluates Blocked CO₂ Discharge, CW Failure, Fire on V-402 & Vacuum Loss / O₂ Ingress → sizes PSV-401 to API 526 Orifice "${activeSnap.kpis.psvOrificeLetter}" & N₂ Purge V-601.`
+              : isSaf
               ? `Evaluates FT Runaway, CW Failure, Pool Fire & Comp. Trip → sizes PSV-301 to API 526 Orifice "${activeSnap.kpis.psvOrificeLetter}" and sets FT Reactor R-301 MAWP.`
               : `Evaluates Blocked Outlet, CW Failure, Fire & Comp. Trip → sizes PSV-103 to API 526 Orifice "${activeSnap.kpis.psvOrificeLetter}" and sets Stripper C-103 MAWP.`}
           </p>
@@ -270,7 +277,7 @@ export const HMBView: React.FC<HMBViewProps> = ({
                   <th className="px-3 py-2 text-right">Vel (m/s)</th>
                   <th className="px-3 py-2 text-right">3D Len / ΔP</th>
                   <th className="px-3 py-2 text-right">B31.3 Stress</th>
-                  <th className="px-3 py-2 text-right">{isSaf ? 'CO₂ / H₂O / HC-Syn %' : 'CO₂ / H₂O / MEA %'}</th>
+                  <th className="px-3 py-2 text-right">{isDac ? 'CO₂ / H₂O / Air-N₂ %' : isSaf ? 'CO₂ / H₂O / HC-Syn %' : 'CO₂ / H₂O / MEA %'}</th>
                   <th className="px-3 py-2 text-right">Duty (MW)</th>
                 </tr>
               </thead>
@@ -328,7 +335,7 @@ export const HMBView: React.FC<HMBViewProps> = ({
                       {Math.round(s.stress.governingRatio * 100)}%
                     </td>
                     <td className="px-3 py-2 text-right text-slate-400">
-                      {s.co2_wtPct} / {s.h2o_wtPct} / {s.amine_wtPct}
+                      {s.co2_wtPct} / {s.h2o_wtPct} / {isDac ? s.other_wtPct : s.amine_wtPct}
                     </td>
                     <td className="px-3 py-2 text-right text-purple-300">{s.enthalpy_MW}</td>
                   </tr>

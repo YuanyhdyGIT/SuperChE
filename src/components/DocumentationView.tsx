@@ -86,6 +86,7 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
   const k120 = allCases.TURNUP_120.kpis;
   const isLiq = basis.co2ExportMode === 'LIQUEFACTION_MINUS28C';
   const isSaf = model.plantId === 'BIOGAS_SAF';
+  const isDac = model.plantId === 'DAC_TSA';
 
   const instruments = useMemo(() => buildInstrumentIndex(model), [model]);
   const cost = useMemo(() => buildCostEstimate(model), [model]);
@@ -217,7 +218,46 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
               </span>
             </div>
 
-            {isSaf ? (
+            {isDac ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-2">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-sky-400 font-mono">1.1 Ambient Air Feedstock &amp; Solid-Amine TVSA Basis</h3>
+                  <div className="divide-y divide-slate-800 font-mono text-[11px]">
+                    {[
+                      ['Feedstock Gas', `Ambient Air (${active.streams.find(s => s.id === 'S-01')?.massFlow_tph?.toLocaleString() ?? '9,584'} t/h)`],
+                      ['Ambient Air CO₂ Conc.', `${basis.ambientCO2_ppm ?? 450} ppmv (${active.streams.find(s => s.id === 'S-01')?.co2_wtPct ?? 0.0687} wt% CO₂)`],
+                      ['Design Ambient T / RH', `${basis.ambientTemp_C ?? 15} °C / ${basis.ambientRH_pct ?? 75}% RH (${active.streams.find(s => s.id === 'S-01')?.h2o_wtPct ?? 0.787} wt% H₂O)`],
+                      ['Design Capture Efficiency', `${basis.dacCaptureFrac_pct ?? 60}% (${kNom.co2Captured_tph} t/h = ${kNom.co2Captured_tpd} TPD CO₂)`],
+                      ['Solid Sorbent System', `Solid-Amine Monolith (Δq=${basis.sorbentWorkingCap_molkg ?? 1.2} mol/kg, ${basis.sorbentCycle_min ?? 60}-min TVSA)`],
+                      ['TVSA Desorption & Regen Duty', `${basis.desorptionTemp_C ?? 95} °C / ${basis.desorptionVac_bara ?? 0.2} bara · ${basis.dacThermalEnergy_GJpt ?? 8.0} GJ/tCO₂ (${kNom.reboilerDuty_MW} MWth)`],
+                    ].map(([k, v]) => (
+                      <div key={k} className="py-1.5 flex justify-between gap-2">
+                        <span className="text-slate-400 font-sans">{k}</span>
+                        <span className="text-slate-100 text-right">{v}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-2">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-pink-400 font-mono">1.2 CO₂ Export, Water Harvest &amp; Utility Basis</h3>
+                  <div className="divide-y divide-slate-800 font-mono text-[11px]">
+                    {[
+                      ['Selected Export Mode', isLiq ? 'Ship/Truck Cryogenic Liquefaction' : 'Dense-Phase Class VI Sequestration Pipeline'],
+                      ['Product Battery-Limit P / T', isLiq ? '15.5 bara / -28 °C (Liquid)' : `${basis.pipelineExportP_bara} bara / 38 °C (Dense-Phase)`],
+                      ['Product Purity / Moisture', '≥ 99.8 mol% CO₂ (dry) · < 30 ppmv H₂O (D-401)'],
+                      ['Co-Product Water Harvest', `${active.streams.find(s => s.id === 'S-08')?.massFlow_tph ?? 9.1} t/h (${kNom.primaryProductValue})`],
+                      ['Heat Pump Electrification', (basis.dacHeatPumpEnabled ?? true) ? `ON — HP-301 90% Heat @ COP 2.8 (${kNom.heatPumpDuty_MW} MWth)` : 'OFF — 100% Waste Heat / Trim Boiler BLR-301'],
+                      ['Cooling Water Supply / Return', `${basis.cwSupplyTemp_C} °C / ${basis.cwSupplyTemp_C + basis.cwDeltaT_C} °C (CT-501, ΔT = ${basis.cwDeltaT_C} K)`],
+                    ].map(([k, v]) => (
+                      <div key={k} className="py-1.5 flex justify-between gap-2">
+                        <span className="text-slate-400 font-sans">{k}</span>
+                        <span className="text-slate-100 text-right">{v}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : isSaf ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                 <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-2">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-400 font-mono">1.1 Biogas Feedstock &amp; Synthesis Basis</h3>
@@ -299,7 +339,7 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
             <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-2 text-xs">
               <h3 className="text-xs font-bold uppercase tracking-wider text-amber-400 font-mono">1.3 Design Margins, Turndown Envelope &amp; Governing Codes</h3>
               <p className="text-slate-300 leading-relaxed">
-                All process vessels, columns, heat exchangers, rotating machinery, and piping are sized to the governing envelope across <strong>Nominal (100%)</strong>, <strong>Turndown (50%)</strong>, <strong>Turn-Up (120%)</strong>, and four <strong>Safety Relief Cases</strong> (Blocked Stripper Outlet, Cooling Water Failure, API 521 External Pool Fire, and CO₂ Compressor Trip), plus an additional <strong>+{basis.designMargin_pct}% mechanical/hydraulic design margin</strong>.
+                All process vessels, columns, heat exchangers, rotating machinery, and piping are sized to the governing envelope across <strong>Nominal (100%)</strong>, <strong>Turndown (50%)</strong>, <strong>Turn-Up (120%)</strong>, and four <strong>Safety Relief Cases</strong> ({isDac ? 'CO₂ Compressor Blocked Discharge, Cooling Water Failure, API 521 External Pool Fire on V-402, and Vacuum Loss / Sorbent Oxidation Protection' : isSaf ? 'FT Reactor Blocked Outlet, Cooling Water Failure, API 521 External Pool Fire, and Syngas Compressor Trip' : 'Blocked Stripper Outlet, Cooling Water Failure, API 521 External Pool Fire, and CO₂ Compressor Trip'}), plus an additional <strong>+{basis.designMargin_pct}% mechanical/hydraulic design margin</strong>.
               </p>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2 pt-2 font-mono text-[11px]">
                 {[
@@ -363,7 +403,58 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
               <h2 className="text-xl font-bold text-slate-100 mt-0.5">Process Description</h2>
             </div>
 
-            {(isSaf
+            {(isDac
+              ? [
+                  {
+                    title: '2.1 Ambient Air Intake, Filtration & Solid-Amine TVSA Contactors (PKG 1 — AIR_CONTACT)',
+                    body: (
+                      <>
+                        Ambient air ({model.feedLabel}) enters intake prefilters <TagBtn id="F-101" /> (PM2.5 protection) and is drawn by ultra-low-ΔP axial fan array <TagBtn id="B-101" /> ({eqById('B-101')?.power_kW} kWe, 180 Pa head) across 3 staggered cycling solid-amine TVSA contactor banks: Bank A <TagBtn id="A-101" /> (Adsorption at {basis.dacCaptureFrac_pct ?? 60}% capture), Bank B <TagBtn id="A-102" /> (Vacuum Thermal Desorption at {basis.desorptionTemp_C ?? 95} °C / {basis.desorptionVac_bara ?? 0.2} bara), and Bank C <TagBtn id="A-103" /> (Bed Cooling &amp; Heat Recovery). Continuous staggered cycling ({basis.sorbentCycle_min ?? 60}-min full cycle) yields <strong>{kNom.co2Captured_tpd} TPD</strong> of steady atmospheric CO₂.
+                      </>
+                    ),
+                  },
+                  {
+                    title: '2.2 Vacuum Extraction & Atmospheric Water Condensation (PKG 2 — VACUUM_DESORB)',
+                    body: (
+                      <>
+                        Desorbed wet CO₂ vapor leaving <TagBtn id="A-102" /> at {basis.desorptionTemp_C ?? 95} °C / {basis.desorptionVac_bara ?? 0.2} bara is cooled in Desorption Overhead Condenser <TagBtn id="E-201" /> ({eqById('E-201')?.duty_MW} MWth), condensing co-adsorbed atmospheric water vapor. Two-Phase KO Drum <TagBtn id="V-201" /> routes distilled-grade atmospheric water ({active.streams.find(s => s.id === 'S-08')?.massFlow_tph} t/h) to Water Harvest Tank <TagBtn id="TK-601" />, while oil-free Dry Screw Vacuum Pumps <TagBtn id="VP-201" /> ({eqById('VP-201')?.power_kW} kWe) evacuate the bank to {basis.desorptionVac_bara ?? 0.2} bara and discharge CO₂ at 1.15 bara through Aftercooler <TagBtn id="E-202" />.
+                      </>
+                    ),
+                  },
+                  {
+                    title: '2.3 Low-Grade Thermal Integration & High-Temp Heat Pump (PKG 3 — THERMAL_HP)',
+                    body: (basis.dacHeatPumpEnabled ?? true) ? (
+                      <>
+                        Specific solid-amine regeneration duty is <strong>{basis.dacThermalEnergy_GJpt ?? 8.0} GJ/tCO₂ ({kNom.reboilerDuty_MW} MWth)</strong>. Industrial High-Temp Heat Pump <TagBtn id="HP-301" /> upgrades condenser waste heat at COP 2.8 to deliver <strong>{kNom.heatPumpDuty_MW} MWth (90%)</strong> as 105 °C steam/hot water buffered in Thermal Energy Storage Tank <TagBtn id="TK-301" />. Auxiliary Trim Boiler <TagBtn id="BLR-301" /> provides the remaining {kNom.lpSteamFlow_tph} t/h trim steam, feeding <TagBtn id="A-102" /> via Thermal Manifold <TagBtn id="E-301" />.
+                      </>
+                    ) : (
+                      <>
+                        Heat Pump <TagBtn id="HP-301" /> is bypassed; Auxiliary Steam / Waste-Heat Boiler <TagBtn id="BLR-301" /> supplies 100% of TVSA desorption duty ({kNom.reboilerDuty_MW} MWth, {kNom.lpSteamFlow_tph} t/h) via TES <TagBtn id="TK-301" /> and Thermal Manifold <TagBtn id="E-301" /> to <TagBtn id="A-102" />.
+                      </>
+                    ),
+                  },
+                  {
+                    title: `2.4 CO₂ Purification, Compression & Export Train (PKG 4 — ${isLiq ? 'Ship/Truck Liquefaction' : 'Pipeline Dense-Phase'})`,
+                    body: isLiq ? (
+                      <>
+                        Raw CO₂ from <TagBtn id="E-202" /> enters 2-stage Compressor <TagBtn id="K-401" /> ({eqById('K-401')?.power_kW} kWe, 17 bara) and twin-bed 3A Molecular Sieve Dryer <TagBtn id="D-401" /> (&lt;30 ppmv H₂O). Cryogenic Liquefier <TagBtn id="U-401" /> condenses CO₂ to <strong>-28 °C / 15.5 bara</strong> into Refrigerated Export Bullets <TagBtn id="V-402" /> protected by <TagBtn id="PSV-401" />.
+                      </>
+                    ) : (
+                      <>
+                        Raw CO₂ from <TagBtn id="E-202" /> enters 4-stage Integrally Geared Compressor <TagBtn id="K-401" /> ({eqById('K-401')?.power_kW} kWe, 85 bara) and 3A Mol-Sieve Dryer <TagBtn id="D-401" /> (&lt;30 ppmv H₂O). Dense-Phase Export Pump <TagBtn id="U-401" /> boosts supercritical CO₂ to <strong>{basis.pipelineExportP_bara} bara / 38 °C</strong> through Export Surge &amp; Custody Metering Skid <TagBtn id="V-402" /> into the Class VI sequestration pipeline, protected by <TagBtn id="PSV-401" />.
+                      </>
+                    ),
+                  },
+                  {
+                    title: '2.5 Cooling Water, Atmospheric Water Harvest & N₂ Oxidation Guard (PKG 5 & PKG 6)',
+                    body: (
+                      <>
+                        Induced-draft Cooling Tower <TagBtn id="CT-501" /> ({kNom.coolingDuty_MW} MWth) and Circulation Pumps <TagBtn id="P-501" /> ({kNom.cwCirculation_m3h} m³/h) serve <TagBtn id="E-201" />, <TagBtn id="E-202" />, and <TagBtn id="K-401" /> intercoolers — with atmospheric water harvested in <TagBtn id="TK-601" /> offsetting cooling tower make-up (net water producer!). Pressurized Nitrogen Guard Skid <TagBtn id="V-601" /> provides rapid inert purge to <TagBtn id="A-102" /> on vacuum loss or O₂ ingress to prevent solid-amine oxidation, while Renewable Substation <TagBtn id="SWG-601" /> distributes {kNom.totalPower_MW} MWe.
+                      </>
+                    ),
+                  },
+                ]
+              : isSaf
               ? [
                   {
                     title: '2.1 Biogas Purification, Deep Desulfurization & Compression (PKG 1 — BIOGAS_CLEAN)',
@@ -634,7 +725,37 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
               <h2 className="text-xl font-bold text-slate-100 mt-0.5">Process Control Narrative</h2>
             </div>
 
-            {[
+            {(isDac
+              ? [
+                  {
+                    loop: 'Loop 100 — Axial Air Fan Array & 3-Bank TVSA Cycle Sequencer',
+                    tags: 'AT-101 / AT-102 → B-101 VFD | XV-104 Bank Sequencer',
+                    body: `Automated TVSA PLC sequences Adsorption (A-101), Vacuum Thermal Desorption (A-102), and Cooling (A-103) across a ${basis.sorbentCycle_min ?? 60}-minute staggered cycle. Ambient CO₂ analyzer AT-101 and exhaust analyzer AT-102 trim B-101 axial fan VFDs to maintain ${basis.dacCaptureFrac_pct ?? 60}% design capture efficiency across ambient T/RH swings.`,
+                  },
+                  {
+                    loop: 'Loop 103 — Solid-Amine Sorbent Oxidation Protection (SIL-2)',
+                    tags: 'TAHH-103 (>115 °C) / AT-103 (>0.5% O₂) → TCV-301 Close & XV-601 N₂ Purge',
+                    body: 'Solid-amine sorbents degrade rapidly if exposed to oxygen above 100–115 °C. Independent SIL-2 temperature switch TAHH-103 and vacuum O₂ analyzer AT-103 immediately trip desorption heating (TCV-301 / HP-301 / BLR-301) and open XV-601 to flood bank A-102 with 99.9% N₂ from V-601.',
+                  },
+                  {
+                    loop: 'Loop 200 — Vacuum Extraction Pressure & Atmospheric Water Harvest',
+                    tags: 'PIC-202 → VP-201 VFD | LT-201 → LCV-201',
+                    body: `Dry screw vacuum pump VP-201 VFD tracks PIC-202 to hold desorption pressure at ${basis.desorptionVac_bara ?? 0.2} bara while preventing air in-leakage. KO Drum V-201 level transmitter LT-201 modulates LCV-201 to transfer condensed atmospheric water (~${active.streams.find(s => s.id === 'S-08')?.massFlow_tph} t/h) into harvest tank TK-601.`,
+                  },
+                  {
+                    loop: 'Loop 300 — High-Temp Heat Pump HP-301 & TES Buffer Lead-Lag',
+                    tags: 'TT-301 → HP-301 (Lead) / BLR-301 (Trim) | TCV-301',
+                    body: `TES tank TK-301 buffers cyclic desorption heat demand (${kNom.reboilerDuty_MW} MWth at ${basis.dacThermalEnergy_GJpt ?? 8.0} GJ/tCO₂). High-Temp Heat Pump HP-301 runs as base-load lead (${(basis.dacHeatPumpEnabled ?? true) ? '90% share @ COP 2.8' : 'currently bypassed'}), while BLR-301 trims peak humid-air desorption loads via TCV-301.`,
+                  },
+                  {
+                    loop: 'Loop 400 — CO₂ Compression, Dehydration & Custody Export Control',
+                    tags: 'PT-401 → K-401 IGV | AT-401 → ESDV-402 | FT-402',
+                    body: isLiq
+                      ? 'Compressor K-401 regulates suction pressure at 1.12 bara discharging at 17 bara into 3A Mol-Sieve Dryer D-401. Online moisture analyzer AT-401 trips ESDV-402 if H₂O > 30 ppmv; Liquefier E-405 holds -28 °C / 15.5 bara into bullets V-402.'
+                      : `Compressor K-401 boosts CO₂ to 85 bara through 3A Mol-Sieve Dryer D-401 (<30 ppmv H₂O monitored by AT-401). Dense-Phase Pump P-401 holds ${basis.pipelineExportP_bara} bara pipeline export through custody meter FT-402 (MRV verified) and ESDV-402.`,
+                  },
+                ]
+              : [
               {
                 loop: 'Loop 100 — Plant Load & L/G Amine Ratio Master Control',
                 tags: 'FT-101 → FCV-103 / VFD-109 / AT-102',
@@ -662,7 +783,7 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
                   ? 'Compressor K-601 suction pressure controls inlet guide vanes (IGV) while dedicated high-speed anti-surge controller (<1.5s stroke) protects against surge via ASV-601. Cryogenic liquefier E-605 modulates NH₃ suction pressure via TCV-605 to hold liquid CO₂ at -28 °C / 15.5 bara feeding bullet tanks V-602A/B.'
                   : `4-stage Integrally Geared Compressor K-601 matches Stripper export pressure via IGV control with fast-acting anti-surge valve ASV-601. Dense-Phase Pump P-601 holds export pipeline pressure at ${basis.pipelineExportP_bara} bara; analyzer AT-602/606 trips ESDV-605 if moisture exceeds 30 ppmv H₂O.`,
               },
-            ].map((l) => (
+            ]).map((l) => (
               <div key={l.loop} className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-bold text-slate-100">{l.loop}</h3>
@@ -696,48 +817,97 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/70">
-                  <tr>
-                    <td className="px-4 py-2.5 font-sans text-slate-200 font-medium">LP Saturated Steam (3.5 bara)</td>
-                    <td className="px-4 py-2.5 text-right">{k50.lpSteamFlow_tph} t/h</td>
-                    <td className="px-4 py-2.5 text-right font-bold text-orange-300">{kNom.lpSteamFlow_tph} t/h</td>
-                    <td className="px-4 py-2.5 text-right">{k120.lpSteamFlow_tph} t/h</td>
-                    <td className="px-4 py-2.5 font-sans text-slate-400">BLR-201 Boiler ({kNom.steamSavedByHP_pct}% saved by HP-301)</td>
-                  </tr>
-                  <tr>
-                    <td className="px-4 py-2.5 font-sans text-slate-200 font-medium">Electrical Power (Total Plant)</td>
-                    <td className="px-4 py-2.5 text-right">{k50.totalPower_MW} MWe</td>
-                    <td className="px-4 py-2.5 text-right font-bold text-yellow-300">{kNom.totalPower_MW} MWe</td>
-                    <td className="px-4 py-2.5 text-right">{k120.totalPower_MW} MWe</td>
-                    <td className="px-4 py-2.5 font-sans text-slate-400">SWG-501 ({eqById('SWG-501')?.parameters['Rated Transformer']}, 11 kV / 480 V)</td>
-                  </tr>
-                  <tr>
-                    <td className="px-4 py-2.5 font-sans text-slate-200 font-medium">Cooling Water Circulation</td>
-                    <td className="px-4 py-2.5 text-right">{k50.cwCirculation_m3h} m³/h</td>
-                    <td className="px-4 py-2.5 text-right font-bold text-cyan-300">{kNom.cwCirculation_m3h} m³/h</td>
-                    <td className="px-4 py-2.5 text-right">{k120.cwCirculation_m3h} m³/h</td>
-                    <td className="px-4 py-2.5 font-sans text-slate-400">CT-401 ({eqById('CT-401')?.geometry.cells} cells) + P-401 ({basis.cwSupplyTemp_C}→{basis.cwSupplyTemp_C + basis.cwDeltaT_C}°C)</td>
-                  </tr>
-                  <tr>
-                    <td className="px-4 py-2.5 font-sans text-slate-200 font-medium">Raw Make-Up Water (Evap + Blowdown)</td>
-                    <td className="px-4 py-2.5 text-right">{k50.cwMakeup_m3h} m³/h</td>
-                    <td className="px-4 py-2.5 text-right font-bold text-sky-300">{kNom.cwMakeup_m3h} m³/h</td>
-                    <td className="px-4 py-2.5 text-right">{k120.cwMakeup_m3h} m³/h</td>
-                    <td className="px-4 py-2.5 font-sans text-slate-400">Filtered industrial water (COC = 4.0)</td>
-                  </tr>
-                  <tr>
-                    <td className="px-4 py-2.5 font-sans text-slate-200 font-medium">MEA Solvent Make-Up</td>
-                    <td className="px-4 py-2.5 text-right">{(k50.co2Captured_tph * 1.6).toFixed(1)} kg/h</td>
-                    <td className="px-4 py-2.5 text-right font-bold text-emerald-300">{(kNom.co2Captured_tph * 1.6).toFixed(1)} kg/h</td>
-                    <td className="px-4 py-2.5 text-right">{(k120.co2Captured_tph * 1.6).toFixed(1)} kg/h</td>
-                    <td className="px-4 py-2.5 font-sans text-slate-400">TK-501 Storage Tank (~1.6 kg MEA / tCO₂)</td>
-                  </tr>
-                  <tr>
-                    <td className="px-4 py-2.5 font-sans text-slate-200 font-medium">Instrument Air &amp; N₂ Blanketing</td>
-                    <td className="px-4 py-2.5 text-right">140 / 35 Nm³/h</td>
-                    <td className="px-4 py-2.5 text-right font-bold text-slate-200">180 / 45 Nm³/h</td>
-                    <td className="px-4 py-2.5 text-right">210 / 55 Nm³/h</td>
-                    <td className="px-4 py-2.5 font-sans text-slate-400">Oil-free IA @ 7 barg (-40°C dewpoint) + 99.5% N₂</td>
-                  </tr>
+                  {isDac ? (
+                    <>
+                      <tr>
+                        <td className="px-4 py-2.5 font-sans text-slate-200 font-medium">TVSA Desorption Thermal Duty ({basis.dacThermalEnergy_GJpt ?? 8.0} GJ/t)</td>
+                        <td className="px-4 py-2.5 text-right">{k50.reboilerDuty_MW} MWth</td>
+                        <td className="px-4 py-2.5 text-right font-bold text-orange-300">{kNom.reboilerDuty_MW} MWth</td>
+                        <td className="px-4 py-2.5 text-right">{k120.reboilerDuty_MW} MWth</td>
+                        <td className="px-4 py-2.5 font-sans text-slate-400">HP-301 Heat Pump ({kNom.steamSavedByHP_pct}%) + BLR-301 Trim ({kNom.lpSteamFlow_tph} t/h)</td>
+                      </tr>
+                      <tr>
+                        <td className="px-4 py-2.5 font-sans text-slate-200 font-medium">Renewable Electrical Power (Total Plant)</td>
+                        <td className="px-4 py-2.5 text-right">{k50.totalPower_MW} MWe</td>
+                        <td className="px-4 py-2.5 text-right font-bold text-yellow-300">{kNom.totalPower_MW} MWe</td>
+                        <td className="px-4 py-2.5 text-right">{k120.totalPower_MW} MWe</td>
+                        <td className="px-4 py-2.5 font-sans text-slate-400">SWG-601 Renewable PPA Substation (13.8 kV / 480 V)</td>
+                      </tr>
+                      <tr>
+                        <td className="px-4 py-2.5 font-sans text-slate-200 font-medium">Cooling Water Circulation (CT-501)</td>
+                        <td className="px-4 py-2.5 text-right">{k50.cwCirculation_m3h} m³/h</td>
+                        <td className="px-4 py-2.5 text-right font-bold text-cyan-300">{kNom.cwCirculation_m3h} m³/h</td>
+                        <td className="px-4 py-2.5 text-right">{k120.cwCirculation_m3h} m³/h</td>
+                        <td className="px-4 py-2.5 font-sans text-slate-400">CT-501 ({eqById('CT-501')?.geometry.cells} cells) + P-501 ({basis.cwSupplyTemp_C}→{basis.cwSupplyTemp_C + basis.cwDeltaT_C}°C)</td>
+                      </tr>
+                      <tr>
+                        <td className="px-4 py-2.5 font-sans text-slate-200 font-medium">Atmospheric Water Harvested (Co-Product)</td>
+                        <td className="px-4 py-2.5 text-right text-emerald-300">+{allCases.TURNDOWN_50.streams.find(s => s.id === 'S-08')?.massFlow_tph ?? 0} m³/h</td>
+                        <td className="px-4 py-2.5 text-right font-bold text-emerald-300">+{allCases.NOMINAL.streams.find(s => s.id === 'S-08')?.massFlow_tph ?? 0} m³/h</td>
+                        <td className="px-4 py-2.5 text-right text-emerald-300">+{allCases.TURNUP_120.streams.find(s => s.id === 'S-08')?.massFlow_tph ?? 0} m³/h</td>
+                        <td className="px-4 py-2.5 font-sans text-slate-400">TK-601 Distilled H₂O — offsets CW make-up ({kNom.cwMakeup_m3h} m³/h)</td>
+                      </tr>
+                      <tr>
+                        <td className="px-4 py-2.5 font-sans text-slate-200 font-medium">Solid-Amine Sorbent Replacement</td>
+                        <td className="px-4 py-2.5 text-right">{(k50.co2Captured_tph * 1.8).toFixed(1)} kg/h</td>
+                        <td className="px-4 py-2.5 text-right font-bold text-emerald-300">{(kNom.co2Captured_tph * 1.8).toFixed(1)} kg/h</td>
+                        <td className="px-4 py-2.5 text-right">{(k120.co2Captured_tph * 1.8).toFixed(1)} kg/h</td>
+                        <td className="px-4 py-2.5 font-sans text-slate-400">Solid-Amine Monolith cartridges (~1.8 kg/tCO₂, 3-yr bed life)</td>
+                      </tr>
+                      <tr>
+                        <td className="px-4 py-2.5 font-sans text-slate-200 font-medium">N₂ Oxidation Protection Purge &amp; IA</td>
+                        <td className="px-4 py-2.5 text-right">Standby (8.5b)</td>
+                        <td className="px-4 py-2.5 text-right font-bold text-slate-200">50 kg/h trickle</td>
+                        <td className="px-4 py-2.5 text-right">Auto-Purge Ready</td>
+                        <td className="px-4 py-2.5 font-sans text-slate-400">V-601 99.9% N₂ Oxidation Guard Skid (XV-601) + 7 barg IA</td>
+                      </tr>
+                    </>
+                  ) : (
+                    <>
+                      <tr>
+                        <td className="px-4 py-2.5 font-sans text-slate-200 font-medium">LP Saturated Steam (3.5 bara)</td>
+                        <td className="px-4 py-2.5 text-right">{k50.lpSteamFlow_tph} t/h</td>
+                        <td className="px-4 py-2.5 text-right font-bold text-orange-300">{kNom.lpSteamFlow_tph} t/h</td>
+                        <td className="px-4 py-2.5 text-right">{k120.lpSteamFlow_tph} t/h</td>
+                        <td className="px-4 py-2.5 font-sans text-slate-400">BLR-201 Boiler ({kNom.steamSavedByHP_pct}% saved by HP-301)</td>
+                      </tr>
+                      <tr>
+                        <td className="px-4 py-2.5 font-sans text-slate-200 font-medium">Electrical Power (Total Plant)</td>
+                        <td className="px-4 py-2.5 text-right">{k50.totalPower_MW} MWe</td>
+                        <td className="px-4 py-2.5 text-right font-bold text-yellow-300">{kNom.totalPower_MW} MWe</td>
+                        <td className="px-4 py-2.5 text-right">{k120.totalPower_MW} MWe</td>
+                        <td className="px-4 py-2.5 font-sans text-slate-400">SWG-501 ({eqById('SWG-501')?.parameters['Rated Transformer']}, 11 kV / 480 V)</td>
+                      </tr>
+                      <tr>
+                        <td className="px-4 py-2.5 font-sans text-slate-200 font-medium">Cooling Water Circulation</td>
+                        <td className="px-4 py-2.5 text-right">{k50.cwCirculation_m3h} m³/h</td>
+                        <td className="px-4 py-2.5 text-right font-bold text-cyan-300">{kNom.cwCirculation_m3h} m³/h</td>
+                        <td className="px-4 py-2.5 text-right">{k120.cwCirculation_m3h} m³/h</td>
+                        <td className="px-4 py-2.5 font-sans text-slate-400">CT-401 ({eqById('CT-401')?.geometry.cells} cells) + P-401 ({basis.cwSupplyTemp_C}→{basis.cwSupplyTemp_C + basis.cwDeltaT_C}°C)</td>
+                      </tr>
+                      <tr>
+                        <td className="px-4 py-2.5 font-sans text-slate-200 font-medium">Raw Make-Up Water (Evap + Blowdown)</td>
+                        <td className="px-4 py-2.5 text-right">{k50.cwMakeup_m3h} m³/h</td>
+                        <td className="px-4 py-2.5 text-right font-bold text-sky-300">{kNom.cwMakeup_m3h} m³/h</td>
+                        <td className="px-4 py-2.5 text-right">{k120.cwMakeup_m3h} m³/h</td>
+                        <td className="px-4 py-2.5 font-sans text-slate-400">Filtered industrial water (COC = 4.0)</td>
+                      </tr>
+                      <tr>
+                        <td className="px-4 py-2.5 font-sans text-slate-200 font-medium">{isSaf ? 'FT & Hydrocracker Catalyst Make-Up' : 'MEA Solvent Make-Up'}</td>
+                        <td className="px-4 py-2.5 text-right">{(k50.co2Captured_tph * 1.6).toFixed(1)} kg/h</td>
+                        <td className="px-4 py-2.5 text-right font-bold text-emerald-300">{(kNom.co2Captured_tph * 1.6).toFixed(1)} kg/h</td>
+                        <td className="px-4 py-2.5 text-right">{(k120.co2Captured_tph * 1.6).toFixed(1)} kg/h</td>
+                        <td className="px-4 py-2.5 font-sans text-slate-400">{isSaf ? 'Co/Al₂O₃ FT + Pt/SAPO-11 HCU catalyst charge' : 'TK-501 Storage Tank (~1.6 kg MEA / tCO₂)'}</td>
+                      </tr>
+                      <tr>
+                        <td className="px-4 py-2.5 font-sans text-slate-200 font-medium">Instrument Air &amp; N₂ Blanketing</td>
+                        <td className="px-4 py-2.5 text-right">140 / 35 Nm³/h</td>
+                        <td className="px-4 py-2.5 text-right font-bold text-slate-200">180 / 45 Nm³/h</td>
+                        <td className="px-4 py-2.5 text-right">210 / 55 Nm³/h</td>
+                        <td className="px-4 py-2.5 font-sans text-slate-400">Oil-free IA @ 7 barg (-40°C dewpoint) + 99.5% N₂</td>
+                      </tr>
+                    </>
+                  )}
                 </tbody>
               </table>
             </div>
@@ -771,7 +941,7 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
             <div className="rounded-xl border border-red-900/50 bg-slate-900/80 overflow-hidden">
               <div className="px-4 py-2.5 bg-red-950/40 border-b border-red-900/50 font-bold text-red-200 flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
-                  <Flame className="w-4 h-4 text-red-400" /> {isSaf ? 'PSV-301 FT Reactor Relief Comparison (API 520 / 521)' : 'PSV-103 Stripper Relief Load Comparison (API 520 / 521)'}
+                  <Flame className="w-4 h-4 text-red-400" /> {isDac ? 'PSV-401 CO₂ Train Relief Comparison (API 520 / 521)' : isSaf ? 'PSV-301 FT Reactor Relief Comparison (API 520 / 521)' : 'PSV-103 Stripper Relief Load Comparison (API 520 / 521)'}
                 </span>
                 <span className="font-mono text-amber-300">Selected API 526 Orifice: &quot;{kNom.psvOrificeLetter}&quot;</span>
               </div>
@@ -785,13 +955,19 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800">
-                  {(
-                    [
-                      ['SAFETY_BLOCKED_OUTLET', 'Full reboiler vapor generation; PAH-105 trips BLR-201 & HP-301 (SIL-2).'],
-                      ['SAFETY_CW_FAILURE', 'Loss of E-103 overhead condensation; PAL-402 trips K-601 & cuts steam.'],
-                      ['SAFETY_COMP_TRIP', 'Downstream K-601 trip / ESDV closure; ASV-601 & PSV-103 relieve CO₂.'],
-                      ['SAFETY_FIRE', 'API 521 external pool fire on C-103 insulated wetted surface (F=0.3).'],
-                    ] as const
+                  {(isDac
+                    ? ([
+                        ['SAFETY_BLOCKED_OUTLET', 'Export ESDV-402 closure during full K-401 compression; PAHH-401 trips K-401 & PSV-401 relieves CO₂.'],
+                        ['SAFETY_CW_FAILURE', 'Loss of P-501 cooling water to E-201 & K-401 intercoolers; PALL-501 trips HP-301/BLR-301 & K-401.'],
+                        ['SAFETY_COMP_TRIP', 'VP-201 vacuum loss / O₂ ingress while A-102 is at 95 °C; AT-103 & TAHH-103 cut heat & inject N₂ from V-601.'],
+                        ['SAFETY_FIRE', 'API 521 external fire on CO₂ export surge/bullet V-402; PSV-401 relieves at 121% MAWP.'],
+                      ] as const)
+                    : ([
+                        ['SAFETY_BLOCKED_OUTLET', 'Full reboiler vapor generation; PAH-105 trips BLR-201 & HP-301 (SIL-2).'],
+                        ['SAFETY_CW_FAILURE', 'Loss of E-103 overhead condensation; PAL-402 trips K-601 & cuts steam.'],
+                        ['SAFETY_COMP_TRIP', 'Downstream K-601 trip / ESDV closure; ASV-601 & PSV-103 relieve CO₂.'],
+                        ['SAFETY_FIRE', 'API 521 external pool fire on C-103 insulated wetted surface (F=0.3).'],
+                      ] as const)
                   ).map(([cid, note]) => {
                     const snap = allCases[cid];
                     const psv = snap.equipment.find((e) => e.kind === 'psv');
@@ -823,32 +999,71 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800 text-slate-300">
-                  <tr>
-                    <td className="px-3 py-2 font-semibold text-cyan-300">C-103 · High Pressure</td>
-                    <td className="px-3 py-2">Blocked overhead PCV-105 or K-601 compressor trip</td>
-                    <td className="px-3 py-2">Stripper overpressure &gt; {eqById('C-103')?.designPressure_bara} bara MAWP</td>
-                    <td className="px-3 py-2">PAH-105 (SIL-2) steam/HP cutoff + PSV-103 (API Orifice &quot;{kNom.psvOrificeLetter}&quot;)</td>
-                  </tr>
-                  <tr>
-                    <td className="px-3 py-2 font-semibold text-cyan-300">CT-401 · No CW Flow</td>
-                    <td className="px-3 py-2">Power outage or CW pump P-401 trip</td>
-                    <td className="px-3 py-2">E-103 / K-601 intercoolers overheat; PSV-103 lifts</td>
-                    <td className="px-3 py-2">2×50%+1 spare P-401, PAL-402 auto-trip of K-601 &amp; reboiler turndown</td>
-                  </tr>
-                  <tr>
-                    <td className="px-3 py-2 font-semibold text-cyan-300">D-601 · High Moisture</td>
-                    <td className="px-3 py-2">Mol-sieve bed breakthrough (&gt;30 ppmv H₂O)</td>
-                    <td className="px-3 py-2">Carbonic acid corrosion / cryogenic hydrate plugging</td>
-                    <td className="px-3 py-2">Online dewpoint analyzer AT-602 high-high alarm + ESDV-605 isolation</td>
-                  </tr>
-                  <tr>
-                    <td className="px-3 py-2 font-semibold text-cyan-300">
-                      {isLiq ? 'E-605 · NH₃ / Cold Leak' : 'P-601 · Dense CO₂ Release'}
-                    </td>
-                    <td className="px-3 py-2">Flange/seal leak on {isLiq ? 'NH₃ chiller or -28°C CO₂' : `${basis.pipelineExportP_bara} bara 900# CO₂ line`}</td>
-                    <td className="px-3 py-2">CO₂ asphyxiation plume / Joule-Thomson dry-ice embrittlement</td>
-                    <td className="px-3 py-2">Perimeter CO₂{isLiq ? '/NH₃' : ''} gas detectors, ESDV-605/606 sectionalization, LTCS piping</td>
-                  </tr>
+                  {isDac ? (
+                    <>
+                      <tr>
+                        <td className="px-3 py-2 font-semibold text-cyan-300">A-102 · High Temp / O₂ Ingress</td>
+                        <td className="px-3 py-2">VP-201 trip, air damper leak, or TCV-301 stuck open at 95 °C</td>
+                        <td className="px-3 py-2">Irreversible solid-amine sorbent oxidation (&gt;115 °C / O₂ &gt; 0.5%)</td>
+                        <td className="px-3 py-2">TAHH-103 (SIL-2) &amp; AT-103 (SIL-2) cut HP-301/BLR-301 + open XV-601 N₂ purge (V-601)</td>
+                      </tr>
+                      <tr>
+                        <td className="px-3 py-2 font-semibold text-cyan-300">K-401 · Blocked CO₂ Discharge</td>
+                        <td className="px-3 py-2">Spurious ESDV-402 closure or downstream pipeline block</td>
+                        <td className="px-3 py-2">CO₂ compressor overpressure &gt; {eqById('K-401')?.designPressure_bara} bara MAWP</td>
+                        <td className="px-3 py-2">PAHH-401 (SIL-2) K-401 trip + PSV-401 (API Orifice &quot;{kNom.psvOrificeLetter}&quot;)</td>
+                      </tr>
+                      <tr>
+                        <td className="px-3 py-2 font-semibold text-cyan-300">CT-501 · No CW Flow</td>
+                        <td className="px-3 py-2">Power outage or CW pump P-501 trip</td>
+                        <td className="px-3 py-2">E-201 condenser &amp; K-401 intercoolers overheat; vacuum degrades</td>
+                        <td className="px-3 py-2">2×100% spared P-501, PALL-501 (SIL-1) auto-trip of HP-301, BLR-301 &amp; K-401</td>
+                      </tr>
+                      <tr>
+                        <td className="px-3 py-2 font-semibold text-cyan-300">D-401 · High CO₂ Moisture</td>
+                        <td className="px-3 py-2">3A Mol-sieve dryer bed breakthrough (&gt;30 ppmv H₂O)</td>
+                        <td className="px-3 py-2">Pipeline carbonic acid corrosion / cryogenic hydrate plugging</td>
+                        <td className="px-3 py-2">Online dewpoint analyzer AT-401 high-high alarm + ESDV-402 isolation</td>
+                      </tr>
+                      <tr>
+                        <td className="px-3 py-2 font-semibold text-cyan-300">
+                          {isLiq ? 'V-402 · Cryo CO₂ Leak' : 'P-401 / V-402 · Dense CO₂ Release'}
+                        </td>
+                        <td className="px-3 py-2">Flange/seal leak on {isLiq ? '-28 °C / 15.5 bara liquid CO₂ line' : `${basis.pipelineExportP_bara} bara 900# CO₂ line`}</td>
+                        <td className="px-3 py-2">CO₂ asphyxiation plume / Joule-Thomson dry-ice embrittlement (-56 °C)</td>
+                        <td className="px-3 py-2">Perimeter CO₂ gas detectors, TALL-402 (SIL-1), ESDV-402 sectionalization, LTCS piping</td>
+                      </tr>
+                    </>
+                  ) : (
+                    <>
+                      <tr>
+                        <td className="px-3 py-2 font-semibold text-cyan-300">C-103 · High Pressure</td>
+                        <td className="px-3 py-2">Blocked overhead PCV-105 or K-601 compressor trip</td>
+                        <td className="px-3 py-2">Stripper overpressure &gt; {eqById('C-103')?.designPressure_bara} bara MAWP</td>
+                        <td className="px-3 py-2">PAH-105 (SIL-2) steam/HP cutoff + PSV-103 (API Orifice &quot;{kNom.psvOrificeLetter}&quot;)</td>
+                      </tr>
+                      <tr>
+                        <td className="px-3 py-2 font-semibold text-cyan-300">CT-401 · No CW Flow</td>
+                        <td className="px-3 py-2">Power outage or CW pump P-401 trip</td>
+                        <td className="px-3 py-2">E-103 / K-601 intercoolers overheat; PSV-103 lifts</td>
+                        <td className="px-3 py-2">2×50%+1 spare P-401, PAL-402 auto-trip of K-601 &amp; reboiler turndown</td>
+                      </tr>
+                      <tr>
+                        <td className="px-3 py-2 font-semibold text-cyan-300">D-601 · High Moisture</td>
+                        <td className="px-3 py-2">Mol-sieve bed breakthrough (&gt;30 ppmv H₂O)</td>
+                        <td className="px-3 py-2">Carbonic acid corrosion / cryogenic hydrate plugging</td>
+                        <td className="px-3 py-2">Online dewpoint analyzer AT-602 high-high alarm + ESDV-605 isolation</td>
+                      </tr>
+                      <tr>
+                        <td className="px-3 py-2 font-semibold text-cyan-300">
+                          {isLiq ? 'E-605 · NH₃ / Cold Leak' : 'P-601 · Dense CO₂ Release'}
+                        </td>
+                        <td className="px-3 py-2">Flange/seal leak on {isLiq ? 'NH₃ chiller or -28°C CO₂' : `${basis.pipelineExportP_bara} bara 900# CO₂ line`}</td>
+                        <td className="px-3 py-2">CO₂ asphyxiation plume / Joule-Thomson dry-ice embrittlement</td>
+                        <td className="px-3 py-2">Perimeter CO₂{isLiq ? '/NH₃' : ''} gas detectors, ESDV-605/606 sectionalization, LTCS piping</td>
+                      </tr>
+                    </>
+                  )}
                 </tbody>
               </table>
             </div>
@@ -892,11 +1107,13 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
               <div className="rounded-xl border border-amber-900/60 bg-amber-950/25 p-3.5">
                 <div className="text-[10px] font-mono text-amber-400 uppercase font-bold">Annual Operating Cost</div>
                 <div className="text-2xl font-mono font-bold text-amber-300 mt-1">${cost.annualOpex_MUSD}M/yr</div>
-                <div className="text-[11px] font-mono text-slate-400 mt-0.5">8,000 h/yr · $65/MWh · $18/t stm</div>
+                <div className="text-[11px] font-mono text-slate-400 mt-0.5">
+                  {isDac ? '8,000 h/yr · $45/MWh PPA · $38/t Sorbent' : isSaf ? '8,000 h/yr · $55/MWh · $0.19/Nm³ CH₄' : '8,000 h/yr · $65/MWh · $18/t stm'}
+                </div>
               </div>
               <div className="rounded-xl border border-purple-900/60 bg-purple-950/25 p-3.5">
                 <div className="text-[10px] font-mono text-purple-400 uppercase font-bold">
-                  {isSaf ? 'Min. SAF Price (MESP)' : 'Levelized Capture Cost'}
+                  {isSaf ? 'Min. SAF Price (MESP)' : isDac ? 'Levelized DAC Cost (LCOD)' : 'Levelized Capture Cost'}
                 </div>
                 <div className="text-2xl font-mono font-bold text-purple-300 mt-1">
                   ${cost.lcoc_USD_per_tCO2}{isSaf ? '/gal' : '/t'}
@@ -1126,7 +1343,56 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
               <h2 className="text-xl font-bold text-slate-100 mt-0.5">Standard Operating Procedures (SOPs)</h2>
             </div>
 
-            {[
+            {(isDac
+              ? [
+                  {
+                    code: 'SOP-01',
+                    title: 'Cold Start-Up & 3-Bank Solid-Amine TVSA Commissioning',
+                    steps: [
+                      <>Verify Renewable Substation <TagBtn id="SWG-601" />, Instrument Air (7 barg), and N₂ Oxidation Guard <TagBtn id="V-601" /> (pressurized ≥ 8.5 bara, 99.9% N₂).</>,
+                      <>Start Cooling Tower <TagBtn id="CT-501" /> fans and CW Pumps <TagBtn id="P-501" />; confirm CW header at 4.2 bara and supply temp ≤ {basis.cwSupplyTemp_C} °C.</>,
+                      <>Warm TES Buffer <TagBtn id="TK-301" /> to 105 °C via {(basis.dacHeatPumpEnabled ?? true) ? <><TagBtn id="HP-301" /> and </> : null}<TagBtn id="BLR-301" />; verify Thermal Manifold <TagBtn id="E-301" /> readiness.</>,
+                      <>Start Axial Air Fan Array <TagBtn id="B-101" /> across Prefilter <TagBtn id="F-101" /> and Bank A <TagBtn id="A-101" /> to load solid-amine monoliths with ambient air CO₂ ({basis.ambientCO2_ppm ?? 450} ppmv, {basis.dacCaptureFrac_pct ?? 60}% capture).</>,
+                      <>Seal Bank B <TagBtn id="A-102" />, start Dry Screw Vacuum Pump <TagBtn id="VP-201" /> to pull {basis.desorptionVac_bara ?? 0.2} bara (confirm AT-103 O₂ &lt; 0.5% before heating), then open TCV-301 to heat bed to {basis.desorptionTemp_C ?? 95} °C.</>,
+                      <>Route condensed atmospheric water from <TagBtn id="V-201" /> to <TagBtn id="TK-601" />, start CO₂ Compressor <TagBtn id="K-401" />, align 3A Mol-Sieve Dryer <TagBtn id="D-401" /> (&lt;30 ppmv H₂O), bring <TagBtn id="U-401" /> online, and open export via <TagBtn id="V-402" />.</>,
+                    ],
+                  },
+                  {
+                    code: 'SOP-02',
+                    title: 'Normal Steady-State Cycling (100% Nominal — 60-Min TVSA)',
+                    steps: [
+                      <>Monitor continuous 3-bank staggered TVSA sequencing (<TagBtn id="A-101" /> Ads / <TagBtn id="A-102" /> Des / <TagBtn id="A-103" /> Cool) holding {kNom.co2Captured_tpd} TPD CO₂ and &lt;115 °C solid-amine oxidation ceiling.</>,
+                      <>Check Prefilter <TagBtn id="F-101" /> ΔP (replace pleated media if ΔP &gt; 120 Pa) and verify Atmospheric Water Harvest in <TagBtn id="TK-601" /> offsets <TagBtn id="CT-501" /> make-up.</>,
+                      <>Verify Dryer <TagBtn id="D-401" /> analyzer AT-401 reads &lt;30 ppmv H₂O and log MRV custody flow FT-402 on <TagBtn id="V-402" /> for IRA 45Q / Frontier CDR verification.</>,
+                    ],
+                  },
+                  {
+                    code: 'SOP-03',
+                    title: 'Renewable Curtailment (50% Turndown) & Humid Summer Peak (120%)',
+                    steps: [
+                      <><strong>At 50% Turndown ({k50.co2Captured_tpd} TPD):</strong> Park half of modular contactor banks in sealed ambient standby; run <TagBtn id="VP-201" /> &amp; <TagBtn id="K-401" /> on VFD/anti-surge control to follow wind/solar availability.</>,
+                      <><strong>At 120% Humid Summer Peak ({k120.co2Captured_tpd} TPD):</strong> Increased ambient RH boosts water co-adsorption; verify <TagBtn id="E-201" /> condensation duty, <TagBtn id="V-201" /> drain capacity LCV-201, and <TagBtn id="CT-501" /> full fan speed.</>,
+                    ],
+                  },
+                  {
+                    code: 'SOP-04',
+                    title: 'Normal Planned Shutdown & Solid-Amine Sorbent Preservation',
+                    steps: [
+                      <>Complete active desorption cycle on <TagBtn id="A-102" />, stop heating (<TagBtn id="HP-301" /> / <TagBtn id="BLR-301" />), and cool all solid-amine beds below 45 °C under vacuum or N₂ blanket from <TagBtn id="V-601" /> BEFORE opening ambient air dampers.</>,
+                      <>Unload <TagBtn id="K-401" />, stop <TagBtn id="U-401" /> and <TagBtn id="VP-201" />, close export ESDV-402 on <TagBtn id="V-402" />, and secure <TagBtn id="B-101" /> air intake dampers.</>,
+                    ],
+                  },
+                  {
+                    code: 'SOP-05',
+                    title: 'Emergency Shutdown (ESD) — Vacuum Loss / O₂ Ingress, CW Loss & Blocked CO₂',
+                    steps: [
+                      <><strong>Initiation:</strong> Automatic SIL-2 trip via AT-103 (&gt;0.5% O₂ in hot bed), TAHH-103 (&gt;115 °C), PAHH-401 (K-401 High-High P), or PALL-501 (CW Loss) — OR manual ESD pushbutton.</>,
+                      <>Confirm immediate thermal cutoff on <TagBtn id="HP-301" /> / <TagBtn id="BLR-301" />, automatic N₂ inert purge from <TagBtn id="V-601" /> (XV-601 open) into <TagBtn id="A-102" />, trip of <TagBtn id="K-401" />, and closure of ESDV-402.</>,
+                      <>If CO₂ train pressure exceeds MAWP, confirm <TagBtn id="PSV-401" /> lifts cleanly (ZS-401) and verify perimeter CO₂ gas detectors clear before field re-entry.</>,
+                    ],
+                  },
+                ]
+              : [
               {
                 code: 'SOP-01',
                 title: 'Cold Start-Up & Solvent Loop Commissioning',
@@ -1175,7 +1441,7 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
                   <>If Stripper pressure exceeds MAWP ({eqById('C-103')?.designPressure_bara} bara), verify <TagBtn id="PSV-103" /> lifts cleanly (ZSO-103 open) and monitor area CO₂{isLiq ? '/NH₃' : ''} detectors before re-entry.</>,
                 ],
               },
-            ].map((sop) => (
+            ]).map((sop) => (
               <div key={sop.code} className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-2">
                 <div className="flex items-center gap-2">
                   <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">

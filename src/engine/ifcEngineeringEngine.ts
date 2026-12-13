@@ -87,7 +87,7 @@ function getAsmeMaterialProps(material: string, designT_C: number): {
 
 export function computeAsmeVessels(model: SolvedPlantModel): AsmeVesselCalc[] {
   const vesselKinds = new Set(['column', 'vessel', 'bullet', 'reactor', 'exchanger', 'reboiler', 'boiler', 'dryer', 'tank']);
-  const isLiqCO2 = model.plantId === 'AMINE_CO2CCS' && model.basis.co2ExportMode === 'LIQUEFACTION_MINUS28C';
+  const isLiqCO2 = (model.plantId === 'AMINE_CO2CCS' || model.plantId === 'DAC_TSA') && model.basis.co2ExportMode === 'LIQUEFACTION_MINUS28C';
   const rows: AsmeVesselCalc[] = [];
 
   for (const eq of model.active.equipment) {
@@ -230,6 +230,7 @@ function pickApiOrifice(req_cm2: number): { letter: string; size: string } {
 
 export function buildReliefRegister(model: SolvedPlantModel, vessels: AsmeVesselCalc[]): ReliefDeviceRow[] {
   const isSaf = model.plantId === 'BIOGAS_SAF';
+  const isDac = model.plantId === 'DAC_TSA';
   const nom = model.allCases.NOMINAL;
   const kpis = nom.kpis;
   const rows: ReliefDeviceRow[] = [];
@@ -259,7 +260,12 @@ export function buildReliefRegister(model: SolvedPlantModel, vessels: AsmeVessel
       load_tph = Math.max(0.15, 1.8 * scaleRef);
       dest = 'Closed Drain / Sump';
     } else if (eq.kind === 'column') {
-      govCase = eq.tag === 'C-103' || eq.tag === 'C-401' ? 'Cooling Water Failure + Reboiler Runaway' : 'Blocked Vapor Outlet';
+      govCase =
+        model.plantId === 'DAC_TSA'
+          ? 'TVSA Desorption Steam Overpressure / Vacuum Break'
+          : eq.tag === 'C-103' || eq.tag === 'C-401'
+          ? 'Cooling Water Failure + Reboiler Runaway'
+          : 'Blocked Vapor Outlet';
       load_tph = Math.max(0.5, (eq.tag === 'C-103' ? 28 : 18) * scaleRef);
       overP = 1.1;
       devType = 'Pilot-Operated PSV';
@@ -505,6 +511,7 @@ function pickCable(fla_A: number, voltage_V: number): string {
 
 export function buildElectricalSld(model: SolvedPlantModel): ElectricalSldSummary {
   const isSaf = model.plantId === 'BIOGAS_SAF';
+  const isDac = model.plantId === 'DAC_TSA';
   const t120 = model.allCases.TURNUP_120;
   const loads: ElectricalLoadRow[] = [];
   let genOffset_kW = 0;
@@ -549,6 +556,8 @@ export function buildElectricalSld(model: SolvedPlantModel): ElectricalSldSummar
       ? eq.subPackage === 'STEAM_POWER'
         ? 'Unclassified (Safe)'
         : 'Class I Div 2, Groups B/C/D (H₂/Syngas/HC)'
+      : isDac
+      ? 'Unclassified (Non-Flammable Air / CO₂)'
       : 'Unclassified (Non-Flammable CO₂/Amine)';
 
     loads.push({
@@ -572,9 +581,9 @@ export function buildElectricalSld(model: SolvedPlantModel): ElectricalSldSummar
   // Always include DCS / SIS / Analyzer UPS Load
   const ups_kW = isSaf ? 45 : 35;
   loads.push({
-    tag: 'UPS-501',
+    tag: isDac ? 'UPS-601' : 'UPS-501',
     name: 'DCS / SIS Safety PLC & Critical Analyzers UPS',
-    subPackage: isSaf ? 'UTILITIES_H2' : 'UTILITIES',
+    subPackage: isSaf ? 'UTILITIES_H2' : isDac ? 'UTILITIES_DAC' : 'UTILITIES',
     bus: '120V UPS / SIS',
     voltage_V: 480,
     shaftPower_kW: ups_kW,

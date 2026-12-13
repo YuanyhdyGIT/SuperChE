@@ -894,9 +894,13 @@ export function solveDacTsaModel(
       };
     };
 
+    const airDuctCount = Math.max(1, Math.ceil(tc.ambientAir_Nm3h / 85000));
+    const perDuctAirMass = tc.ambientAir_tph / airDuctCount;
+    const perDuctAirDMass = t120.ambientAir_tph / airDuctCount;
+
     const streams: StreamEdge[] = [
-      mkStream({ id: 'S-01', code: 'AIR', name: `Ambient Air Feed (${basis.ambientCO2_ppm ?? 450} ppmv, ${basis.ambientRH_pct ?? 75}% RH)`, fromId: 'F-101', toId: 'B-101', phase: 'Gas', spec: 'CS150', mass: tc.ambientAir_tph, rho: 1.22, dMass: t120.ambientAir_tph, vTarg: 16, vMax: 24, temp: basis.ambientTemp_C ?? 15, pres: 1.013, co2: tc.airCo2_wtPct, h2o: tc.airH2o_wtPct, n2: tc.airOther_wtPct, mw: 0 }),
-      mkStream({ id: 'S-02', code: 'AIR', name: 'Pressurized Ambient Air to TVSA Bank A', fromId: 'B-101', toId: 'A-101', phase: 'Gas', spec: 'CS150', mass: tc.ambientAir_tph, rho: 1.22, dMass: t120.ambientAir_tph, vTarg: 16, vMax: 24, temp: (basis.ambientTemp_C ?? 15) + 1, pres: 1.015, co2: tc.airCo2_wtPct, h2o: tc.airH2o_wtPct, n2: tc.airOther_wtPct, mw: tc.airFanPower_kW / 1000 }),
+      mkStream({ id: 'S-01', code: 'AIR', name: `Ambient Air Plenum (${airDuctCount}× Ducts, ${basis.ambientCO2_ppm ?? 450} ppmv, ${basis.ambientRH_pct ?? 75}% RH)`, fromId: 'F-101', toId: 'B-101', phase: 'Gas', spec: 'CS150', mass: perDuctAirMass, rho: 1.22, dMass: perDuctAirDMass, vTarg: 12, vMax: 20, temp: basis.ambientTemp_C ?? 15, pres: 1.013, co2: tc.airCo2_wtPct, h2o: tc.airH2o_wtPct, n2: tc.airOther_wtPct, mw: 0 }),
+      mkStream({ id: 'S-02', code: 'AIR', name: `Fan Discharge Plenum (${airDuctCount}× Ducts) to TVSA Bank A`, fromId: 'B-101', toId: 'A-101', phase: 'Gas', spec: 'CS150', mass: perDuctAirMass, rho: 1.22, dMass: perDuctAirDMass, vTarg: 12, vMax: 20, temp: (basis.ambientTemp_C ?? 15) + 1, pres: 1.015, co2: tc.airCo2_wtPct, h2o: tc.airH2o_wtPct, n2: tc.airOther_wtPct, mw: tc.airFanPower_kW / 1000 }),
       mkStream({ id: 'S-03', code: 'CYC', name: 'Loaded Sorbent Bank Switch (A → B)', fromId: 'A-101', toId: 'A-102', phase: 'Gas', spec: 'SS316L-150', mass: tc.co2Captured_tph + tc.waterHarvest_tph, rho: 1.5, dMass: t120.co2Captured_tph + t120.waterHarvest_tph, vTarg: 14, vMax: 22, temp: 22, pres: 1.01, co2: 40, h2o: 58, n2: 2, mw: 0.1 }),
       mkStream({ id: 'S-04', code: 'CYC', name: 'Regenerated Sorbent Cooling (B → C)', fromId: 'A-102', toId: 'A-103', phase: 'Gas', spec: 'SS316L-150', mass: tc.desorbSteam_tph * 0.2, rho: 0.8, dMass: t120.desorbSteam_tph * 0.2, vTarg: 18, vMax: 26, temp: desorbT, pres: 0.5, co2: 5, h2o: 95, n2: 0, mw: tc.thermalDuty_MW * 0.15 }),
       mkStream({ id: 'S-05', code: 'DES', name: 'Vacuum Desorption Wet CO₂ (0.20 bara)', fromId: 'A-102', toId: 'E-201', phase: 'Gas', spec: 'SS316L-150', mass: tc.co2Captured_tph + tc.waterHarvest_tph, rho: 0.28, dMass: t120.co2Captured_tph + t120.waterHarvest_tph, vTarg: 24, vMax: 34, temp: desorbT, pres: vacP, co2: 40, h2o: 59, n2: 1, mw: tc.thermalDuty_MW * 0.65, active: !isVacTrip, insul: 50 }),

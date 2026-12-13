@@ -1,0 +1,645 @@
+import React, { useState } from 'react';
+import {
+  FinalReviewReport,
+  ReviewStatus,
+  ReviewStepItem,
+} from '../engine/perrysReviewEngine';
+import { SolvedPlantModel } from '../engine/types';
+import {
+  AlertTriangle,
+  BookOpen,
+  CheckCircle2,
+  ClipboardCheck,
+  Download,
+  Flame,
+  Gauge,
+  Pipette,
+  ShieldCheck,
+  Thermometer,
+  Wrench,
+  XCircle,
+} from 'lucide-react';
+
+export type SignoffState = 'PENDING' | 'APPROVED' | 'HOLD';
+
+interface FinalReviewsViewProps {
+  model: SolvedPlantModel;
+  report: FinalReviewReport;
+  signoffs: Record<string, SignoffState>;
+  onCycleSignoff: (stepId: string) => void;
+  onSelectEquipment: (eqId: string) => void;
+  onSelectStream: (streamId: string) => void;
+}
+
+type ReviewTab = 'STEPS' | 'HX_LMTD' | 'EQUIP_CALC' | 'PIPING_CALC';
+
+function StatusBadge({ status }: { status: ReviewStatus }) {
+  if (status === 'PASS') {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-mono text-[10px] font-bold">
+        <CheckCircle2 className="w-3 h-3" /> PASS
+      </span>
+    );
+  }
+  if (status === 'WARN') {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 font-mono text-[10px] font-bold">
+        <AlertTriangle className="w-3 h-3" /> WARN
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-red-500/20 border border-red-500/40 text-red-300 font-mono text-[10px] font-bold">
+      <XCircle className="w-3 h-3" /> FAIL
+    </span>
+  );
+}
+
+function downloadFinalReviewCsv(report: FinalReviewReport) {
+  const lines: string[] = [
+    `SuperChE Final Reviews & Perry's Handbook Sizing Report,${report.plantCode},${report.caseId},Overall:${report.overallStatus},Score:${report.overallScore_pct}%`,
+    '',
+    'SECTION 1: REVIEW-STEP GATE SUMMARY',
+    'Step,Title,Perry Ref,Pass,Warn,Fail,Status,Summary',
+    ...report.steps.map(
+      (s) =>
+        `Step ${s.stepNumber},"${s.title}","${s.perrysRef}",${s.passCount},${s.warnCount},${s.failCount},${s.status},"${s.summaryText.replace(/"/g, '""')}"`
+    ),
+    '',
+    'SECTION 2: HEAT EXCHANGER SIZING & LMTD (>= 5 C) REVIEW (PERRY CH. 11)',
+    'Tag,Service,Duty_MW,Th_in_C,Th_out_C,Tc_in_C,Tc_out_C,LMTD_C,Ft,U_Wm2K,CalcArea_m2,DesignArea_m2,OpP_bara,dP_bar,dP_Pct_OpP,LMTD>=5C,dP<20%,Status',
+    ...report.hxCalcs.map(
+      (h) =>
+        `${h.tag},"${h.serviceType}",${h.duty_MW},${h.tHotIn_C},${h.tHotOut_C},${h.tColdIn_C},${h.tColdOut_C},${h.lmtd_C},${h.ftFactor},${h.uOverall_Wm2K},${h.calcArea_m2},${h.designArea_m2},${h.opPressure_bara},${h.estDeltaP_bar},${h.dpPctOfOpP}%,${h.lmtdPass ? 'PASS' : 'FAIL'},${h.dpPass ? 'PASS' : 'FAIL'},${h.status}`
+    ),
+    '',
+    'SECTION 3: MAJOR EQUIPMENT SIZING CALCULATIONS (PERRY CH. 10/14/16/18/19)',
+    'Tag,Equipment,Method,Formula,Calculated,SelectedSize,Criterion,OpP_bara,dP_bar,dP_Pct_OpP,Status',
+    ...report.equipmentCalcs.map(
+      (e) =>
+        `${e.tag},"${e.name}","${e.sizingMethod}","${e.formulaUsed.replace(/"/g, '""')}","${e.calculatedValue}","${e.selectedSize}","${e.perrysCriterion}",${e.opPressure_bara},${e.estDeltaP_bar},${e.dpPctOfOpP}%,${e.status}`
+    ),
+    '',
+    'SECTION 4: PIPING SIZING & HYDRAULICS (PERRY CH. 6 — dP < 20% P_op)',
+    'Stream,LineNumber,Service,Phase,Mass_tph,NPS_in,ID_mm,OptNPS_in,Vel_ms,ErosVel_ms,Re,Moody_f,Leq_m,OpP_bara,dP_bar,dP_100m_bar,dP_Pct_OpP,B313_Pct,dP<20%,Status',
+    ...report.pipingCalcs.map(
+      (p) =>
+        `${p.streamId},${p.lineNumber},"${p.service}",${p.phase},${p.massFlow_tph},${p.selectedNPS_in},${p.id_mm},${p.economicNPS_in},${p.velocity_ms},${p.erosionalVel_ms},${p.reynolds},${p.frictionFactor},${p.equivLength_m},${p.opPressure_bara},${p.calcDeltaP_bar},${p.dpPer100m_bar},${p.dpPctOfOpP}%,${p.b313Stress_pct}%,${p.dpPass ? 'PASS' : 'FAIL'},${p.status}`
+    ),
+  ];
+
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `SuperChE_${report.plantCode}_${report.caseId}_Final_Reviews_Perrys.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+export const FinalReviewsView: React.FC<FinalReviewsViewProps> = ({
+  model,
+  report,
+  signoffs,
+  onCycleSignoff,
+  onSelectEquipment,
+  onSelectStream,
+}) => {
+  const [activeTab, setActiveTab] = useState<ReviewTab>('STEPS');
+  const [onlyIssues, setOnlyIssues] = useState(false);
+
+  const approvedSteps = report.steps.filter((s) => signoffs[s.id] === 'APPROVED').length;
+
+  const jumpToStepDetail = (step: ReviewStepItem) => {
+    if (step.id === 'STEP_2_HX_LMTD') setActiveTab('HX_LMTD');
+    else if (step.id === 'STEP_3_EQUIP_SIZE') setActiveTab('EQUIP_CALC');
+    else if (step.id === 'STEP_4_PIPING_DP') setActiveTab('PIPING_CALC');
+    else setActiveTab('STEPS');
+  };
+
+  return (
+    <div className="w-full h-full overflow-y-auto bg-[#080d1a] p-5 space-y-5">
+      {/* ================= HEADER & EXECUTIVE COMPLIANCE RIBBON ================= */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div className="text-[11px] font-mono text-cyan-400 flex items-center gap-1.5">
+            <BookOpen className="w-3.5 h-3.5" />
+            PERRY&apos;S CHEMICAL ENGINEERS&apos; HANDBOOK (9TH ED.) · LIVE ENGINEERING GATE AUDIT ({model.plantCode})
+          </div>
+          <h2 className="text-xl font-bold text-slate-100 mt-0.5 flex items-center gap-2">
+            <ClipboardCheck className="w-5 h-5 text-emerald-400" />
+            Final Reviews — Equipment &amp; Piping Sizing Calculations
+          </h2>
+          <p className="text-xs text-slate-400 mt-0.5">
+            Active Case: <span className="font-mono text-cyan-300">{model.activeCaseId}</span> · Enforces Perry&apos;s design rules including{' '}
+            <strong className="text-slate-200">Pressure Drop ΔP &lt; 20% of P_op</strong> and{' '}
+            <strong className="text-slate-200">Heat Exchanger LMTD ≥ 5.0 °C</strong> across all units &amp; lines.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <div className="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 font-mono text-xs flex items-center gap-2">
+            <span className="text-slate-400">GATE STATUS:</span>
+            <StatusBadge status={report.overallStatus} />
+            <span className="text-slate-300 font-bold">{report.overallScore_pct}%</span>
+          </div>
+          <button
+            onClick={() => downloadFinalReviewCsv(report)}
+            className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5"
+          >
+            <Download className="w-3.5 h-3.5" /> Export Review CSV
+          </button>
+        </div>
+      </div>
+
+      {/* ================= HEADLINE KPI CARDS ================= */}
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="rounded-xl border border-slate-800 bg-slate-900/75 p-3">
+          <div className="text-[10px] font-mono uppercase text-slate-400 flex items-center gap-1">
+            <Thermometer className="w-3.5 h-3.5 text-orange-400" /> Min HX LMTD (≥ 5.0 °C)
+          </div>
+          <div className={`text-2xl font-mono font-bold mt-1 ${report.minLmtd_C < 5 ? 'text-red-400' : report.minLmtd_C < 7 ? 'text-amber-300' : 'text-emerald-300'}`}>
+            {report.minLmtd_C} °C
+          </div>
+          <div className="text-[10px] font-mono text-slate-400 mt-0.5">
+            {report.lmtdViolations === 0 ? `All ${report.hxCalcs.length} HXs ≥ 5.0 °C` : `${report.lmtdViolations} HX VIOLATION(S)`}
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-slate-800 bg-slate-900/75 p-3">
+          <div className="text-[10px] font-mono uppercase text-slate-400 flex items-center gap-1">
+            <Gauge className="w-3.5 h-3.5 text-cyan-400" /> Max Pipe ΔP/P_op (&lt;20%)
+          </div>
+          <div className={`text-2xl font-mono font-bold mt-1 ${report.maxPipeDpPct >= 20 ? 'text-red-400' : report.maxPipeDpPct >= 12 ? 'text-amber-300' : 'text-emerald-300'}`}>
+            {report.maxPipeDpPct}%
+          </div>
+          <div className="text-[10px] font-mono text-slate-400 mt-0.5">
+            {report.pipingCalcs.length} lines audited (Darcy-Weisbach)
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-slate-800 bg-slate-900/75 p-3">
+          <div className="text-[10px] font-mono uppercase text-slate-400 flex items-center gap-1">
+            <Wrench className="w-3.5 h-3.5 text-sky-400" /> Max Equip ΔP/P_op (&lt;20%)
+          </div>
+          <div className={`text-2xl font-mono font-bold mt-1 ${report.maxEquipDpPct >= 20 ? 'text-red-400' : report.maxEquipDpPct >= 14 ? 'text-amber-300' : 'text-emerald-300'}`}>
+            {report.maxEquipDpPct}%
+          </div>
+          <div className="text-[10px] font-mono text-slate-400 mt-0.5">
+            {report.equipmentCalcs.length + report.hxCalcs.length} process units sized
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-slate-800 bg-slate-900/75 p-3">
+          <div className="text-[10px] font-mono uppercase text-slate-400 flex items-center gap-1">
+            <ShieldCheck className="w-3.5 h-3.5 text-purple-400" /> Automated Checks
+          </div>
+          <div className="text-2xl font-mono font-bold mt-1 text-slate-100">
+            <span className="text-emerald-400">{report.passCount}</span>
+            <span className="text-slate-600 text-base"> / </span>
+            <span className="text-amber-300">{report.warnCount}</span>
+            <span className="text-slate-600 text-base"> / </span>
+            <span className="text-red-400">{report.failCount}</span>
+          </div>
+          <div className="text-[10px] font-mono text-slate-400 mt-0.5">
+            PASS / WARN / FAIL ({report.totalChecks} total)
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-slate-800 bg-slate-900/75 p-3">
+          <div className="text-[10px] font-mono uppercase text-slate-400 flex items-center gap-1">
+            <ClipboardCheck className="w-3.5 h-3.5 text-emerald-400" /> Engineer Sign-Offs
+          </div>
+          <div className="text-2xl font-mono font-bold mt-1 text-cyan-300">
+            {approvedSteps} / {report.steps.length}
+          </div>
+          <div className="text-[10px] font-mono text-slate-400 mt-0.5">
+            Review-Steps approved for IFC
+          </div>
+        </div>
+      </div>
+
+      {/* ================= 5-STEP REVIEW-STEP PIPELINE BAR ================= */}
+      <div className="grid grid-cols-1 md:grid-cols-5 gap-2.5">
+        {report.steps.map((s) => {
+          const signoff = signoffs[s.id] ?? 'PENDING';
+          return (
+            <div
+              key={s.id}
+              onClick={() => jumpToStepDetail(s)}
+              className={`cursor-pointer rounded-xl border p-3 transition-all hover:border-cyan-500/60 ${
+                s.status === 'FAIL'
+                  ? 'bg-red-950/25 border-red-800/70'
+                  : s.status === 'WARN'
+                  ? 'bg-amber-950/20 border-amber-800/60'
+                  : 'bg-slate-900/75 border-slate-800'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-[10px] font-mono font-bold text-slate-400">REVIEW STEP {s.stepNumber}</span>
+                <StatusBadge status={s.status} />
+              </div>
+              <div className="text-xs font-bold text-slate-100 mt-1">{s.shortTitle}</div>
+              <div className="text-[10px] font-mono text-slate-400 mt-1">
+                {s.passCount}P · {s.warnCount}W · {s.failCount}F
+              </div>
+              <div className="mt-2 pt-2 border-t border-slate-800/80 flex items-center justify-between">
+                <span className="text-[9px] font-mono text-slate-500 truncate">{s.perrysRef.split('(')[0]}</span>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onCycleSignoff(s.id);
+                  }}
+                  className={`px-1.5 py-0.5 rounded font-mono text-[9px] font-bold border ${
+                    signoff === 'APPROVED'
+                      ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300'
+                      : signoff === 'HOLD'
+                      ? 'bg-red-500/20 border-red-500/50 text-red-300'
+                      : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
+                  }`}
+                  title="Click to cycle reviewer sign-off: PENDING → APPROVED → HOLD"
+                >
+                  {signoff}
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* ================= SUB-TAB NAVIGATION ================= */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+        <div className="flex flex-wrap gap-1.5">
+          {(
+            [
+              { id: 'STEPS', label: `All 5 Review-Steps (${report.steps.length})`, icon: ClipboardCheck },
+              { id: 'HX_LMTD', label: `HX Sizing & LMTD ≥ 5°C (${report.hxCalcs.length})`, icon: Flame },
+              { id: 'EQUIP_CALC', label: `Equipment Sizing Calcs (${report.equipmentCalcs.length})`, icon: Wrench },
+              { id: 'PIPING_CALC', label: `Piping Sizing & ΔP < 20% (${report.pipingCalcs.length})`, icon: Pipette },
+            ] as const
+          ).map((t) => {
+            const Icon = t.icon;
+            return (
+              <button
+                key={t.id}
+                onClick={() => setActiveTab(t.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all ${
+                  activeTab === t.id
+                    ? 'bg-blue-600 text-white shadow'
+                    : 'bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" /> {t.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {activeTab !== 'STEPS' && (
+          <label className="inline-flex items-center gap-2 text-xs font-mono text-slate-400 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={onlyIssues}
+              onChange={(e) => setOnlyIssues(e.target.checked)}
+              className="rounded bg-slate-900 border-slate-700"
+            />
+            Show WARN / FAIL only
+          </label>
+        )}
+      </div>
+
+      {/* ================= TAB 1: ALL 5 REVIEW-STEPS CHECKLIST ================= */}
+      {activeTab === 'STEPS' && (
+        <div className="space-y-3">
+          {report.steps.map((s) => {
+            const signoff = signoffs[s.id] ?? 'PENDING';
+            return (
+              <div
+                key={s.id}
+                className="rounded-xl border border-slate-800 bg-slate-900/75 p-4 space-y-2.5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+                        STEP {s.stepNumber} REVIEW
+                      </span>
+                      <h3 className="text-sm font-bold text-slate-100">{s.title}</h3>
+                      <StatusBadge status={s.status} />
+                    </div>
+                    <div className="text-[11px] font-mono text-slate-400 mt-0.5">{s.perrysRef}</div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => jumpToStepDetail(s)}
+                      className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-cyan-300 font-mono"
+                    >
+                      Open Calcs →
+                    </button>
+                    <button
+                      onClick={() => onCycleSignoff(s.id)}
+                      className={`px-2.5 py-1 rounded font-mono text-xs font-bold border ${
+                        signoff === 'APPROVED'
+                          ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300'
+                          : signoff === 'HOLD'
+                          ? 'bg-red-500/20 border-red-500/50 text-red-300'
+                          : 'bg-slate-950 border-slate-700 text-slate-300 hover:bg-slate-800'
+                      }`}
+                    >
+                      Sign-Off: {signoff}
+                    </button>
+                  </div>
+                </div>
+
+                <p className="text-xs text-slate-300">{s.summaryText}</p>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                  {s.keyCriteria.map((c) => (
+                    <div
+                      key={c}
+                      className="px-2.5 py-1.5 rounded bg-slate-950/70 border border-slate-800 text-[11px] text-slate-300 flex items-center gap-1.5"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                      <span>{c}</span>
+                    </div>
+                  ))}
+                </div>
+
+                {s.actionItems.length > 0 && (
+                  <div className="rounded-lg bg-amber-950/20 border border-amber-900/50 p-2.5 space-y-1">
+                    <div className="text-[10px] font-mono font-bold text-amber-400 uppercase">
+                      Review Advisories / Action Items ({s.actionItems.length})
+                    </div>
+                    {s.actionItems.map((item, idx) => (
+                      <div key={idx} className="text-[11px] font-mono text-amber-200/90">
+                        • {item}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* ================= TAB 2: HEAT EXCHANGER SIZING & LMTD >= 5 C ================= */}
+      {activeTab === 'HX_LMTD' && (
+        <div className="rounded-xl border border-slate-800 bg-slate-900/80 overflow-x-auto">
+          <table className="w-full text-xs text-left font-mono">
+            <thead className="bg-slate-950 text-slate-400 text-[10px] uppercase border-b border-slate-800">
+              <tr>
+                <th className="px-3 py-2.5">Tag</th>
+                <th className="px-3 py-2.5">Service / Type</th>
+                <th className="px-3 py-2.5 text-right">Duty (MW)</th>
+                <th className="px-3 py-2.5 text-right">Hot In→Out (°C)</th>
+                <th className="px-3 py-2.5 text-right">Cold In→Out (°C)</th>
+                <th className="px-3 py-2.5 text-right">LMTD (≥5°C)</th>
+                <th className="px-3 py-2.5 text-right">U / Ft</th>
+                <th className="px-3 py-2.5 text-right">Calc / Des Area</th>
+                <th className="px-3 py-2.5 text-right">ΔP / P_op (&lt;20%)</th>
+                <th className="px-3 py-2.5">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-800/70">
+              {report.hxCalcs
+                .filter((h) => !onlyIssues || h.status !== 'PASS')
+                .map((h) => (
+                  <tr
+                    key={h.tag}
+                    onClick={() => onSelectEquipment(h.tag)}
+                    className={`cursor-pointer hover:bg-slate-800/60 ${h.status === 'FAIL' ? 'bg-red-950/25' : ''}`}
+                  >
+                    <td className="px-3 py-2 font-bold text-cyan-300">{h.tag}</td>
+                    <td className="px-3 py-2">
+                      <div className="font-sans text-slate-200 font-medium">{h.serviceType}</div>
+                      <div className="text-[10px] text-slate-500">{h.formulaNote}</div>
+                    </td>
+                    <td className="px-3 py-2 text-right text-amber-300 font-semibold">{h.duty_MW}</td>
+                    <td className="px-3 py-2 text-right text-orange-300">
+                      {h.tHotIn_C} → {h.tHotOut_C}
+                    </td>
+                    <td className="px-3 py-2 text-right text-sky-300">
+                      {h.tColdIn_C} → {h.tColdOut_C}
+                    </td>
+                    <td
+                      className={`px-3 py-2 text-right font-bold ${
+                        !h.lmtdPass ? 'text-red-400' : h.lmtd_C < 7 ? 'text-amber-300' : 'text-emerald-300'
+                      }`}
+                    >
+                      {h.lmtd_C} °C
+                    </td>
+                    <td className="px-3 py-2 text-right text-slate-400">
+                      {h.uOverall_Wm2K} / {h.ftFactor}
+                    </td>
+                    <td className="px-3 py-2 text-right text-slate-200">
+                      {h.calcArea_m2} / <span className="text-cyan-300 font-bold">{h.designArea_m2} m²</span>
+                    </td>
+                    <td
+                      className={`px-3 py-2 text-right font-bold ${
+                        !h.dpPass ? 'text-red-400' : h.dpPctOfOpP >= 14 ? 'text-amber-300' : 'text-emerald-300'
+                      }`}
+                    >
+                      {h.estDeltaP_bar}b ({h.dpPctOfOpP}%)
+                    </td>
+                    <td className="px-3 py-2">
+                      <StatusBadge status={h.status} />
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* ================= TAB 3: MAJOR EQUIPMENT SIZING CALCULATIONS ================= */}
+      {activeTab === 'EQUIP_CALC' && (
+        <div className="rounded-xl border border-slate-800 bg-slate-900/80 overflow-x-auto">
+          <table className="w-full text-xs text-left font-mono">
+            <thead className="bg-slate-950 text-slate-400 text-[10px] uppercase border-b border-slate-800">
+              <tr>
+                <th className="px-3 py-2.5">Tag</th>
+                <th className="px-3 py-2.5">Equipment &amp; Perry&apos;s Method</th>
+                <th className="px-3 py-2.5">Calculated Sizing Basis</th>
+                <th className="px-3 py-2.5">Selected Size</th>
+                <th className="px-3 py-2.5">Perry&apos;s Limit / Ref</th>
+                <th className="px-3 py-2.5 text-right">ΔP / P_op (&lt;20%)</th>
+                <th className="px-3 py-2.5">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-800/70">
+              {report.equipmentCalcs
+                .filter((e) => !onlyIssues || e.status !== 'PASS')
+                .map((e) => (
+                  <tr
+                    key={e.tag}
+                    onClick={() => onSelectEquipment(e.tag)}
+                    className={`cursor-pointer hover:bg-slate-800/60 ${e.status === 'FAIL' ? 'bg-red-950/25' : ''}`}
+                  >
+                    <td className="px-3 py-2 font-bold text-cyan-300">{e.tag}</td>
+                    <td className="px-3 py-2">
+                      <div className="font-sans text-slate-200 font-medium">{e.name}</div>
+                      <div className="text-[10px] text-sky-400/90">{e.sizingMethod}</div>
+                      <div className="text-[10px] text-slate-500">{e.formulaUsed}</div>
+                    </td>
+                    <td className="px-3 py-2 text-slate-200">{e.calculatedValue}</td>
+                    <td className="px-3 py-2 text-cyan-200 font-semibold">{e.selectedSize}</td>
+                    <td className="px-3 py-2">
+                      <div className="font-sans text-[11px] text-slate-300">{e.perrysCriterion}</div>
+                      <div className="text-[10px] text-slate-500">{e.perrysRef}</div>
+                    </td>
+                    <td
+                      className={`px-3 py-2 text-right font-bold ${
+                        !e.dpPass ? 'text-red-400' : e.dpPctOfOpP >= 14 ? 'text-amber-300' : 'text-emerald-300'
+                      }`}
+                    >
+                      {e.estDeltaP_bar}b ({e.dpPctOfOpP}%)
+                    </td>
+                    <td className="px-3 py-2">
+                      <StatusBadge status={e.status} />
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* ================= TAB 4: PIPING SIZING & HYDRAULICS (dP < 20% P_op) ================= */}
+      {activeTab === 'PIPING_CALC' && (
+        <div className="rounded-xl border border-slate-800 bg-slate-900/80 overflow-x-auto">
+          <table className="w-full text-xs text-left font-mono">
+            <thead className="bg-slate-950 text-slate-400 text-[10px] uppercase border-b border-slate-800">
+              <tr>
+                <th className="px-3 py-2.5">Stream</th>
+                <th className="px-3 py-2.5">Service / Phase</th>
+                <th className="px-3 py-2.5 text-right">NPS (D_opt)</th>
+                <th className="px-3 py-2.5 text-right">Vel / Eros. (m/s)</th>
+                <th className="px-3 py-2.5 text-right">Re / Moody f</th>
+                <th className="px-3 py-2.5 text-right">L_eq (m)</th>
+                <th className="px-3 py-2.5 text-right">Op P (bara)</th>
+                <th className="px-3 py-2.5 text-right">Darcy ΔP (bar)</th>
+                <th className="px-3 py-2.5 text-right">ΔP / P_op (&lt;20%)</th>
+                <th className="px-3 py-2.5 text-right">B31.3</th>
+                <th className="px-3 py-2.5">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-800/70">
+              {report.pipingCalcs
+                .filter((p) => !onlyIssues || p.status !== 'PASS')
+                .map((p) => (
+                  <tr
+                    key={p.streamId}
+                    onClick={() => onSelectStream(p.streamId)}
+                    className={`cursor-pointer hover:bg-slate-800/60 ${p.status === 'FAIL' ? 'bg-red-950/25' : ''}`}
+                  >
+                    <td className="px-3 py-2 font-bold text-blue-400">{p.streamId}</td>
+                    <td className="px-3 py-2">
+                      <div className="font-sans text-slate-200 font-medium">{p.service}</div>
+                      <div className="text-[10px] text-slate-500">
+                        {p.fromTo} · {p.phase} · {p.velRangeLabel}
+                      </div>
+                    </td>
+                    <td className="px-3 py-2 text-right text-cyan-300">
+                      <span className="font-bold">{p.selectedNPS_in}&quot;</span>{' '}
+                      <span className="text-slate-500">({p.economicNPS_in}&quot;)</span>
+                    </td>
+                    <td className={`px-3 py-2 text-right ${!p.velPass ? 'text-red-400 font-bold' : 'text-slate-200'}`}>
+                      {p.velocity_ms} <span className="text-slate-500">/ {p.erosionalVel_ms}</span>
+                    </td>
+                    <td className="px-3 py-2 text-right text-slate-400">
+                      {p.reynolds > 9999 ? `${(p.reynolds / 1000).toFixed(0)}k` : p.reynolds} / {p.frictionFactor}
+                    </td>
+                    <td className="px-3 py-2 text-right text-slate-300">{p.equivLength_m}</td>
+                    <td className="px-3 py-2 text-right text-slate-200">{p.opPressure_bara}</td>
+                    <td className="px-3 py-2 text-right text-orange-300">
+                      {p.calcDeltaP_bar} <span className="text-[10px] text-slate-500">({p.dpPer100m_bar}/100m)</span>
+                    </td>
+                    <td
+                      className={`px-3 py-2 text-right font-bold ${
+                        !p.dpPass ? 'text-red-400' : p.dpPctOfOpP >= 12 ? 'text-amber-300' : 'text-emerald-300'
+                      }`}
+                    >
+                      {p.dpPctOfOpP}%
+                    </td>
+                    <td className={`px-3 py-2 text-right ${!p.stressPass ? 'text-red-400 font-bold' : 'text-slate-300'}`}>
+                      {p.b313Stress_pct}%
+                    </td>
+                    <td className="px-3 py-2">
+                      <StatusBadge status={p.status} />
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+};
+
+/**
+ * Compact inline "Review-Step" gate bar rendered at the top of each workflow view
+ * so engineers see live Perry's Handbook compliance (LMTD >= 5 °C, ΔP < 20% P_op, Sizing, Clashes)
+ * at EVERY step and can jump directly into Final Reviews.
+ */
+export const StepReviewGateBar: React.FC<{
+  step: ReviewStepItem;
+  report: FinalReviewReport;
+  signoff: SignoffState;
+  onCycleSignoff: (stepId: string) => void;
+  onOpenFinalReviews: () => void;
+}> = ({ step, report, signoff, onCycleSignoff, onOpenFinalReviews }) => {
+  return (
+    <div className="shrink-0 bg-slate-950/95 border-b border-slate-800/90 px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+      <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+        <span className="px-1.5 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 font-bold text-[10px]">
+          REVIEW STEP {step.stepNumber}
+        </span>
+        <span className="text-slate-200 font-sans font-semibold truncate">{step.shortTitle}</span>
+        <StatusBadge status={step.status} />
+        <span className="text-slate-500 hidden lg:inline">|</span>
+        <span className="text-slate-400 hidden lg:inline">
+          Min LMTD:{' '}
+          <strong className={report.minLmtd_C < 5 ? 'text-red-400' : 'text-emerald-300'}>
+            {report.minLmtd_C}°C
+          </strong>{' '}
+          (≥5°C)
+        </span>
+        <span className="text-slate-400 hidden xl:inline">
+          Max Pipe ΔP/P:{' '}
+          <strong className={report.maxPipeDpPct >= 20 ? 'text-red-400' : 'text-emerald-300'}>
+            {report.maxPipeDpPct}%
+          </strong>{' '}
+          (&lt;20%)
+        </span>
+        <span className="text-slate-500 hidden 2xl:inline truncate">{step.perrysRef}</span>
+      </div>
+
+      <div className="flex items-center gap-2 shrink-0">
+        <button
+          onClick={() => onCycleSignoff(step.id)}
+          className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+            signoff === 'APPROVED'
+              ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
+              : signoff === 'HOLD'
+              ? 'bg-red-500/20 border-red-500/40 text-red-300'
+              : 'bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800'
+          }`}
+          title="Click to sign off this Review Step (PENDING → APPROVED → HOLD)"
+        >
+          Step {step.stepNumber}: {signoff}
+        </button>
+        <button
+          onClick={onOpenFinalReviews}
+          className="px-2 py-0.5 rounded bg-blue-600/25 hover:bg-blue-600/40 border border-blue-500/40 text-blue-300 text-[10px] font-bold"
+        >
+          Final Reviews ({report.overallScore_pct}%) →
+        </button>
+      </div>
+    </div>
+  );
+};

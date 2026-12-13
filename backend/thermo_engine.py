@@ -62,6 +62,8 @@ def run_rigorous_validation(payload: Dict[str, Any]) -> Dict[str, Any]:
     """
     if payload.get("plantId") == "BIOGAS_SAF":
         return _run_biogas_saf_validation(payload)
+    if payload.get("plantId") == "DAC_TSA":
+        return _run_dac_tsa_validation(payload)
 
     basis = payload.get("basis", {})
     active = payload.get("active", {})
@@ -410,6 +412,160 @@ def _run_biogas_saf_validation(payload: Dict[str, Any]) -> Dict[str, Any]:
             "co2Sublimation1atm_C": -47.0,
             "dryIceEmbrittlementRisk": t_h2_jt > 46.0,
             "recommendation": f"Reverse Joule-Thomson H₂ heating verified (+{_safe_round(t_h2_jt - 45.0, 1)} °C on 46→1 bara leak) — ATEX Zone 1 ignition protection mandatory around PSA-202 & EL-601!",
+        },
+        "streamValidations": stream_vals,
+    }
+
+
+def _run_dac_tsa_validation(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Rigorous CoolProp EOS validation for DAC-TSA (Air + IAPWS-95 1.6b Desorption Steam + Span-Wagner CO2 Train)."""
+    basis = payload.get("basis", {})
+    active = payload.get("active", {})
+    streams: List[Dict[str, Any]] = active.get("streams", [])
+    kpis = active.get("kpis", {})
+
+    is_liq = basis.get("co2ExportMode") == "LIQUEFACTION_MINUS28C"
+    export_p = float(basis.get("pipelineExportP_bara", 150.0))
+    co2_tph = float(kpis.get("co2Captured_tph", 4.17))
+    m_co2_kgs = max(0.005, (co2_tph * 1000.0) / 3600.0)
+
+    # 1. Exact IAPWS-95 Low-Grade Desorption Steam @ 1.6 bara (113.3 C for 95 C solid-amine TVSA)
+    p_stm_pa = 1.6e5
+    t_sat_c = CP.PropsSI("T", "P", p_stm_pa, "Q", 1, "Water") - 273.15
+    h_vap = CP.PropsSI("H", "P", p_stm_pa, "Q", 1, "Water") / 1000.0
+    h_liq = CP.PropsSI("H", "P", p_stm_pa, "Q", 0, "Water") / 1000.0
+    latent_kjkg = h_vap - h_liq
+
+    desorb_mw = float(kpis.get("reboilerDuty_MW", 9.26))
+    hp_mw = float(kpis.get("heatPumpDuty_MW", 8.33))
+    net_stm_mw = max(0.0, desorb_mw - hp_mw)
+    rigorous_stm_tph = (net_stm_mw * 3600.0) / max(100.0, latent_kjkg)
+    browser_stm_tph = float(kpis.get("lpSteamFlow_tph", rigorous_stm_tph))
+
+    # 2. Exact Span-Wagner Stage-by-Stage CO2 Compression (1.12 bara -> 85b/150b pipeline OR 17b/-28C liquefaction)
+    p_in_bar = 1.12
+    t_in_c = 38.0
+    eta_is = 0.80
+    stage_results: List[Dict[str, Any]] = []
+    n_stages = 2 if is_liq else 4
+    p_comp_out = 17.0 if is_liq else 85.0
+    r_stage = (p_comp_out / p_in_bar) ** (1.0 / n_stages)
+    p_curr = p_in_bar
+    total_comp_kw = 0.0
+    total_ic_mw = 0.0
+
+    for stg in range(1, n_stages + 1):
+        p_next = p_curr * r_stage
+        h1 = CP.PropsSI("H", "P", p_curr * 1e5, "T", t_in_c + 273.15, "CO2")
+        s1 = CP.PropsSI("S", "P", p_curr * 1e5, "T", t_in_c + 273.15, "CO2")
+        h2s = CP.PropsSI("H", "P", p_next * 1e5, "S", s1, "CO2")
+        h2 = h1 + (h2s - h1) / eta_is
+        t2_c = CP.PropsSI("T", "P", p_next * 1e5, "H", h2, "CO2") - 273.15
+        z2 = CP.PropsSI("Z", "P", p_next * 1e5, "H", h2, "CO2")
+        w_kw = m_co2_kgs * (h2 - h1) / 1000.0
+        h_cool = CP.PropsSI("H", "P", p_next * 1e5, "T", 38.0 + 273.15, "CO2")
+        q_ic = max(0.0, m_co2_kgs * (h2 - h_cool) / 1e6)
+        total_comp_kw += w_kw
+        total_ic_mw += q_ic
+        stage_results.append({
+            "stage": f"K-401 Stg {stg}",
+            "p_in_bara": _safe_round(p_curr, 2),
+            "p_out_bara": _safe_round(p_next, 2),
+            "t_out_C": _safe_round(t2_c, 1),
+            "Z_out": _safe_round(z2, 3),
+            "power_kW": _safe_round(w_kw, 1),
+            "intercooler_MW": _safe_round(q_ic, 3),
+        })
+        p_curr = p_next
+
+    if not is_liq:
+        h_p1 = CP.PropsSI("H", "P", 85.0e5, "T", 38.0 + 273.15, "CO2")
+        s_p1 = CP.PropsSI("S", "P", 85.0e5, "T", 38.0 + 273.15, "CO2")
+        h_p2s = CP.PropsSI("H", "P", export_p * 1e5, "S", s_p1, "CO2")
+        h_p2 = h_p1 + (h_p2s - h_p1) / 0.76
+        t_p2 = CP.PropsSI("T", "P", export_p * 1e5, "H", h_p2, "CO2") - 273.15
+        w_pump = m_co2_kgs * (h_p2 - h_p1) / 1000.0
+        total_comp_kw += w_pump
+        stage_results.append({
+            "stage": "P-401 Dense Pump",
+            "p_in_bara": 85.0,
+            "p_out_bara": _safe_round(export_p, 1),
+            "t_out_C": _safe_round(t_p2, 1),
+            "Z_out": _safe_round(CP.PropsSI("Z", "P", export_p * 1e5, "H", h_p2, "CO2"), 3),
+            "power_kW": _safe_round(w_pump, 1),
+            "intercooler_MW": 0.0,
+        })
+        export_state = evaluate_fluid_state("CO2", export_p, 38.0)
+        h_exp = CP.PropsSI("H", "P", export_p * 1e5, "T", 38.0 + 273.15, "CO2")
+    else:
+        export_state = evaluate_fluid_state("CO2", 15.5, -28.0)
+        h_exp = CP.PropsSI("H", "P", 15.5e5, "T", -28.0 + 273.15, "CO2")
+
+    t_jt = CP.PropsSI("T", "P", 5.5e5, "H", h_exp, "CO2") - 273.15
+    browser_co2_mw = float(kpis.get("co2CondPower_MW", total_comp_kw / 1000.0))
+    rigorous_co2_mw = total_comp_kw / 1000.0
+
+    stream_vals = []
+    for s in streams:
+        sid = s.get("id", "")
+        phase = s.get("phase", "")
+        fluid = (
+            "Air" if sid in ("S-01", "S-02")
+            else "Nitrogen" if sid == "S-22"
+            else "Water" if phase in ("Steam", "Utility", "Liquid") and sid != "S-13"
+            else "CO2" if sid in ("S-07", "S-09", "S-10", "S-11", "S-12", "S-13", "S-14")
+            else None
+        )
+        if not fluid:
+            continue
+        eos_res = evaluate_fluid_state(fluid, float(s.get("pressure_bara", 1.01)), float(s.get("temp_C", 15.0)))
+        if not eos_res.get("ok"):
+            continue
+        nps = float(s.get("nominalSize_in", 6))
+        id_m = nps * 0.0254 * 0.94
+        vel = ((float(s.get("massFlow_tph", 0)) * 1000.0) / (3600.0 * max(0.05, eos_res["density_kgm3"]))) / (math.pi * id_m * id_m / 4.0)
+        stream_vals.append({
+            "streamId": sid,
+            "name": s.get("name", ""),
+            "fluid": fluid,
+            "eos": eos_res["eos"],
+            "temp_C": s.get("temp_C", 15.0),
+            "pressure_bara": s.get("pressure_bara", 1.01),
+            "phase_eos": eos_res["phase"],
+            "density_kgm3": eos_res["density_kgm3"],
+            "Z": eos_res["compressibility_Z"],
+            "enthalpy_kJkg": eos_res["enthalpy_kJkg"],
+            "viscosity_cP": eos_res["viscosity_cP"],
+            "browser_vel_ms": s.get("velocity_ms", 0),
+            "rigorous_vel_ms": _safe_round(vel, 2),
+        })
+
+    return {
+        "engine": f"CoolProp {CP.get_global_param_string('version')} (DAC-TSA Ambient Air + IAPWS-95 1.6b Steam + Span-Wagner CO2)",
+        "caseId": payload.get("activeCaseId", "NOMINAL"),
+        "co2ExportMode": basis.get("co2ExportMode", "PIPELINE_150BAR"),
+        "steamValidation": {
+            "pressure_bara": 1.6,
+            "t_sat_C": _safe_round(t_sat_c, 2),
+            "latentHeat_kJkg": _safe_round(latent_kjkg, 1),
+            "browser_lpSteam_tph": _safe_round(browser_stm_tph, 2),
+            "rigorous_lpSteam_tph": _safe_round(rigorous_stm_tph, 2),
+            "delta_pct": _safe_round(((rigorous_stm_tph - browser_stm_tph) / max(0.05, browser_stm_tph)) * 100.0, 2),
+        },
+        "co2TrainValidation": {
+            "browser_power_MW": _safe_round(browser_co2_mw, 2),
+            "rigorous_power_MW": _safe_round(rigorous_co2_mw, 2),
+            "delta_pct": _safe_round(((rigorous_co2_mw - browser_co2_mw) / max(0.05, browser_co2_mw)) * 100.0, 2),
+            "rigorous_cooling_MW": _safe_round(total_ic_mw, 2),
+            "exportState": export_state,
+            "stages": stage_results,
+        },
+        "safetyJTFlash": {
+            "blowdownTempAt5_5bara_C": _safe_round(t_jt, 1),
+            "co2TriplePoint_C": -56.6,
+            "co2Sublimation1atm_C": -78.5,
+            "dryIceEmbrittlementRisk": t_jt < -29.0,
+            "recommendation": f"Span-Wagner JT blowdown hits {_safe_round(t_jt, 1)} °C at 5.5 bara — LTCS SA-333 Gr.6 / SS316L mandatory on V-402 & ESDV-402.",
         },
         "streamValidations": stream_vals,
     }

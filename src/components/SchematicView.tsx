@@ -491,7 +491,7 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
           {/* Plant-Aware Feed & Export Boundary Callouts */}
           <g transform="translate(14, 210)">
             <text fill="#94a3b8" fontSize={9.5} fontWeight="bold" fontFamily="JetBrains Mono, monospace">
-              {model.plantId === 'BIOGAS_SAF' ? 'RAW BIOGAS IN' : 'FLUE GAS IN'}
+              {model.plantId === 'BIOGAS_SAF' ? 'RAW BIOGAS IN' : model.plantId === 'DAC_TSA' ? 'AMBIENT AIR IN' : 'FLUE GAS IN'}
             </text>
             <text y={12} fill="#64748b" fontSize={8.5} fontFamily="JetBrains Mono, monospace">
               {model.feedLabel}
@@ -522,7 +522,7 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
           {equipment.map((eq) => {
             const isSelected = selectedType === 'equipment' && selectedId === eq.id;
             const isBypassed =
-              (eq.id === 'HP-301' && !model.basis.heatPumpEnabled) ||
+              (eq.id === 'HP-301' && (model.plantId === 'DAC_TSA' ? !(model.basis.dacHeatPumpEnabled ?? true) : !model.basis.heatPumpEnabled)) ||
               (eq.id === 'EL-601' && !model.basis.greenH2BoostEnabled);
             const isDimmed = highlightPackage !== null && eq.subPackage !== highlightPackage;
             const pkgCol = getPackageColor(model, eq.subPackage);
