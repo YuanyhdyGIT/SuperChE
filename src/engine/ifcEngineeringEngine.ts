@@ -62,6 +62,13 @@ function getAsmeMaterialProps(material: string, designT_C: number): {
   isCarbonSteel: boolean;
 } {
   const m = material.toLowerCase();
+  if (m.includes('hastelloy') || m.includes('c-276') || m.includes('c276')) {
+    return { spec: 'SB-575 N10276 (Hastelloy C-276)', S_MPa: 188, S_amb_MPa: 188, ca_mm: 1.0, density_kgm3: 8890, isCarbonSteel: false };
+  }
+  if (m.includes('inconel') || m.includes('625')) {
+    const S_hot = designT_C > 400 ? 180 : 206;
+    return { spec: 'SB-443 N06625 (Inconel 625)', S_MPa: S_hot, S_amb_MPa: 206, ca_mm: 1.0, density_kgm3: 8440, isCarbonSteel: false };
+  }
   if (m.includes('incoloy') || m.includes('800')) {
     const S_hot = designT_C > 800 ? 38 : designT_C > 650 ? 68 : 115;
     return { spec: 'SB-409 N08810 (Incoloy 800HT)', S_MPa: S_hot, S_amb_MPa: 138, ca_mm: 1.5, density_kgm3: 7940, isCarbonSteel: false };
@@ -106,7 +113,9 @@ export function computeAsmeVessels(model: SolvedPlantModel): AsmeVesselCalc[] {
     const isCryoOrCO2JT =
       ((eq.tag === 'V-602' || eq.tag === 'D-601' || eq.tag === 'U-601') && model.plantId === 'AMINE_CO2CCS') ||
       ((eq.tag === 'V-402' || eq.tag === 'D-401' || eq.tag === 'P-401' || eq.tag === 'E-405') && model.plantId === 'DAC_TSA');
-    const isHighRisk = designP_barg >= 15 || eq.kind === 'reactor' || isCryoOrCO2JT;
+    const isNanoCuCold =
+      model.plantId === 'NANO_CU' && (eq.tag === 'E-201' || eq.tag === 'V-202' || eq.tag === 'TK-301' || eq.tag === 'CH-501');
+    const isHighRisk = designP_barg >= 15 || eq.kind === 'reactor' || isCryoOrCO2JT || isNanoCuCold;
     const E = isHighRisk ? 1.0 : 0.85;
 
     // ASME Sec VIII Div. 1 UG-27(c)(1) Cylindrical Shell & UG-32(d) 2:1 Ellipsoidal Head
@@ -131,6 +140,7 @@ export function computeAsmeVessels(model: SolvedPlantModel): AsmeVesselCalc[] {
     // MDMT & UCS-66 / PWHT rules
     let mdmt_C = -20;
     if (isCryoOrCO2JT) mdmt_C = isLiqCO2 ? -46 : -56; // CO2 JT blowdown dry-ice envelope
+    else if (isNanoCuCold) mdmt_C = -29; // -10 C quench / -20 C brine cold-service envelope
     else if (eq.kind === 'reactor') mdmt_C = -29;
     const impactTestReq = mat.isCarbonSteel && (mdmt_C <= -29 || tShellSel >= 32);
     const pwhtReq =
@@ -152,6 +162,7 @@ export function computeAsmeVessels(model: SolvedPlantModel): AsmeVesselCalc[] {
     if (pwhtReq) notes.push('PWHT Req (API 945 / UCS-56)');
     if (impactTestReq) notes.push('Charpy Impact Test (UCS-66)');
     if (isCryoOrCO2JT) notes.push('CO₂ JT Brittle-Fracture Envelope');
+    if (isNanoCuCold) notes.push('-10 °C Quench / -20 °C Brine Cold Service');
 
     rows.push({
       tag: eq.tag,
@@ -231,11 +242,14 @@ function pickApiOrifice(req_cm2: number): { letter: string; size: string } {
 export function buildReliefRegister(model: SolvedPlantModel, vessels: AsmeVesselCalc[]): ReliefDeviceRow[] {
   const isSaf = model.plantId === 'BIOGAS_SAF';
   const isDac = model.plantId === 'DAC_TSA';
+  const isNanoCu = model.plantId === 'NANO_CU';
   const nom = model.allCases.NOMINAL;
   const kpis = nom.kpis;
   const rows: ReliefDeviceRow[] = [];
   const scaleRef = isSaf
     ? Math.max(0.01, (model.basis.biogasFlow_Nm3h ?? 10000) / 10000)
+    : isNanoCu
+    ? Math.max(0.05, (model.basis.nanoCuTarget_kgd ?? 100) / 100)
     : Math.max(0.02, kpis.co2Captured_tpd / 500);
 
   let idx = 1;
@@ -246,34 +260,40 @@ export function buildReliefRegister(model: SolvedPlantModel, vessels: AsmeVessel
     // Determine governing API 521 case by equipment service
     let govCase = 'Pool Fire (API 521 Wetted Area)';
     let phase: ReliefDeviceRow['fluidPhase'] = 'Gas / Vapor';
-    let load_tph = Math.max(0.2, 4.5 * Math.sqrt(scaleRef));
-    let mw = isSaf ? 22 : 44;
+    let load_tph = isNanoCu ? Math.max(0.08, 0.8 * Math.sqrt(scaleRef)) : Math.max(0.2, 4.5 * Math.sqrt(scaleRef));
+    let mw = isSaf ? 22 : isNanoCu ? 42 : 44;
     let relT_C = Math.max(60, eq.operatingTemp_C + 25);
     let devType: ReliefDeviceRow['deviceType'] = 'Balanced Bellows PSV';
-    let dest: ReliefDeviceRow['dischargeTo'] = isSaf ? 'Flare Header' : 'Safe Atmospheric Vent';
+    let dest: ReliefDeviceRow['dischargeTo'] = isSaf || isNanoCu ? 'Flare Header' : 'Safe Atmospheric Vent';
     let overP = 1.1;
 
     if (eq.kind === 'exchanger') {
       govCase = 'HX Tube Rupture (API 521 10/13 Rule) / Blocked-In Thermal';
       phase = 'Liquid (Thermal)';
       devType = 'Thermal Relief TSV';
-      load_tph = Math.max(0.15, 1.8 * scaleRef);
+      load_tph = isNanoCu ? Math.max(0.06, 0.4 * scaleRef) : Math.max(0.15, 1.8 * scaleRef);
       dest = 'Closed Drain / Sump';
     } else if (eq.kind === 'column') {
       govCase =
         model.plantId === 'DAC_TSA'
           ? 'TVSA Desorption Steam Overpressure / Vacuum Break'
+          : isNanoCu
+          ? 'Vacuum Solvent Column CW Failure / Pool Fire'
           : eq.tag === 'C-103' || eq.tag === 'C-401'
           ? 'Cooling Water Failure + Reboiler Runaway'
           : 'Blocked Vapor Outlet';
-      load_tph = Math.max(0.5, (eq.tag === 'C-103' ? 28 : 18) * scaleRef);
+      load_tph = isNanoCu ? Math.max(0.15, 1.4 * scaleRef) : Math.max(0.5, (eq.tag === 'C-103' ? 28 : 18) * scaleRef);
       overP = 1.1;
       devType = 'Pilot-Operated PSV';
     } else if (eq.kind === 'reactor') {
-      govCase = eq.tag === 'R-301' ? 'FT Exothermic Runaway + Blocked Outlet' : 'ATR Steam/Gas Blocked Outlet';
+      govCase = isNanoCu
+        ? 'Blocked H₂ Vent / Water-NaBH₄ Hydrolysis Overpressure'
+        : eq.tag === 'R-301'
+        ? 'FT Exothermic Runaway + Blocked Outlet'
+        : 'ATR Steam/Gas Blocked Outlet';
       phase = 'Two-Phase';
-      load_tph = Math.max(0.4, 22 * scaleRef);
-      mw = 18;
+      load_tph = isNanoCu ? Math.max(0.15, 1.8 * scaleRef) : Math.max(0.4, 22 * scaleRef);
+      mw = isNanoCu ? 28 : 18;
       devType = 'Balanced Bellows PSV';
       dest = 'Flare Header';
     } else if (eq.kind === 'boiler' || eq.kind === 'reboiler') {
@@ -288,10 +308,10 @@ export function buildReliefRegister(model: SolvedPlantModel, vessels: AsmeVessel
       overP = 1.21;
       devType = 'Pilot-Operated PSV';
     } else if (eq.kind === 'tank') {
-      govCase = 'API 2000 Inbreathing / Outbreathing + Fire Vent';
-      load_tph = Math.max(0.2, 3.2 * Math.sqrt(scaleRef));
+      govCase = isNanoCu ? 'API 2000 Argon Blanket Regulator Fail / Pool Fire' : 'API 2000 Inbreathing / Outbreathing + Fire Vent';
+      load_tph = isNanoCu ? Math.max(0.08, 0.6 * Math.sqrt(scaleRef)) : Math.max(0.2, 3.2 * Math.sqrt(scaleRef));
       devType = 'Conventional PSV';
-      dest = isSaf ? 'Flare Header' : 'Safe Atmospheric Vent';
+      dest = isSaf || isNanoCu ? 'Flare Header' : 'Safe Atmospheric Vent';
     }
 
     const setP_barg = v.designP_barg;
@@ -386,6 +406,30 @@ export interface CauseEffectMatrix {
 }
 
 export function buildCauseEffectMatrix(model: SolvedPlantModel): CauseEffectMatrix {
+  if (model.plantId === 'NANO_CU') {
+    const effects = [
+      { id: 'P101', tag: 'P-101/P-102', label: 'Trip CuCl₂ & NaBH₄ Feeds' },
+      { id: 'XV201', tag: 'XV-201', label: 'Max -20°C Brine Quench' },
+      { id: 'XV601', tag: 'XV-601', label: 'Open Emergency Ar Purge' },
+      { id: 'CF301', tag: 'CF-301..303', label: 'Trip Centrifuges & Sonic' },
+      { id: 'C401', tag: 'XV-401', label: 'Cut Solvent Reboiler Heat' },
+      { id: 'ESDV301', tag: 'ESDV-301', label: 'Isolate -5°C Product TK' },
+      { id: 'DELUGE', tag: 'DEL-01', label: 'ATEX Foam Deluge / Horn' },
+    ];
+    return {
+      effects,
+      rows: [
+        { sifId: 'SIF-01', causeTag: 'TAHH-201', causeDescription: 'Reactor R-201 Over-Temp (>52 °C Agglomeration / Boil-Up)', setpoint: '52 °C', sil: 'SIL-2', voting: '2oo3', actions: { P101: 'TRIP', XV201: 'OPEN', XV601: 'OPEN', CF301: '', C401: '', ESDV301: '', DELUGE: 'ALARM' } },
+        { sifId: 'SIF-02', causeTag: 'PAHH-201', causeDescription: 'Reactor R-201 High-High Pressure (H₂ / Water Ingress)', setpoint: '4.8 bara', sil: 'SIL-2', voting: '2oo3', actions: { P101: 'TRIP', XV201: 'OPEN', XV601: 'OPEN', CF301: 'TRIP', C401: 'CLOSE', ESDV301: 'CLOSE', DELUGE: 'ALARM' } },
+        { sifId: 'SIF-03', causeTag: 'AT-201 (O₂-HH)', causeDescription: 'Oxygen Ingress in R-201 / TK-301 (>50 ppmv O₂)', setpoint: '50 ppmv O₂', sil: 'SIL-2', voting: '1oo2', actions: { P101: 'TRIP', XV201: '', XV601: 'OPEN', CF301: 'TRIP', C401: '', ESDV301: 'CLOSE', DELUGE: 'ALARM' } },
+        { sifId: 'SIF-04', causeTag: 'AT-501 (H₂ LEL)', causeDescription: 'Confirmed H₂ / Hexane LEL Gas Detection (≥25% LEL)', setpoint: '25% LEL', sil: 'SIL-2', voting: '2oo3', actions: { P101: 'TRIP', XV201: '', XV601: 'OPEN', CF301: 'TRIP', C401: 'CLOSE', ESDV301: 'CLOSE', DELUGE: 'OPEN' } },
+        { sifId: 'SIF-05', causeTag: 'PALL-501', causeDescription: 'Cryo Brine Chiller CH-501 / CW Header Loss', setpoint: '1.8 bara', sil: 'SIL-1', voting: '1oo2', actions: { P101: 'TRIP', XV201: '', XV601: '', CF301: '', C401: 'CLOSE', ESDV301: '', DELUGE: 'ALARM' } },
+        { sifId: 'SIF-06', causeTag: 'PALL-601', causeDescription: '99.999% UHP Argon Blanketing Header Low-Low Pressure', setpoint: '5.5 bara', sil: 'SIL-2', voting: '1oo2', actions: { P101: 'TRIP', XV201: '', XV601: 'OPEN', CF301: 'TRIP', C401: '', ESDV301: 'CLOSE', DELUGE: 'ALARM' } },
+        { sifId: 'SIF-07', causeTag: 'ESD-PB-01', causeDescription: 'Plant Emergency Shutdown / Solvent Fire Detection', setpoint: 'Manual / UV-IR', sil: 'SIL-3', voting: '1oo1', actions: { P101: 'TRIP', XV201: 'OPEN', XV601: 'OPEN', CF301: 'TRIP', C401: 'CLOSE', ESDV301: 'CLOSE', DELUGE: 'OPEN' } },
+      ],
+    };
+  }
+
   if (model.plantId === 'DAC_TSA') {
     const effects = [
       { id: 'B101', tag: 'B-101', label: 'Stop Air Fan Array' },
@@ -512,6 +556,7 @@ function pickCable(fla_A: number, voltage_V: number): string {
 export function buildElectricalSld(model: SolvedPlantModel): ElectricalSldSummary {
   const isSaf = model.plantId === 'BIOGAS_SAF';
   const isDac = model.plantId === 'DAC_TSA';
+  const isNanoCu = model.plantId === 'NANO_CU';
   const t120 = model.allCases.TURNUP_120;
   const loads: ElectricalLoadRow[] = [];
   let genOffset_kW = 0;
@@ -556,6 +601,10 @@ export function buildElectricalSld(model: SolvedPlantModel): ElectricalSldSummar
       ? eq.subPackage === 'STEAM_POWER'
         ? 'Unclassified (Safe)'
         : 'Class I Div 2, Groups B/C/D (H₂/Syngas/HC)'
+      : isNanoCu
+      ? eq.subPackage === 'CHILL_COOL' && eq.tag === 'CT-501'
+        ? 'Unclassified (Safe CW Area)'
+        : 'Class I Div 1, Group B (H₂ / Hexane / Toluene)'
       : isDac
       ? 'Unclassified (Non-Flammable Air / CO₂)'
       : 'Unclassified (Non-Flammable CO₂/Amine)';
@@ -579,11 +628,11 @@ export function buildElectricalSld(model: SolvedPlantModel): ElectricalSldSummar
   }
 
   // Always include DCS / SIS / Analyzer UPS Load
-  const ups_kW = isSaf ? 45 : 35;
+  const ups_kW = isSaf ? 45 : isNanoCu ? 40 : 35;
   loads.push({
-    tag: isDac ? 'UPS-601' : 'UPS-501',
+    tag: isDac || isNanoCu ? 'UPS-601' : 'UPS-501',
     name: 'DCS / SIS Safety PLC & Critical Analyzers UPS',
-    subPackage: isSaf ? 'UTILITIES_H2' : isDac ? 'UTILITIES_DAC' : 'UTILITIES',
+    subPackage: isSaf ? 'UTILITIES_H2' : isDac ? 'UTILITIES_DAC' : isNanoCu ? 'INERT_BOP' : 'UTILITIES',
     bus: '120V UPS / SIS',
     voltage_V: 480,
     shaftPower_kW: ups_kW,

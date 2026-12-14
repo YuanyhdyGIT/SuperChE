@@ -197,6 +197,7 @@ def generate_master_excel_workbook(payload: Dict[str, Any]) -> bytes:
 
     is_saf = plant_id == "BIOGAS_SAF"
     is_dac = plant_id == "DAC_TSA"
+    is_nanocu = plant_id == "NANO_CU"
     now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
     rev_str = f"{branch.get('revCode', 'REV 0A')} ({branch.get('gate', 'IFR')})"
     banner_sub = f"SuperChE Digital Plant SSOT · Case: {case_id} · {rev_str} · Generated {now_str}"
@@ -255,7 +256,28 @@ def generate_master_excel_workbook(payload: Dict[str, Any]) -> bytes:
 
     # --- SECTION 1: PROCESS CONDITIONS ---
     r_kp = _section_header(ws_kp, r_kp, "1. Process Conditions & Plant Operating Basis", 5)
-    if is_dac:
+    if is_nanocu:
+        kgd = float(basis.get("nanoCuTarget_kgd", 100))
+        rxn_t = float(basis.get("nanoCuReactionTemp_C", 40))
+        q_t = float(basis.get("nanoCuQuenchTemp_C", -10))
+        ratio = float(basis.get("nabh4ToCuRatio", 3.4))
+        yld = float(basis.get("nanoCuYield_pct", 92))
+        rec = float(basis.get("nanoCuSolventRecycle_pct", 92))
+        mode = str(basis.get("nanoCuProductMode", "ORGANIC_INK"))
+        proc_rows = [
+            ["Process Target", "Nominal Nano-Cu Production Capacity", kgd, "kg/day", f"{round(kgd * 365 * 0.9, 0):,.0f} kg/yr @ 90% CF ({kpis.get('co2Captured_tph', 4.17)} kg/h)"],
+            ["Feedstock Chemistry", "Copper Precursor & Reducing Agent Ratio", ratio, "mol NaBH₄/Cu", "CuCl₂·2H₂O + dry 2.0 M NaBH₄ in anhydrous triglyme (US 9,378,861 B2)"],
+            ["Process Condition", "Isothermal Reduction Reactor Temp (R-201)", rxn_t, "°C", f"Rapid Cu(II)→NaBH₄ addition (<5 min); locks {kpis.get('specificReboilerDuty_GJpt', 3.1)} nm Cu(0) NPs"],
+            ["Process Condition", "Cryogenic Quench Temperature (E-201 / V-202)", q_t, "°C", "Immediate 10-min quench arresting Ostwald ripening (-20 °C brine)"],
+            ["Process Condition", "Cu Recovery Yield / Closed-Loop Solvent Recycle", f"{yld:g}% Yield / {rec:g}% Recycle", "%", "0.15 bara vacuum triglyme (C-401) + hexane/toluene (C-402) + 4A sieve"],
+            ["Product Mode", "Final Product Formulation & Cold Storage (TK-301)", "Dry Metallic Cu Powder (94% Cu)" if mode == "DRY_POWDER" else "Organic Cu NP Ink (22% Cu, -5 °C Ar)", "spec", "XRD pure metallic Cu(0), zero Cu₂O/CuCl₂, positive 99.999% Ar"],
+            ["Utilities", "Solvent Recovery Thermal Duty / Heating Steam", f"{kpis.get('reboilerDuty_MW', 0)} MWth / {kpis.get('lpSteamFlow_tph', 0)} t/h", "MW / t/h", "C-401 vacuum column (145 °C @ 0.15b) & C-402 wash column"],
+            ["Utilities", "Cryo Quench Refrigeration Duty (CH-501)", round(float(kpis.get("heatPumpDuty_MW", 0)) * 1000, 1), "kWth", "-20 °C glycol-brine chiller serving E-201 & TK-301"],
+            ["Utilities", "Total Electrical Power Demand (SWG-601)", round(float(kpis.get("totalPower_MW", 0)) * 1000, 1), "kWe", "Class I Div 1 Group B (H₂/Hexane) pressurized E-House"],
+            ["Utilities", "Cooling Water Duty / Circulation (CT-501)", f"{kpis.get('coolingDuty_MW', 0)} MWth / {kpis.get('cwCirculation_m3h', 0)} m³/h", "MW / m³/h", f"Closed-loop CW ({basis.get('cwSupplyTemp_C', 28)} °C, ΔT {basis.get('cwDeltaT_C', 10)} °C)"],
+            ["Operating Basis", "Plant Capacity Factor / Operating Hours", float(tea_basis.get("capacityFactor_pct", 90)), "%", f"{tea.get('operatingHours_yr', 7884)} h/yr (Design Margin +{basis.get('designMargin_pct', 15)}%)"],
+        ]
+    elif is_dac:
         is_liq = basis.get("co2ExportMode") == "LIQUEFACTION_MINUS28C"
         amb_ppm = float(basis.get("ambientCO2_ppm", 450))
         amb_t = float(basis.get("ambientTemp_C", 15))
@@ -313,7 +335,19 @@ def generate_master_excel_workbook(payload: Dict[str, Any]) -> bytes:
 
     # --- SECTION 2: KINETICS, MASS TRANSFER & THERMODYNAMIC PARAMETERS ---
     r_kp = _section_header(ws_kp, r_kp, "2. Reaction Kinetics, Mass Transfer & Thermodynamic Parameters", 5)
-    if is_dac:
+    if is_nanocu:
+        kin_rows = [
+            ["Reaction Stoichiometry", "Primary Liquid-Phase Reduction", "CuCl₂·2H₂O + NaBH₄ → Cu(0) + NaCl + NaBO₂ + H₂", "reaction", "US 9,378,861 B2 Ex. I; excess NaBH₄ quenched by DI H₂O in M-302"],
+            ["Dual-Ligand System", "Capping Surfactants & Ratio", f"DBEDA + n-Nonylamine ({basis.get('nanoCuLigandRatio', 1.25)}:1 v/v)", "ligands", "Bidentate chelating + C9 steric barrier preventing oxidation (Kanninen 2008)"],
+            ["Nucleation Kinetics", "Order of Addition & Mixing Time", "Cu(II) Solution → NaBH₄ Solution (< 5 min)", "protocol", "Burst nucleation at high supersaturation; total reaction 20 min"],
+            ["Size-Temperature Law", "Particle Diameter vs. Reaction Temp", f"{kpis.get('specificReboilerDuty_GJpt', 3.1)} nm @ {basis.get('nanoCuReactionTemp_C', 40)} °C", "nm", "30–45 °C → 1–5 nm (100–150 °C fusion); 45–50 °C → 5–10 nm (150–200 °C)"],
+            ["Reaction Enthalpy", "Exothermic Cu(II) Borohydride Reduction (ΔH_rxn)", -260.0, "kJ/mol Cu", "Removed isothermally via R-201 jacket & E-201 -10 °C quench"],
+            ["Solid-Liquid Sep.", "3-Stage Inertized Centrifugation & Sonication", "1,000 RPM (20 / 10 min) · 20 kHz Ultrasonic", "unit op", "CF-301 (Triglyme), M-301/CF-302 (Hexane/DCHA), M-302/CF-303 (Toluene/H₂O)"],
+            ["H₂ Safety Kinetics", "Stage-3 Excess NaBH₄ Hydrolysis Gas", "4 mol H₂ / mol excess NaBH₄ (<1 vol% in Ar)", "safety", "Continuous 99.999% Ar sweep to Thermal Oxidizer V-501 (99.9% DRE)"],
+            ["Solvent Dehydration", "4A Molecular Sieve Recycled Triglyme Spec", "< 30 ppmw H₂O", "dryness", "Prevents premature NaBH₄ hydrolysis in V-102 (Karl-Fischer AT-404)"],
+            ["Thermodynamics", "Property Package / EOS Basis", "NRTL / PRSV + CoolProp Helmholtz Solvents", "EOS", "Verified in CoolProp 8.1, DWSIM & Aspen HYSYS V14"],
+        ]
+    elif is_dac:
         kin_rows = [
             ["Sorbent Chemistry", "Solid Sorbent Material", "Amine-Functionalized Porous Monolith / Cellulose", "sorbent", "Climeworks / Svante / NETL 2022 solid-amine TVSA"],
             ["Adsorption Isotherm", "Isotherm Model", "Temperature-Dependent Toth + Water Co-Adsorption", "model", "Sabatino et al. (2021, Joule 5:2047)"],
@@ -370,7 +404,13 @@ def generate_master_excel_workbook(payload: Dict[str, Any]) -> bytes:
     conting_c3_M = round(float(cost_est.get("contingency_c3", 0)) / 1000.0, 2)
     c2_M = float(cost_est.get("totalCapex_c2_MUSD", capex_M))
     annual_out = max(1.0, float(tea.get("annualPrimaryOutput", 1)))
-    spec_capex = round((capex_M * 1e6) / max(1.0, float(kpis.get("co2Captured_tpd", 1))), 0) if not is_saf else round((capex_M * 1e6) / annual_out, 2)
+    spec_capex = (
+        round((capex_M * 1e6) / max(1.0, float(kpis.get("co2Captured_tpd", 100))), 0)
+        if is_nanocu
+        else round((capex_M * 1e6) / max(1.0, float(kpis.get("co2Captured_tpd", 1))), 0)
+        if not is_saf
+        else round((capex_M * 1e6) / annual_out, 2)
+    )
 
     capex_start = r_kp
     capex_rows = [
@@ -379,7 +419,7 @@ def generate_master_excel_workbook(payload: Dict[str, Any]) -> bytes:
         ["CAPEX", "Indirects (EPCM, CM, Freight — Class 3)", indirect_c3_M, "$M USD", "Engineering, procurement & construction mgmt"],
         ["CAPEX", "Project Contingency (20% Class 3)", conting_c3_M, "$M USD", "AACE Class 3 (-20% / +30%) allowance"],
         ["CAPEX", "Total Installed Cost (TIC — Effective TEA CAPEX)", capex_M, "$M USD", f"AACE Class 2 MTO Ref: ${c2_M}M USD"],
-        ["CAPEX", "Specific Capital Intensity", spec_capex, "$/TPD" if not is_saf else "$/(gal/yr)", "Normalized installed capital intensity"],
+        ["CAPEX", "Specific Capital Intensity", spec_capex, "$/(kg/d)" if is_nanocu else ("$/(gal/yr)" if is_saf else "$/TPD"), "Normalized installed capital intensity"],
     ]
     r_kp = _write_kp_rows(r_kp, capex_rows, highlight_rows={4: (TOTAL_FILL, BOLD_FONT, "$#,##0.00")})
     row_capex_tic = capex_start + 4  # Exact Excel row holding Effective TIC CAPEX ($M)
@@ -393,7 +433,18 @@ def generate_master_excel_workbook(payload: Dict[str, Any]) -> bytes:
     ts_M = cb_map.get("ts", 0.0) if not is_saf else 0.0
 
     opex_start = r_kp
-    if is_saf:
+    if is_nanocu:
+        opex_rows = [
+            ["OPEX — Fixed", f"Fixed O&M, ATEX Maintenance & QA/QC Lab ({tea_basis.get('fixedOmPctCapex', 5)}% TIC/yr)", fom_M, "$M/yr", "Includes XRD/TEM batch QC, operators & insurance"],
+            ["OPEX — Variable", f"Anhydrous NaBH₄ Reducing Agent (${tea_basis.get('nabh4Price_USD_kg', 48)}/kg)", cb_map.get("nabh4", 0.0), "$M/yr", f"{basis.get('nabh4ToCuRatio', 3.4)}:1 molar ratio vs CuCl₂"],
+            ["OPEX — Variable", "Dual-Amine Ligands & Makeup Organic Solvents", cb_map.get("ligands", 0.0), "$M/yr", f"DBEDA/Nonylamine/DCHA + Triglyme/Hexane/Toluene ({basis.get('nanoCuSolventRecycle_pct', 92)}% rec.)"],
+            ["OPEX — Variable", f"CuCl₂·2H₂O Precursor Salt (${tea_basis.get('cucl2Price_USD_kg', 6.5)}/kg)", cb_map.get("cucl2", 0.0), "$M/yr", f"Stoichiometric copper feed ({basis.get('nanoCuYield_pct', 92)}% Cu yield)"],
+            ["OPEX — Variable", "Power, Cryo Chiller, Steam, UHP Argon & Brine Disposal", cb_map.get("util", 0.0), "$M/yr", f"${tea_basis.get('electricityPrice_USD_MWh', 75)}/MWh + closed-loop Ar & NaCl/NaBO₂ brine"],
+            ["OPEX — Total", "Total Annual Nano-Cu Manufacturing OPEX", f"=SUM(C{opex_start}:C{opex_start + 4})", "$M/yr", "Live Excel =SUM() of Fixed + Variable Nano-Cu OPEX"],
+        ]
+        row_net_opex = opex_start + 5
+        hl_opex = {5: (TOTAL_FILL, BOLD_FONT, "$#,##0.00")}
+    elif is_saf:
         opex_rows = [
             ["OPEX — Fixed", f"Fixed O&M, Maintenance & Labor ({tea_basis.get('fixedOmPctCapex', 4)}% TIC/yr)", fom_M, "$M/yr", "Includes operators, maintenance, insurance & taxes"],
             ["OPEX — Variable", f"Biogas Feedstock (${tea_basis.get('biogasPrice_USD_MMBtu', 7)}/MMBtu)", cb_map.get("biogas", 0.0), "$M/yr", "Raw biogas LHV feedstock purchase"],
@@ -431,12 +482,12 @@ def generate_master_excel_workbook(payload: Dict[str, Any]) -> bytes:
     # --- SECTION 5: PROFITABILITY, NPV & MINIMUM SELLING PRICE (MSP) @ 10% IRR (LIVE EXCEL FORMULAS!) ---
     r_kp = _section_header(ws_kp, r_kp, "5. Financial Economics, NPV & Minimum Selling Price (MSP) @ 10% IRR", 5)
     fin_start = r_kp
-    unit_lbl = tea.get("primaryMetricUnit", "$/gal" if is_saf else "$/tCO₂")
-    life_yr = int(tea_basis.get("projectLifetime_yr", 20))
+    unit_lbl = tea.get("primaryMetricUnit", "$/kg Cu NP" if is_nanocu else ("$/gal" if is_saf else "$/tCO₂"))
+    life_yr = int(tea_basis.get("projectLifetime_yr", 15 if is_nanocu else 20))
     tax_dec = round(float(tea_basis.get("taxRate_pct", 21.0)) / 100.0, 4)
     wacc_dec = round(float(tea_basis.get("discountRate_pct", 8.0)) / 100.0, 4)
-    credit_unit = float(tea_basis.get("safCredit45Z_USD_gal", 1.5)) if is_saf else float(tea_basis.get("credit45Q_USD_tCO2", 85.0))
-    ts_unit = 0.0 if is_saf else float(tea_basis.get("co2TransportStorage_USD_tCO2", 12.0))
+    credit_unit = 0.0 if is_nanocu else (float(tea_basis.get("safCredit45Z_USD_gal", 1.5)) if is_saf else float(tea_basis.get("credit45Q_USD_tCO2", 85.0)))
+    ts_unit = 0.0 if (is_saf or is_nanocu) else float(tea_basis.get("co2TransportStorage_USD_tCO2", 12.0))
 
     # Row offsets from fin_start:
     # +0: Annual Primary Output (tCO2/yr or gal/yr)
@@ -469,20 +520,20 @@ def generate_master_excel_workbook(payload: Dict[str, Any]) -> bytes:
     r_msp10 = fin_start + 10
 
     fin_rows = [
-        ["Production", "Annual Primary Output", annual_out, "gal SAF/yr" if is_saf else "tCO₂/yr", tea.get("annualPrimaryOutputLabel", "")],
+        ["Production", "Annual Primary Output", annual_out, "kg Cu NP/yr" if is_nanocu else ("gal SAF/yr" if is_saf else "tCO₂/yr"), tea.get("annualPrimaryOutputLabel", "")],
         ["Financial Basis", "Target Hurdle IRR (Editable in Excel)", 0.10, "%", "10.0% after-tax real IRR hurdle rate"],
         ["Financial Basis", "Project Economic Lifetime", life_yr, "years", "Straight-line depreciation over operating life"],
         ["Financial Basis", "Corporate Income Tax Rate", tax_dec, "%", "Used in exact after-tax MSP @ 10% IRR solver"],
         ["Financial Basis", "Base WACC / Discount Rate", wacc_dec, "%", "Base case NPV discount rate"],
-        ["Policy Credit", "IRA 45Z / LCFS Credit" if is_saf else "IRA 45Q / Carbon Credit", credit_unit, unit_lbl, "Federal/state clean fuel or carbon storage credit"],
+        ["Policy Credit", "Direct Subsidy / Tax Credit" if is_nanocu else ("IRA 45Z / LCFS Credit" if is_saf else "IRA 45Q / Carbon Credit"), credit_unit, unit_lbl, "None assumed for Nano-Cu commercial pricing" if is_nanocu else "Federal/state clean fuel or carbon storage credit"],
         ["DCF Solver", "Capital Recovery Factor (CRF @ Target IRR)", f"=(C{r_irr}*(1+C{r_irr})^C{r_life})/((1+C{r_irr})^C{r_life}-1)", "1/yr", "Live Excel formula: r(1+r)^N / ((1+r)^N - 1)"],
         ["DCF Solver", "Annual Straight-Line Depreciation", f"=C{row_capex_tic}/C{r_life}", "$M/yr", "Live Excel formula: TIC / Lifetime"],
         ["DCF Solver", "Required Annual After-Tax Cash Flow @ 10% IRR", f"=C{row_capex_tic}*C{r_crf10}", "$M/yr", "Live Excel formula: TIC × CRF(10%) => NPV(10%)=0"],
         ["DCF Solver", "Required Annual Pre-Tax Revenue @ 10% IRR", f"=C{row_net_opex}+(C{r_reqcf}-C{r_depr}*C{r_tax})/(1-C{r_tax})", "$M/yr", "Exact after-tax DCF breakeven revenue"],
         ["HEADLINE TEA", "MINIMUM SELLING PRICE @ 10% IRR (Gross / Unsubsidized)", f"=(C{r_reqrev}*1000000)/C{r_out}", unit_lbl, f"Exact after-tax breakeven price for 10% IRR (App: ${tea.get('mspAt10PctIRR_Gross', 0):.2f})"],
-        ["HEADLINE TEA", "MINIMUM SELLING PRICE @ 10% IRR (Net of Credits)", f"=C{r_msp10}+{ts_unit}-C{r_cred}", unit_lbl, f"After {'45Z/LCFS' if is_saf else 'T&S + 45Q'} credit (App: ${tea.get('mspAt10PctIRR_Net', 0):.2f})"],
+        ["HEADLINE TEA", "MINIMUM SELLING PRICE @ 10% IRR (Net of Credits)", f"=C{r_msp10}+{ts_unit}-C{r_cred}", unit_lbl, f"After {'no credits (pure market)' if is_nanocu else ('45Z/LCFS' if is_saf else 'T&S + 45Q')} (App: ${tea.get('mspAt10PctIRR_Net', 0):.2f})"],
         ["HEADLINE TEA", f"{tea.get('primaryMetricLabel', 'Levelized Cost')} @ {tea_basis.get('discountRate_pct', 8)}% WACC (Gross)", float(tea.get("primaryMetricGross", 0)), unit_lbl, f"Net @ WACC: ${tea.get('primaryMetricNet', 0):.2f} {unit_lbl}"],
-        ["Profitability", f"Project NPV @ {tea_basis.get('discountRate_pct', 8)}% WACC", float(tea.get("npv_MUSD", 0)), "$M USD", f"At {'$' + str(tea_basis.get('safMarketPrice_USD_gal', 6.5)) + '/gal SAF' if is_saf else '$' + str(tea_basis.get('credit45Q_USD_tCO2', 85)) + '/t 45Q'}"],
+        ["Profitability", f"Project NPV @ {tea_basis.get('discountRate_pct', 8)}% WACC", float(tea.get("npv_MUSD", 0)), "$M USD", f"At {'$' + str(tea_basis.get('nanoCuSellingPrice_USD_kg', 350)) + '/kg Nano-Cu' if is_nanocu else ('$' + str(tea_basis.get('safMarketPrice_USD_gal', 6.5)) + '/gal SAF' if is_saf else '$' + str(tea_basis.get('credit45Q_USD_tCO2', 85)) + '/t 45Q')}"],
         ["Profitability", "Project NPV @ 10.0% Discount Rate", float(tea.get("npvAt10Pct_MUSD", 0)), "$M USD", "Net Present Value evaluated at 10% hurdle rate"],
         ["Profitability", "Project After-Tax IRR", (float(tea.get("irr_pct")) / 100.0) if tea.get("irr_pct") is not None else "Negative", "%", "Internal Rate of Return at reference pricing"],
         ["Profitability", "Simple / Discounted Payback Period", f"{tea.get('simplePayback_yr') or '>Life'} / {tea.get('discountedPayback_yr') or '>Life'}", "years", f"Annual Net Operating CF: ${tea.get('annualNetOperatingCF_MUSD', 0)}M/yr"],
@@ -538,9 +589,9 @@ def generate_master_excel_workbook(payload: Dict[str, Any]) -> bytes:
         ["Plant Code / Process", plant_code, "Active Operating Case", case_id, "Revision / Gate", rev_str],
         ["Feed Basis", model.get("feedLabel", ""), "Product Basis", model.get("productLabel", ""), "Equipment / Streams", f"{len(equipment)} eq / {len(streams)} streams"],
         [
-            "Primary Product" if is_saf else "CO₂ Captured (Nominal)",
-            kpis.get("primaryProductValue", f"{kpis.get('co2Captured_tpd', 0)} TPD") if is_saf else f"{kpis.get('co2Captured_tpd', 0)} TPD ({kpis.get('co2Captured_tph', 0)} t/h)",
-            "Carbon / Capture Eff.",
+            "Primary Product" if (is_saf or is_nanocu) else "CO₂ Captured (Nominal)",
+            kpis.get("primaryProductValue", f"{kpis.get('co2Captured_tpd', 0)} {'kg/d' if is_nanocu else 'TPD'}") if (is_saf or is_nanocu) else f"{kpis.get('co2Captured_tpd', 0)} TPD ({kpis.get('co2Captured_tph', 0)} t/h)",
+            "Cu Yield / Capture Eff.",
             f"{kpis.get('captureEfficiency_pct', 0)}%",
             "Thermal Duty / Steam",
             f"{kpis.get('reboilerDuty_MW', 0)} MWth · {kpis.get('lpSteamFlow_tph', 0)} t/h",
@@ -593,7 +644,14 @@ def generate_master_excel_workbook(payload: Dict[str, Any]) -> bytes:
     ws2 = wb.create_sheet("02_Design_Basis_Refs")
     r = _banner(ws2, f"Design Basis Parameters & Peer-Reviewed Literature References — {plant_code}", banner_sub, 4)
     r = _section_header(ws2, r, f"1. Active Parametric Design Basis ({plant_code} User-Editable Inputs)", 4)
-    if is_dac:
+    if is_nanocu:
+        allowed_basis_keys = [
+            "nanoCuTarget_kgd", "nabh4ToCuRatio", "nanoCuReactionTemp_C",
+            "nanoCuQuenchTemp_C", "nanoCuYield_pct", "nanoCuSolventRecycle_pct",
+            "nanoCuLigandRatio", "nanoCuProductMode", "cwSupplyTemp_C",
+            "cwDeltaT_C", "designMargin_pct",
+        ]
+    elif is_dac:
         allowed_basis_keys = [
             "dacTarget_tpd", "ambientCO2_ppm", "ambientTemp_C", "ambientRH_pct",
             "dacCaptureFrac_pct", "desorptionTemp_C", "desorptionVac_bara",
@@ -665,7 +723,7 @@ def generate_master_excel_workbook(payload: Dict[str, Any]) -> bytes:
     ws4 = wb.create_sheet("04_HMB_7Case_Matrix")
     r = _banner(ws4, f"7-Case Multi-Operating Envelope Matrix — {plant_code}", banner_sub, 10)
     r = _section_header(ws4, r, "1. Plant-Wide KPI Comparison Across All 7 Operating & Safety Cases", 10)
-    case_headers = ["Case Code", "Operating Case", "Category", "Load Factor", "Product (TPD)", "Eff (%)", "Thermal (MW)", "Power (MWe)", "Cooling (MW)", "PSV Relief (t/h)"]
+    case_headers = ["Case Code", "Operating Case", "Category", "Load Factor", "Product (kg/d)" if is_nanocu else "Product (TPD)", "Eff (%)", "Thermal (MW)", "Power (MWe)", "Cooling (MW)", "PSV Relief (t/h)"]
     case_rows = []
     for cd in case_defs:
         cid = cd.get("id", "")
@@ -957,10 +1015,20 @@ def generate_master_excel_workbook(payload: Dict[str, Any]) -> bytes:
         r = _write_table(ws12, r, sens_headers, sens_rows, num_formats={3: "$#,##0.00", 4: "$#,##0.00"})
 
         r = _section_header(ws12, r, "4. TEA & LCA Assumptions Used", 6)
-        if is_saf:
-            skip_tb = {"credit45Q_USD_tCO2", "co2TransportStorage_USD_tCO2"}
+        if is_nanocu:
+            skip_tb = {
+                "biogasPrice_USD_MMBtu", "biogasFeedstockCI_gCO2e_MJ", "safMarketPrice_USD_gal",
+                "safCredit45Z_USD_gal", "dieselPrice_USD_gal", "naphthaPrice_USD_gal",
+                "credit45Q_USD_tCO2", "co2TransportStorage_USD_tCO2",
+            }
+        elif is_saf:
+            skip_tb = {"credit45Q_USD_tCO2", "co2TransportStorage_USD_tCO2", "nanoCuSellingPrice_USD_kg", "nabh4Price_USD_kg", "cucl2Price_USD_kg"}
         else:
-            skip_tb = {"biogasPrice_USD_MMBtu", "biogasFeedstockCI_gCO2e_MJ", "safSellingPrice_USD_gal", "credit45Z_USD_gal", "lcfsCredit_USD_tCO2"}
+            skip_tb = {
+                "biogasPrice_USD_MMBtu", "biogasFeedstockCI_gCO2e_MJ", "safMarketPrice_USD_gal",
+                "safCredit45Z_USD_gal", "dieselPrice_USD_gal", "naphthaPrice_USD_gal",
+                "nanoCuSellingPrice_USD_kg", "nabh4Price_USD_kg", "cucl2Price_USD_kg",
+            }
         tb_rows = [[k, v] for k, v in tea_basis.items() if k not in skip_tb]
         r = _write_table(ws12, r, ["TEA/LCA Input Parameter", "Value"], tb_rows)
 

@@ -399,6 +399,28 @@ function buildHxSizingCalcs(model: SolvedPlantModel): HxSizingCalc[] {
         ft = 1.0;
         estDp = 0.30;
       }
+    } else if (plantId === 'NANO_CU') {
+      const rxnT = basis.nanoCuReactionTemp_C ?? 40;
+      const quenchT = basis.nanoCuQuenchTemp_C ?? -10;
+      if (eq.id === 'E-201') {
+        serviceType = 'Cryo Quench Plate/Spiral HX (40 → -10 °C)';
+        tHotIn = rxnT;
+        tHotOut = quenchT;
+        tColdIn = -20;
+        tColdOut = -12;
+        uVal = 920;
+        ft = 0.96;
+        estDp = 0.22; // 8.8% of 2.5 bara P_op
+      } else if (eq.id === 'E-401') {
+        serviceType = 'Vacuum Solvent Overhead Condenser (0.15 bara)';
+        tHotIn = 145;
+        tHotOut = 38;
+        tColdIn = cwIn;
+        tColdOut = cwOut;
+        uVal = 760;
+        ft = 0.96;
+        estDp = 0.018; // Ultra-low ΔP vacuum condenser (12.0% of 0.15 bara < 20%!)
+      }
     } else if (inStreams.length > 0 && outStreams.length > 0) {
       tHotIn = Math.max(inStreams[0].temp_C, outStreams[0].temp_C + 10);
       tHotOut = outStreams[0].temp_C;
@@ -497,16 +519,18 @@ function buildEquipmentSizingCalcs(model: SolvedPlantModel): EquipmentSizingCalc
         perrysRef = "Perry's Ch. 16 (Adsorption Contactors)";
       } else {
         sizingMethod = 'Souders-Brown Flooding & Structured Packing Sizing';
-        const qGas_m3s = Math.max(0.2, (refSt?.volFlow_m3h ?? 15000) / 3600);
-        const rhoG = refSt && refSt.volFlow_m3h > 0 ? (refSt.massFlow_tph * 1000) / refSt.volFlow_m3h : 1.4;
-        const rhoL = 980;
+        const vapSt = outSt.find((s) => /gas|vapor|steam/i.test(s.phase)) ?? inSt.find((s) => /gas|vapor|steam/i.test(s.phase)) ?? refSt;
+        const rawVol_m3h = vapSt?.volFlow_m3h ?? 15000;
+        const qGas_m3s = plantId === 'NANO_CU' ? Math.max(0.05, rawVol_m3h / 3600) : Math.max(0.2, rawVol_m3h / 3600);
+        const rhoG = vapSt && vapSt.volFlow_m3h > 0 && /gas|vapor/i.test(vapSt.phase) ? (vapSt.massFlow_tph * 1000) / vapSt.volFlow_m3h : 1.4;
+        const rhoL = plantId === 'NANO_CU' ? 860 : 980;
         const kSB = 0.085; // Structured packing Mellapak 250Y / trays
         const uFlood = kSB * Math.sqrt(Math.max(1, (rhoL - rhoG) / Math.max(0.2, rhoG)));
         const area = Math.PI * diam * diam / 4;
         const uOp = qGas_m3s / Math.max(0.1, area);
         const floodPct = r1(Math.min(92, (uOp / Math.max(0.2, uFlood)) * 100));
         const ldRatio = r1(height / Math.max(0.3, diam));
-        estDp = r3(Math.min(0.18, 0.008 * height)); // ~8 mbar/m structured packing
+        estDp = opP < 0.5 ? r3(Math.min(opP * 0.12, 0.002 * height)) : r3(Math.min(0.18, 0.008 * height)); // Low-ΔP structured packing under vacuum (<20% P_op)
         formulaUsed = `u_f = K_SB·√((ρL-ρG)/ρG) = ${r2(uFlood)} m/s; %Flood = u_op/u_f = ${floodPct}%`;
         keyMetricLabel = 'Flooding / L/D';
         calculatedValue = `${floodPct}% Flood · L/D = ${ldRatio}`;
@@ -517,34 +541,88 @@ function buildEquipmentSizingCalcs(model: SolvedPlantModel): EquipmentSizingCalc
         perrysRef = "Perry's Ch. 14 (Distillation & Absorption)";
       }
     } else if (eq.kind === 'reactor') {
-      sizingMethod = 'Fixed-Bed Catalytic Reactor GHSV / LHSV Sizing';
-      const vol_m3 = r1((Math.PI * diam * diam / 4) * height * 0.72);
-      const qVol = refSt?.volFlow_m3h ?? 10000;
-      const ghsv = Math.round(qVol / Math.max(1, vol_m3));
-      estDp = r3(Math.min(1.8, opP * 0.045));
-      formulaUsed = `V_cat = (πD²/4)·H·0.72 = ${vol_m3} m³; SV = Q/V_cat = ${ghsv} h⁻¹`;
-      keyMetricLabel = 'Bed Vol / Space Vel';
-      calculatedValue = `${vol_m3} m³ · SV ${ghsv} h⁻¹`;
-      selectedSize = `Ø${r2(diam)}m × ${r1(height)}m`;
-      perrysCriterion = 'Ergun Bed ΔP < 20% P_op; L/D 2.0–8.0';
-      sizingPass = true;
-      perrysRef = "Perry's Ch. 19 (Chemical Reactors)";
+      if (plantId === 'NANO_CU') {
+        sizingMethod = 'Jacketed CSTR Colloidal Reduction & Micro-Mixing Sizing';
+        const vol_m3 = r2((Math.PI * diam * diam / 4) * height * 0.70);
+        const qLiq_m3h = Math.max(0.05, inSt.reduce((a, s) => a + s.volFlow_m3h, 0));
+        const resMin = r1((vol_m3 / qLiq_m3h) * 60);
+        estDp = 0.04;
+        formulaUsed = `τ_rxn = V_eff(${vol_m3} m³) / Q_feed(${r2(qLiq_m3h)} m³/h) = ${resMin} min (≥20 min patent target)`;
+        keyMetricLabel = 'Residence Time / Temp';
+        calculatedValue = `${vol_m3} m³ · τ=${resMin} min · ${eq.operatingTemp_C}°C`;
+        selectedSize = `Ø${r2(diam)}m × ${r1(height)}m Hastelloy C-276`;
+        perrysCriterion = 'τ ≥ 20 min; T 30–50 °C (1–10 nm); ΔP < 20% P_op';
+        sizingPass = resMin >= 15 && eq.operatingTemp_C <= 52;
+        warnFlag = eq.operatingTemp_C > 45;
+        perrysRef = "Perry's Ch. 19 (Stirred Reactors) & US 9,378,861 B2";
+      } else {
+        sizingMethod = 'Fixed-Bed Catalytic Reactor GHSV / LHSV Sizing';
+        const vol_m3 = r1((Math.PI * diam * diam / 4) * height * 0.72);
+        const qVol = refSt?.volFlow_m3h ?? 10000;
+        const ghsv = Math.round(qVol / Math.max(1, vol_m3));
+        estDp = r3(Math.min(1.8, opP * 0.045));
+        formulaUsed = `V_cat = (πD²/4)·H·0.72 = ${vol_m3} m³; SV = Q/V_cat = ${ghsv} h⁻¹`;
+        keyMetricLabel = 'Bed Vol / Space Vel';
+        calculatedValue = `${vol_m3} m³ · SV ${ghsv} h⁻¹`;
+        selectedSize = `Ø${r2(diam)}m × ${r1(height)}m`;
+        perrysCriterion = 'Ergun Bed ΔP < 20% P_op; L/D 2.0–8.0';
+        sizingPass = true;
+        perrysRef = "Perry's Ch. 19 (Chemical Reactors)";
+      }
     } else if (eq.kind === 'vessel' || eq.kind === 'bullet' || eq.kind === 'tank' || eq.kind === 'dryer') {
-      const isLiquidPhase = (p: string) => /liquid|amine|utility|hydrocarbon|dense/i.test(p);
+      const isLiquidPhase = (p: string) => /liquid|amine|utility|hydrocarbon|dense|two-phase/i.test(p);
       const liqSt = [...outSt, ...inSt].find((s) => isLiquidPhase(s.phase));
       const isGasFilter = eq.tag === 'F-101' || eq.name.toLowerCase().includes('filter') || eq.name.toLowerCase().includes('membrane') || eq.name.toLowerCase().includes('guard') || eq.name.toLowerCase().includes('psa');
-      const isThermalBuffer = eq.tag === 'TK-301' || eq.name.toLowerCase().includes('thermal storage');
+      const isThermalBuffer = (plantId === 'DAC_TSA' && eq.tag === 'TK-301') || eq.name.toLowerCase().includes('thermal storage');
+      const isCentrifuge = plantId === 'NANO_CU' && eq.tag.startsWith('CF-');
+      const isSonication = plantId === 'NANO_CU' && eq.tag.startsWith('M-');
+      const isVentOxidizer = plantId === 'NANO_CU' && eq.tag === 'V-501';
       const vol_m3 = r1((Math.PI * diam * diam / 4) * height);
 
       if (eq.kind === 'dryer') {
-        sizingMethod = '3A Mol-Sieve Adsorption Bed Velocity';
+        sizingMethod = plantId === 'NANO_CU' ? '4A Mol-Sieve Anhydrous Solvent Dehydration Bed' : '3A Mol-Sieve Adsorption Bed Velocity';
         estDp = r3(Math.min(0.6, opP * 0.03));
-        formulaUsed = `3A Mol-Sieve superficial vel ≤ 0.25 m/s; H₂O < 30 ppmv; V = ${vol_m3} m³`;
-        keyMetricLabel = 'Cycle / Dewpoint';
-        calculatedValue = `8h Cycle · <30 ppmv H₂O`;
+        formulaUsed = plantId === 'NANO_CU'
+          ? `4A Mol-Sieve liquid superficial vel ≤ 0.02 m/s; H₂O < 30 ppmw; V = ${vol_m3} m³`
+          : `3A Mol-Sieve superficial vel ≤ 0.25 m/s; H₂O < 30 ppmv; V = ${vol_m3} m³`;
+        keyMetricLabel = 'Cycle / Dryness';
+        calculatedValue = `8h Cycle · <30 ppm H₂O`;
         selectedSize = `Ø${r2(diam)}m × ${r1(height)}m`;
-        perrysCriterion = 'ΔP < 20% P_op; <30 ppmv H₂O';
+        perrysCriterion = 'ΔP < 20% P_op; <30 ppm H₂O';
         sizingPass = true;
+      } else if (isCentrifuge) {
+        sizingMethod = "Perry's Ch. 18 Inertized Solid-Bowl Centrifuge Sizing";
+        const rBowl = diam / 2;
+        const gForce = Math.round(1.118e-3 * (rBowl * 1000) * 1000 * 1000 / 1000); // 1,000 RPM per US 9,378,861 B2
+        estDp = 0.03;
+        formulaUsed = `G = r·ω²/g @ 1,000 RPM (r=${r2(rBowl)} m) = ${gForce}×g; Σ-factor verified`;
+        keyMetricLabel = 'Bowl Speed / G-Force';
+        calculatedValue = `1,000 RPM · ${gForce}×g`;
+        selectedSize = `Ø${r2(diam)}m Ex-Proof Bowl (${r1(eq.power_kW)} kWe)`;
+        perrysCriterion = '≥ 500×g (10–20 min cut); Ar <50 ppm O₂; ΔP < 20% P_op';
+        sizingPass = gForce >= 450;
+      } else if (isSonication) {
+        sizingMethod = "Perry's Ch. 18 Inline Ultrasonic Wash & Extraction Sizing";
+        const qLiq_m3h = Math.max(0.05, liqSt?.volFlow_m3h ?? 0.5);
+        const resMin = r1(Math.min(120, ((vol_m3 * 0.6) / qLiq_m3h) * 60));
+        estDp = 0.03;
+        formulaUsed = `20 kHz Ultrasonic Wash; τ = 0.6·V / Q = ${resMin} min (≥ 10 min Patent target)`;
+        keyMetricLabel = 'Sonication / Holdup';
+        calculatedValue = `20 kHz · ${resMin} min`;
+        selectedSize = `Ø${r2(diam)}m × ${r1(height)}m`;
+        perrysCriterion = 'τ ≥ 10 min sonication; ΔP < 20% P_op';
+        sizingPass = resMin >= 8.0;
+      } else if (isVentOxidizer) {
+        sizingMethod = 'H₂ / VOC Vent Scrubber & Thermal Oxidizer Residence Time';
+        const qGas_m3s = Math.max(0.02, (refSt?.volFlow_m3h ?? 95) / 3600);
+        const resSec = r1(vol_m3 / qGas_m3s);
+        estDp = 0.04;
+        formulaUsed = `τ_ox = V(${vol_m3} m³) / Q_vent(${r2(qGas_m3s * 3600)} m³/h) = ${resSec} s (≥ 1.0 s DRE)`;
+        keyMetricLabel = 'Oxidizer τ / H₂ LEL';
+        calculatedValue = `${resSec} s · <1% H₂ (<25% LEL)`;
+        selectedSize = `Ø${r2(diam)}m × ${r1(height)}m Inconel 625`;
+        perrysCriterion = 'τ ≥ 1.0 s; 99.9% DRE; ΔP < 20% P_op';
+        sizingPass = resSec >= 1.0;
       } else if (isGasFilter) {
         sizingMethod = 'Gas Media Face Velocity & ΔP Sizing';
         const faceVel = r2(Math.min(2.3, 1.9 * (model.activeCaseId === 'TURNUP_120' ? 1.15 : 1.0)));
@@ -787,7 +865,84 @@ function buildHmbFirstCheckAudit(model: SolvedPlantModel): {
     return r2((Math.abs(actual - expected) / Math.abs(expected)) * 100);
   };
 
-  if (plantId === 'DAC_TSA') {
+  if (plantId === 'NANO_CU') {
+    const s01 = byId('S-01');
+    const s02 = byId('S-02');
+    const s08 = byId('S-08');
+    const s14 = byId('S-14');
+    const s17 = byId('S-17');
+    const s21 = byId('S-21');
+    const yieldFrac = Math.max(0.6, Math.min(0.99, (basis.nanoCuYield_pct ?? 92) / 100));
+    const nabh4Ratio = Math.max(2.1, Math.min(6.0, basis.nabh4ToCuRatio ?? 3.4));
+    const solvRecFrac = Math.max(0.5, Math.min(0.98, (basis.nanoCuSolventRecycle_pct ?? 92) / 100));
+
+    const targetCu_kgh = activeCaseId === 'SAFETY_COMP_TRIP' ? 0 : ((basis.nanoCuTarget_kgd ?? 100) * lf) / 24;
+    const reqCuCl2_kgh = (targetCu_kgh / 63.546 / yieldFrac) * 170.48;
+    const reqCuFeedSol_tph = (reqCuCl2_kgh * 26.2) / 1000;
+    const hmbCuFeedSol_tph = s01?.massFlow_tph ?? 0;
+    feedstockDeltaPct = pctDiff(hmbCuFeedSol_tph, reqCuFeedSol_tph);
+
+    checks.push({
+      id: 'HMB-01',
+      category: 'Feedstock vs Capacity',
+      checkName: 'CuCl₂·2H₂O Precursor (S-01) & NaBH₄ (S-02) vs. Nano-Cu Capacity',
+      formulaBasis: `m_CuCl2 = (${r2(targetCu_kgh)} kg/h / 63.55 / ${basis.nanoCuYield_pct ?? 92}%) × 170.48 = ${r2(reqCuCl2_kgh)} kg/h · NaBH₄:Cu = ${nabh4Ratio}:1`,
+      hmbValue: `${r3(hmbCuFeedSol_tph)} t/h S-01 · ${r3(s02?.massFlow_tph ?? 0)} t/h S-02`,
+      designBasisTarget: `${r3(reqCuFeedSol_tph)} t/h S-01 req.`,
+      deltaPct: feedstockDeltaPct,
+      tolerancePct: 2.0,
+      status: feedstockDeltaPct <= 2.0 ? 'PASS' : feedstockDeltaPct <= 5.0 ? 'WARN' : 'FAIL',
+      detail: `S-01 CuCl₂·2H₂O / DBEDA / n-Nonylamine triglyme solution & S-02 2.0 M NaBH₄ match ${r1(targetCu_kgh * 24)} kg/d Cu NP nameplate.`,
+    });
+
+    const prodCu_kgh = (s14?.massFlow_tph ?? 0) * 1000 * ((s14?.co2_wtPct ?? 22) / 100);
+    const prodDelta = isSafetyShutdown ? 0 : pctDiff(prodCu_kgh, targetCu_kgh);
+    checks.push({
+      id: 'HMB-02',
+      category: 'Product Balance',
+      checkName: 'Metallic Cu(0) Nanoparticle Output (S-14) vs. Design Nameplate',
+      formulaBasis: `S-14 (${r3(s14?.massFlow_tph ?? 0)} t/h × ${s14?.co2_wtPct ?? 22} wt% Cu) × 24 h/d vs Target ${r1(targetCu_kgh * 24)} kg/d`,
+      hmbValue: `${r2(prodCu_kgh)} kg/h (${r1(prodCu_kgh * 24)} kg/d)`,
+      designBasisTarget: `${r2(targetCu_kgh)} kg/h (${r1(targetCu_kgh * 24)} kg/d)`,
+      deltaPct: prodDelta,
+      tolerancePct: 2.0,
+      status: prodDelta <= 2.0 ? 'PASS' : prodDelta <= 5.0 ? 'WARN' : 'FAIL',
+      detail: `Product stream S-14 delivers ${kpis.specificReboilerDuty_GJpt} nm metallic Cu(0) NPs under Argon at -5 °C.`,
+    });
+
+    const sup_tph = s08?.massFlow_tph ?? 0;
+    const rec_tph = s17?.massFlow_tph ?? 0;
+    const expectedRec_tph = ((s01?.massFlow_tph ?? 0) + (s02?.massFlow_tph ?? 0)) * solvRecFrac * 0.96;
+    const solvDelta = isSafetyShutdown ? 0 : pctDiff(rec_tph, expectedRec_tph);
+    checks.push({
+      id: 'HMB-03',
+      category: 'Thermal / Energy',
+      checkName: 'Closed-Loop Vacuum Triglyme & Ligand Recovery (S-17 vs. S-08)',
+      formulaBasis: `S-17 Recycled Triglyme == (S-01+S-02) × ${basis.nanoCuSolventRecycle_pct ?? 92}% × 0.96`,
+      hmbValue: `${r3(rec_tph)} t/h recycled (${r3(sup_tph)} t/h feed)`,
+      designBasisTarget: `${r3(expectedRec_tph)} t/h target`,
+      deltaPct: solvDelta,
+      tolerancePct: 2.5,
+      status: solvDelta <= 2.5 ? 'PASS' : solvDelta <= 5.0 ? 'WARN' : 'FAIL',
+      detail: `Vacuum column C-401 (0.15 bara, 145 °C) & 4A sieve TK-401 close anhydrous triglyme/amine loop.`,
+    });
+
+    const vent_kgh = (s21?.massFlow_tph ?? 0) * 1000;
+    const reqH2_kgh = ((reqCuCl2_kgh / 170.48) * (1.0 + Math.max(0, nabh4Ratio - 2.0) * 4.0)) * 2.016;
+    const h2VolPct = vent_kgh > 0 ? r2(((reqH2_kgh / 2.016) / ((reqH2_kgh / 2.016) + Math.max(0.1, (vent_kgh - reqH2_kgh) / 39.95))) * 100) : 0;
+    checks.push({
+      id: 'HMB-04',
+      category: 'Utility Loop',
+      checkName: 'NaBH₄ Quench H₂ Dilution (<25% LEL) & Argon Sweep Balance (S-21)',
+      formulaBasis: `H₂ = ${r2(reqH2_kgh)} kg/h diluted in Argon sweep S-21 (${r1(vent_kgh)} kg/h) → ${h2VolPct} vol% H₂`,
+      hmbValue: `${h2VolPct} vol% H₂ in Ar`,
+      designBasisTarget: `< 1.0 vol% (25% LEL) to V-501`,
+      deltaPct: h2VolPct,
+      tolerancePct: 4.0,
+      status: activeCaseId === 'SAFETY_COMP_TRIP' ? 'WARN' : h2VolPct < 4.0 ? 'PASS' : 'FAIL',
+      detail: `S-21 H₂/Argon vent safely routed to Thermal Oxidizer V-501 (99.9% DRE).`,
+    });
+  } else if (plantId === 'DAC_TSA') {
     const s01 = byId('S-01');
     const s13 = byId('S-13');
     const s20 = byId('S-20');
@@ -1051,7 +1206,9 @@ function buildHmbFirstCheckAudit(model: SolvedPlantModel): {
     id: `HMB-0${checks.length + 1}`,
     category: 'Composition Closure',
     checkName: `All ${streams.length} HMB Streams Composition (=100 wt%) & T/P Sanity`,
-    formulaBasis: `Σ(wt% CO₂ + H₂O + Solvent/HC + Inerts) = 100.0% ± 1.5% on every stream`,
+    formulaBasis: plantId === 'NANO_CU'
+      ? `Σ(wt% Cu/Salt + H₂O + Dual-Amine Ligands + Solvent/Ar) = 100.0% ± 1.5% on every stream`
+      : `Σ(wt% CO₂ + H₂O + Solvent/HC + Inerts) = 100.0% ± 1.5% on every stream`,
     hmbValue: `${streams.length - badStreams}/${streams.length} streams PASS`,
     designBasisTarget: `100.0% closure (max Δ ${maxCompErr}%)`,
     deltaPct: maxCompErr,

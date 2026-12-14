@@ -125,14 +125,17 @@ export const DesignBasisSidebar: React.FC<DesignBasisSidebarProps> = ({
   const [co2Presets, setCo2Presets] = useState<number[]>([20, 250, 500, 1000]);
   const [safPresets, setSafPresets] = useState<number[]>([10, 5000, 10000, 20000]);
   const [dacPresets, setDacPresets] = useState<number[]>([5, 50, 100, 500]);
+  const [nanoPresets, setNanoPresets] = useState<number[]>([10, 50, 100, 500]);
   const [editingPresets, setEditingPresets] = useState(false);
   const [tpdDraft, setTpdDraft] = useState<string | null>(null);
   const [safFlowDraft, setSafFlowDraft] = useState<string | null>(null);
   const [dacTpdDraft, setDacTpdDraft] = useState<string | null>(null);
+  const [nanoKgdDraft, setNanoKgdDraft] = useState<string | null>(null);
 
   const { basis, active } = model;
   const isSaf = model.plantId === 'BIOGAS_SAF';
   const isDac = model.plantId === 'DAC_TSA';
+  const isNanoCu = model.plantId === 'NANO_CU';
 
   // Exact live nominal CO2 capture rate (TPD) from current basis
   const nominalCo2Tpd =
@@ -195,7 +198,230 @@ export const DesignBasisSidebar: React.FC<DesignBasisSidebarProps> = ({
       </div>
 
       {tab === 'BASIS' ? (
-        isDac ? (
+        isNanoCu ? (
+          <div className="flex-1 overflow-y-auto p-3.5 space-y-4">
+            {/* Nano-Cu Editable Presets & Direct Nominal kg/day */}
+            <div className="space-y-2">
+              <div className="text-[10px] font-mono uppercase tracking-wider text-slate-500 flex items-center justify-between">
+                <span>Nano-Cu Presets (Editable)</span>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setEditingPresets((p) => !p)}
+                    className={`flex items-center gap-0.5 ${
+                      editingPresets ? 'text-orange-400 font-bold' : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {editingPresets ? <Check className="w-3 h-3" /> : <Pencil className="w-3 h-3" />}
+                    {editingPresets ? 'Done' : 'Edit'}
+                  </button>
+                  <button
+                    onClick={() => {
+                      setNanoPresets([10, 50, 100, 500]);
+                      setEditingPresets(false);
+                      setNanoKgdDraft(null);
+                      onResetAll();
+                    }}
+                    className="text-slate-400 hover:text-slate-200 flex items-center gap-1"
+                  >
+                    <RotateCcw className="w-3 h-3" /> Reset
+                  </button>
+                </div>
+              </div>
+              <div className="grid grid-cols-4 gap-1">
+                {nanoPresets.map((kgd, idx) => {
+                  const isActive = Math.abs((basis.nanoCuTarget_kgd ?? 100) - kgd) < Math.max(0.5, kgd * 0.02);
+                  return editingPresets ? (
+                    <input
+                      key={idx}
+                      type="number"
+                      min={1}
+                      max={10000}
+                      step="any"
+                      value={kgd}
+                      onChange={(e) => {
+                        const p = parseFloat(e.target.value);
+                        if (!Number.isNaN(p) && p > 0) {
+                          setNanoPresets((prev) => prev.map((v, i) => (i === idx ? p : v)));
+                        }
+                      }}
+                      className="w-full px-1 py-1 rounded text-[10px] font-mono text-center bg-slate-900 border border-orange-500/60 text-orange-300 focus:outline-none"
+                    />
+                  ) : (
+                    <button
+                      key={idx}
+                      onClick={() => {
+                        setNanoKgdDraft(null);
+                        onChangeBasis({ nanoCuTarget_kgd: kgd });
+                      }}
+                      className={`px-1 py-1 rounded text-[10px] font-mono border transition-colors ${
+                        isActive
+                          ? 'bg-orange-600/25 border-orange-500/60 text-orange-200 font-bold'
+                          : 'bg-slate-900 hover:bg-slate-800 border-slate-800 text-slate-300'
+                      }`}
+                    >
+                      {kgd} kg/d
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex items-center justify-between gap-2 bg-slate-900/90 border border-slate-800 rounded-lg px-2.5 py-1.5">
+                <span className="text-[11px] font-semibold text-orange-300">Nominal Cu NP</span>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="number"
+                    min={1}
+                    max={10000}
+                    step="any"
+                    value={nanoKgdDraft !== null ? nanoKgdDraft : (basis.nanoCuTarget_kgd ?? 100)}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      setNanoKgdDraft(raw);
+                      const p = parseFloat(raw);
+                      if (!Number.isNaN(p) && Number.isFinite(p) && p >= 1) {
+                        onChangeBasis({ nanoCuTarget_kgd: p });
+                      }
+                    }}
+                    onBlur={() => setNanoKgdDraft(null)}
+                    className="w-22 text-right font-mono font-bold text-xs px-1.5 py-0.5 rounded bg-slate-950 border border-orange-500/50 text-orange-300 focus:outline-none focus:border-orange-400"
+                  />
+                  <span className="text-[10px] font-mono text-slate-400">kg/d</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="h-px bg-slate-800/80" />
+
+            {/* Product Formulation Selector */}
+            <div className="space-y-2">
+              <div className="text-[10px] font-mono uppercase tracking-wider text-pink-400 flex items-center gap-1">
+                <Gauge className="w-3 h-3" /> 1. Cu NP Product Mode (TK-301)
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  onClick={() => onChangeBasis({ nanoCuProductMode: 'ORGANIC_INK' })}
+                  className={`p-2 rounded-lg border text-left transition-all ${
+                    (basis.nanoCuProductMode ?? 'ORGANIC_INK') === 'ORGANIC_INK'
+                      ? 'bg-pink-500/20 border-pink-500 text-pink-100'
+                      : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <div className="text-[11px] font-bold">Organic Ink</div>
+                  <div className="text-[9px] opacity-80">22% Cu · -5 °C Ar</div>
+                </button>
+                <button
+                  onClick={() => onChangeBasis({ nanoCuProductMode: 'DRY_POWDER' })}
+                  className={`p-2 rounded-lg border text-left transition-all ${
+                    basis.nanoCuProductMode === 'DRY_POWDER'
+                      ? 'bg-amber-500/20 border-amber-500 text-amber-100'
+                      : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <div className="text-[11px] font-bold">Dry Powder</div>
+                  <div className="text-[9px] opacity-80">94% Cu · Ar Sealed</div>
+                </button>
+              </div>
+            </div>
+
+            <div className="h-px bg-slate-800/80" />
+
+            {/* Synthesis Chemistry & Size Control (US 9,378,861 B2) */}
+            <div className="space-y-3">
+              <div className="text-[10px] font-mono uppercase tracking-wider text-orange-400">
+                2. Reduction Chemistry (US 9,378,861 B2)
+              </div>
+              <ParamInputRow
+                label="Reaction Temp (Size)"
+                value={basis.nanoCuReactionTemp_C ?? 40}
+                unit="°C"
+                min={30}
+                max={50}
+                step={1}
+                hardMin={25}
+                hardMax={55}
+                onChange={(v) => onChangeBasis({ nanoCuReactionTemp_C: v })}
+                hint={`Live: ${active.kpis.specificReboilerDuty_GJpt} nm Cu(0) NPs (30–45°C → 1–5 nm; 45–50°C → 5–10 nm).`}
+              />
+              <ParamInputRow
+                label="NaBH₄ : CuCl₂ Ratio"
+                value={basis.nabh4ToCuRatio ?? 3.4}
+                unit="mol/mol"
+                min={2.2}
+                max={5.0}
+                step={0.1}
+                hardMin={2.1}
+                hardMax={6.0}
+                onChange={(v) => onChangeBasis({ nabh4ToCuRatio: v })}
+                hint="Patent Ex. I baseline = 3.4:1 (excess quenched in Stage-3 DI H₂O)."
+              />
+              <ParamInputRow
+                label="Cryo Quench Temp"
+                value={basis.nanoCuQuenchTemp_C ?? -10}
+                unit="°C"
+                min={-20}
+                max={0}
+                step={1}
+                hardMin={-25}
+                hardMax={5}
+                onChange={(v) => onChangeBasis({ nanoCuQuenchTemp_C: v })}
+                hint="Rapid quench in E-201 arrests Ostwald ripening (Patent: -10 °C)."
+              />
+              <ParamInputRow
+                label="Cu Recovery Yield"
+                value={basis.nanoCuYield_pct ?? 92}
+                unit="%"
+                min={75}
+                max={98}
+                step={1}
+                hardMin={60}
+                hardMax={99}
+                onChange={(v) => onChangeBasis({ nanoCuYield_pct: v })}
+              />
+            </div>
+
+            <div className="h-px bg-slate-800/80" />
+
+            {/* Dual-Ligand & Solvent Recovery */}
+            <div className="space-y-3">
+              <div className="text-[10px] font-mono uppercase tracking-wider text-purple-400 flex items-center gap-1">
+                <Sparkles className="w-3 h-3" /> 3. Ligands &amp; Solvent Recovery
+              </div>
+              <ParamInputRow
+                label="Solvent Recycle Eff."
+                value={basis.nanoCuSolventRecycle_pct ?? 92}
+                unit="%"
+                min={70}
+                max={97}
+                step={1}
+                hardMin={50}
+                hardMax={98}
+                onChange={(v) => onChangeBasis({ nanoCuSolventRecycle_pct: v })}
+                hint="0.15 bara vacuum triglyme/DBEDA + hexane/toluene recovery."
+              />
+              <ParamInputRow
+                label="DBEDA : Nonylamine"
+                value={basis.nanoCuLigandRatio ?? 1.25}
+                unit="vol/vol"
+                min={0.5}
+                max={2.5}
+                step={0.05}
+                hardMin={0.3}
+                hardMax={4.0}
+                onChange={(v) => onChangeBasis({ nanoCuLigandRatio: v })}
+              />
+              <ParamInputRow
+                label="Mechanical Margin"
+                value={basis.designMargin_pct}
+                unit="%"
+                min={5}
+                max={30}
+                step={1}
+                hardMin={0}
+                hardMax={50}
+                onChange={(v) => onChangeBasis({ designMargin_pct: v })}
+              />
+            </div>
+          </div>
+        ) : isDac ? (
           <div className="flex-1 overflow-y-auto p-3.5 space-y-4">
             {/* DAC-TSA Editable Presets & Direct Nominal TPD */}
             <div className="space-y-2">

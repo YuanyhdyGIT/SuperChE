@@ -38,6 +38,11 @@ export interface TeaLcaBasis {
   dieselPrice_USD_gal: number;           // Renewable Diesel co-product price ($/gal)
   naphthaPrice_USD_gal: number;          // Bio-Naphtha co-product price ($/gal)
 
+  // Nano-Cu Synthesis Prices (US 9,378,861 B2)
+  nanoCuSellingPrice_USD_kg?: number;    // Target Cu NP ink/powder market price ($/kg; ref $350/kg vs $1,000,000/kg Ag/Au)
+  nabh4Price_USD_kg?: number;            // Anhydrous NaBH4 bulk reducing agent price ($/kg)
+  cucl2Price_USD_kg?: number;            // CuCl2·2H2O precursor price ($/kg)
+
   // LCA Emission Factors
   gridCI_gCO2e_kWh: number;              // Electricity carbon intensity (gCO2e/kWh)
   boilerFuelCI_gCO2e_MJ: number;         // Steam boiler fuel CI (gCO2e/MJ LHV, NG = 56.1)
@@ -84,6 +89,19 @@ export const DEFAULT_TEA_LCA_BASIS_DAC: TeaLcaBasis = {
   fixedOmPctCapex: 4.0,
 };
 
+export const DEFAULT_TEA_LCA_BASIS_NANOCU: TeaLcaBasis = {
+  ...DEFAULT_TEA_LCA_BASIS_CO2,
+  discountRate_pct: 8.0,
+  projectLifetime_yr: 15,         // Fine-chemical / electronic materials plant economic life
+  capacityFactor_pct: 90.0,
+  fixedOmPctCapex: 5.0,           // Higher QA/QC, ATEX & cleanroom labor
+  electricityPrice_USD_MWh: 75,
+  gridCI_gCO2e_kWh: 220,
+  nanoCuSellingPrice_USD_kg: 350, // $0.35/g vs $1,000/g Ag/Au nano-ink benchmark (US 9,378,861 B2 Col. 5)
+  nabh4Price_USD_kg: 48,          // Industrial bulk anhydrous NaBH4 ($48/kg)
+  cucl2Price_USD_kg: 6.5,         // Industrial CuCl2·2H2O ($6.50/kg)
+};
+
 export interface CostComponentItem {
   id: string;
   label: string;
@@ -119,7 +137,7 @@ export interface CashFlowPoint {
 }
 
 export interface TeaLcaResult {
-  plantId: 'AMINE_CO2CCS' | 'BIOGAS_SAF' | 'DAC_TSA';
+  plantId: 'AMINE_CO2CCS' | 'BIOGAS_SAF' | 'DAC_TSA' | 'NANO_CU';
   plantCode: string;
 
   // Headline TEA Metrics
@@ -237,6 +255,7 @@ function computeIRR(capexM: number, annualCF: number, years: number): number | n
 function evaluateCore(model: SolvedPlantModel, tea: TeaLcaBasis): Omit<TeaLcaResult, 'sensitivity'> {
   const isSaf = model.plantId === 'BIOGAS_SAF';
   const isDac = model.plantId === 'DAC_TSA';
+  const isNanoCu = model.plantId === 'NANO_CU';
   const nom = model.allCases.NOMINAL;
   const kpis = nom.kpis;
   const basis = model.basis;
@@ -245,6 +264,157 @@ function evaluateCore(model: SolvedPlantModel, tea: TeaLcaBasis): Omit<TeaLcaRes
   const crf = computeCRF(tea.discountRate_pct, tea.projectLifetime_yr);
   const r = Math.max(0.001, tea.discountRate_pct / 100);
   const n = Math.max(1, Math.round(tea.projectLifetime_yr));
+
+  if (isNanoCu) {
+    // =========================================================================
+    // 0b. NANO-CU (US 9,378,861 B2): $/kg & $/g Cu NPs vs $1,000/g Ag/Au Ink
+    // =========================================================================
+    const cuNp_kgh = Math.max(0.01, kpis.co2Captured_tph); // PlantKPIs stores kg/h Cu NPs for NANO_CU
+    const cuNp_kgd = cuNp_kgh * 24;
+    const annualCu_kg = cuNp_kgh * hoursYr;
+    const yieldFrac = Math.max(0.6, Math.min(0.99, (basis.nanoCuYield_pct ?? 92) / 100));
+    const nabh4Ratio = Math.max(2.1, Math.min(6.0, basis.nabh4ToCuRatio ?? 3.4));
+    const solvRecFrac = Math.max(0.5, Math.min(0.98, (basis.nanoCuSolventRecycle_pct ?? 92) / 100));
+
+    const effectiveCapex_M = r2(kpis.totalCapex_MUSD);
+    const annualizedCapex_M = effectiveCapex_M * crf;
+    const fixedOm_M = effectiveCapex_M * (tea.fixedOmPctCapex / 100);
+
+    // Stoichiometric raw material consumption (kg/kg Cu NP produced)
+    const cucl2_per_kgCu = (170.48 / 63.546) / yieldFrac;          // ~2.916 kg CuCl2·2H2O / kg Cu
+    const nabh4_per_kgCu = ((37.83 / 63.546) * nabh4Ratio) / yieldFrac; // ~2.200 kg NaBH4 / kg Cu
+    const cucl2Price = tea.cucl2Price_USD_kg ?? 6.5;
+    const nabh4Price = tea.nabh4Price_USD_kg ?? 48.0;
+    const sellingPrice = tea.nanoCuSellingPrice_USD_kg ?? 350.0;
+
+    const annualCuCl2_M = (annualCu_kg * cucl2_per_kgCu * cucl2Price) / 1e6;
+    const annualNaBH4_M = (annualCu_kg * nabh4_per_kgCu * nabh4Price) / 1e6;
+
+    // Dual-amine ligands (DBEDA + n-nonylamine + DCHA): 0.12 kg/kg bound shell + (1-recycle)*2.4 kg/kg makeup @ $85/kg
+    // Makeup organic solvents (triglyme + hexane + toluene): (1-recycle)*16 kg/kg @ $4.20/kg
+    const ligandMakeup_kg_per_kgCu = 0.12 + 2.4 * (1 - solvRecFrac);
+    const solventMakeup_kg_per_kgCu = 16.0 * (1 - solvRecFrac);
+    const annualLigandSolvent_M = (annualCu_kg * (ligandMakeup_kg_per_kgCu * 85.0 + solventMakeup_kg_per_kgCu * 4.2)) / 1e6;
+
+    // Utilities: Electricity (chiller + centrifuges + sonication + Ar), Aux Steam, UHP Ar makeup (~2.8 kg/kg Cu @ $1.60/kg), Brine waste ($0.35/kg)
+    const steamCost_USD_t = (2.27 / 0.85) * tea.naturalGasPrice_USD_MMBtu + 2.2;
+    const annualElec_M = (kpis.totalPower_MW * hoursYr * tea.electricityPrice_USD_MWh) / 1e6;
+    const annualSteam_M = (kpis.lpSteamFlow_tph * hoursYr * steamCost_USD_t) / 1e6;
+    const annualArWaste_M = (annualCu_kg * (2.8 * 1.60 + 5.2 * 0.35)) / 1e6;
+    const annualUtilities_M = annualElec_M + annualSteam_M + annualArWaste_M;
+
+    const annualVarOpex_M = annualCuCl2_M + annualNaBH4_M + annualLigandSolvent_M + annualUtilities_M;
+    const totalAnnualCost_M = annualizedCapex_M + fixedOm_M + annualVarOpex_M;
+    const lcoCu_USD_kg = (totalAnnualCost_M * 1e6) / annualCu_kg;
+    const lcoCu_USD_g = lcoCu_USD_kg / 1000;
+
+    // LCA: Cradle-to-Gate Carbon Intensity (kgCO2e/kg Cu NP) vs Silver Nanopaste Baseline (195 kgCO2e/kg, Pourzahedi & Eckelman 2015)
+    const precursorCI = cucl2_per_kgCu * 2.4 + nabh4_per_kgCu * 11.8; // CuCl2 + industrial NaBH4 synthesis
+    const solventLigandCI = ligandMakeup_kg_per_kgCu * 6.5 + solventMakeup_kg_per_kgCu * 2.8;
+    const boilerFuel_MJ_hr = (kpis.lpSteamFlow_tph * 2180) / 0.85;
+    const energyCI = (kpis.totalPower_MW * tea.gridCI_gCO2e_kWh + boilerFuel_MJ_hr * (tea.boilerFuelCI_gCO2e_MJ / 1000)) / cuNp_kgh;
+    const embodiedCI = (effectiveCapex_M * 1000 * tea.embodiedCapexCI_kgCO2e_kUSD) / (n * annualCu_kg);
+    const totalCI_kgPerKg = precursorCI + solventLigandCI + energyCI + embodiedCI;
+    const silverBaselineCI = 195.0; // kgCO2e / kg Ag nanopaste displaced
+    const ghgReduction_pct = r1(((silverBaselineCI - totalCI_kgPerKg) / silverBaselineCI) * 100);
+    const annualNetAbatement_kt = ((silverBaselineCI - totalCI_kgPerKg) * annualCu_kg) / 1e6; // kg -> kt
+
+    // Financial Cash Flow (Revenue = Nano-Cu Ink/Powder sales)
+    const annualGrossRevenue_M = (annualCu_kg * sellingPrice) / 1e6;
+    const annualCashOpex_M = fixedOm_M + annualVarOpex_M;
+    const ebitda_M = annualGrossRevenue_M - annualCashOpex_M;
+    const depr_M = effectiveCapex_M / n;
+    const taxable_M = Math.max(0, ebitda_M - depr_M);
+    const annualNetCF_M = ebitda_M - taxable_M * (tea.taxRate_pct / 100);
+
+    const cashFlows: CashFlowPoint[] = [
+      { year: 0, cashFlow_MUSD: -r2(effectiveCapex_M), cumCashFlow_MUSD: -r2(effectiveCapex_M), cumDiscounted_MUSD: -r2(effectiveCapex_M) },
+    ];
+    let cumCF = -effectiveCapex_M;
+    let cumDisc = -effectiveCapex_M;
+    let simplePayback: number | null = null;
+    let discPayback: number | null = null;
+    for (let yr = 1; yr <= n; yr++) {
+      const prevCum = cumCF;
+      const prevDisc = cumDisc;
+      const discCF = annualNetCF_M / Math.pow(1 + r, yr);
+      cumCF += annualNetCF_M;
+      cumDisc += discCF;
+      if (simplePayback === null && cumCF >= 0 && annualNetCF_M > 0) {
+        simplePayback = r1(yr - 1 + Math.abs(prevCum) / annualNetCF_M);
+      }
+      if (discPayback === null && cumDisc >= 0 && discCF > 0) {
+        discPayback = r1(yr - 1 + Math.abs(prevDisc) / discCF);
+      }
+      cashFlows.push({
+        year: yr,
+        cashFlow_MUSD: r2(annualNetCF_M),
+        cumCashFlow_MUSD: r2(cumCF),
+        cumDiscounted_MUSD: r2(cumDisc),
+      });
+    }
+
+    const costBreakdown: CostComponentItem[] = [
+      { id: 'nabh4', label: 'NaBH₄ Reducing Agent', annual_MUSD: r2(annualNaBH4_M), unitCost: r2((annualNaBH4_M * 1e6) / annualCu_kg), color: '#f97316' },
+      { id: 'capex', label: 'Annualized CAPEX (ATEX Skid)', annual_MUSD: r2(annualizedCapex_M), unitCost: r2((annualizedCapex_M * 1e6) / annualCu_kg), color: '#3b82f6' },
+      { id: 'ligands', label: 'Dual Ligands & Makeup Solvents', annual_MUSD: r2(annualLigandSolvent_M), unitCost: r2((annualLigandSolvent_M * 1e6) / annualCu_kg), color: '#ec4899' },
+      { id: 'fom', label: 'Fixed O&M, QA/QC & Labor', annual_MUSD: r2(fixedOm_M), unitCost: r2((fixedOm_M * 1e6) / annualCu_kg), color: '#8b5cf6' },
+      { id: 'cucl2', label: 'CuCl₂·2H₂O Precursor', annual_MUSD: r2(annualCuCl2_M), unitCost: r2((annualCuCl2_M * 1e6) / annualCu_kg), color: '#06b6d4' },
+      { id: 'util', label: 'Power, Chiller, Argon & Brine', annual_MUSD: r2(annualUtilities_M), unitCost: r2((annualUtilities_M * 1e6) / annualCu_kg), color: '#eab308' },
+    ];
+
+    const lcaBreakdown: LcaComponentItem[] = [
+      { id: 'prec', label: 'CuCl₂ & NaBH₄ Precursors', value: r1(precursorCI), annual_ktCO2e: r3((precursorCI * annualCu_kg) / 1e6), color: '#f97316' },
+      { id: 'solv', label: 'Makeup Ligands & Solvents', value: r1(solventLigandCI), annual_ktCO2e: r3((solventLigandCI * annualCu_kg) / 1e6), color: '#ec4899' },
+      { id: 'eng', label: 'Chiller, Centrifuges & Steam', value: r1(energyCI), annual_ktCO2e: r3((energyCI * annualCu_kg) / 1e6), color: '#eab308' },
+      { id: 'emb', label: 'Embodied Plant CAPEX', value: r1(embodiedCI), annual_ktCO2e: r3((embodiedCI * annualCu_kg) / 1e6), color: '#64748b' },
+    ];
+
+    const msp10Gross = computeMspAtTargetIRR(effectiveCapex_M, fixedOm_M + annualVarOpex_M, annualCu_kg, n, tea.taxRate_pct, 10.0);
+    const npv10 = computeNpvAtRate(effectiveCapex_M, annualNetCF_M, n, 10.0);
+
+    return {
+      plantId: 'NANO_CU',
+      plantCode: model.plantCode,
+      primaryMetricLabel: 'Levelized Cost of Nano-Cu',
+      primaryMetricUnit: '$/kg Cu NP',
+      primaryMetricGross: r2(lcoCu_USD_kg),
+      primaryMetricNet: r2(lcoCu_USD_kg),
+      mspAt10PctIRR_Gross: r2(msp10Gross),
+      mspAt10PctIRR_Net: r2(msp10Gross),
+      npvAt10Pct_MUSD: npv10,
+      secondaryMetricLabel: 'Unit Cost per Gram vs. Ag/Au Nano-Ink',
+      secondaryMetricValue: `$${r3(lcoCu_USD_g)} /g Cu NP (99.97% below $1,000/g Ag/Au benchmark — US 9,378,861 B2)`,
+      effectiveCapex_MUSD: effectiveCapex_M,
+      annualizedCapex_MUSD: r2(annualizedCapex_M),
+      annualFixedOpex_MUSD: r2(fixedOm_M),
+      annualVarOpex_MUSD: r2(annualVarOpex_M),
+      annualCreditsRevenue_MUSD: 0,
+      annualGrossRevenue_MUSD: r2(annualGrossRevenue_M),
+      annualNetOperatingCF_MUSD: r2(annualNetCF_M),
+      crf: r4(crf),
+      operatingHours_yr: Math.round(hoursYr),
+      annualPrimaryOutput: Math.round(annualCu_kg),
+      annualPrimaryOutputLabel: `${Math.round(annualCu_kg).toLocaleString()} kg/yr (${r1(cuNp_kgd)} kg/d)`,
+      annualCoProductText: `${kpis.specificReboilerDuty_GJpt} nm Cu(0) · ${basis.nanoCuSolventRecycle_pct ?? 92}% Solvent Recycle · ${(basis.nanoCuProductMode ?? 'ORGANIC_INK') === 'DRY_POWDER' ? 'Dry Powder' : 'Organic Ink (-5°C)'}`,
+      npv_MUSD: r2(cumDisc),
+      irr_pct: computeIRR(effectiveCapex_M, annualNetCF_M, n),
+      simplePayback_yr: simplePayback,
+      discountedPayback_yr: discPayback,
+      costBreakdown,
+      lcaMetricLabel: 'Cradle-to-Gate Nano-Cu Carbon Intensity',
+      lcaMetricUnit: 'kgCO₂e/kg Cu',
+      lcaMetricValue: r1(totalCI_kgPerKg),
+      lcaBaselineValue: silverBaselineCI,
+      ghgReduction_pct,
+      annualNetAbatement_ktCO2e: r2(annualNetAbatement_kt),
+      abatementCost_USD_tCO2e: r1(((lcoCu_USD_kg - 850) / Math.max(0.01, (silverBaselineCI - totalCI_kgPerKg) / 1000))),
+      complianceBadge: ghgReduction_pct >= 65 ? 'RoHS Lead-Free & ≥65% Lower CI vs. Silver Nanopaste' : 'Improve Solvent Recycle / Grid CI',
+      compliancePass: ghgReduction_pct >= 65,
+      lcaBreakdown,
+      cashFlows,
+    };
+  }
 
   if (isDac) {
     // =========================================================================
@@ -809,6 +979,7 @@ function r4(v: number): number {
 export function computeTeaLca(model: SolvedPlantModel, tea: TeaLcaBasis): TeaLcaResult {
   const base = evaluateCore(model, tea);
   const isSaf = model.plantId === 'BIOGAS_SAF';
+  const isNanoCu = model.plantId === 'NANO_CU';
 
   // Helper to perturb CAPEX by cloning model nominal capex lightly
   const evalWithCapexScale = (factor: number) => {
@@ -857,6 +1028,14 @@ export function computeTeaLca(model: SolvedPlantModel, tea: TeaLcaBasis): TeaLca
           highLbl: `$${r2(tea.biogasPrice_USD_MMBtu * 1.25)}/MMBtu`,
           lowVal: evaluateCore(model, { ...tea, biogasPrice_USD_MMBtu: tea.biogasPrice_USD_MMBtu * 0.75 }).primaryMetricGross,
           highVal: evaluateCore(model, { ...tea, biogasPrice_USD_MMBtu: tea.biogasPrice_USD_MMBtu * 1.25 }).primaryMetricGross,
+        }
+      : isNanoCu
+      ? {
+          name: 'NaBH₄ Reagent Price (±25%)',
+          lowLbl: `$${r1((tea.nabh4Price_USD_kg ?? 48) * 0.75)}/kg`,
+          highLbl: `$${r1((tea.nabh4Price_USD_kg ?? 48) * 1.25)}/kg`,
+          lowVal: evaluateCore(model, { ...tea, nabh4Price_USD_kg: (tea.nabh4Price_USD_kg ?? 48) * 0.75 }).primaryMetricGross,
+          highVal: evaluateCore(model, { ...tea, nabh4Price_USD_kg: (tea.nabh4Price_USD_kg ?? 48) * 1.25 }).primaryMetricGross,
         }
       : {
           name: 'Natural Gas / Steam (±25%)',

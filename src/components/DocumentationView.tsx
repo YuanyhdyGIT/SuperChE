@@ -87,6 +87,7 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
   const isLiq = basis.co2ExportMode === 'LIQUEFACTION_MINUS28C';
   const isSaf = model.plantId === 'BIOGAS_SAF';
   const isDac = model.plantId === 'DAC_TSA';
+  const isNanoCu = model.plantId === 'NANO_CU';
 
   const instruments = useMemo(() => buildInstrumentIndex(model), [model]);
   const cost = useMemo(() => buildCostEstimate(model), [model]);
@@ -218,7 +219,46 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
               </span>
             </div>
 
-            {isDac ? (
+            {isNanoCu ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-2">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-orange-400 font-mono">1.1 Precursor Chemistry &amp; Size Control (US 9,378,861 B2)</h3>
+                  <div className="divide-y divide-slate-800 font-mono text-[11px]">
+                    {[
+                      ['Copper Precursor Feed', `CuCl₂·2H₂O + DBEDA/n-Nonylamine in Anhydrous Triglyme (S-01: ${active.streams.find(s => s.id === 'S-01')?.massFlow_tph} t/h)`],
+                      ['Reducing Agent Feed', `Dry 2.0 M NaBH₄ / Dual-Amine in Triglyme (NaBH₄:CuCl₂ = ${basis.nabh4ToCuRatio ?? 3.4}:1 mol/mol)`],
+                      ['Reduction Temp & Particle Size', `${basis.nanoCuReactionTemp_C ?? 40} °C isothermal (20 min) → ${kNom.specificReboilerDuty_GJpt} nm Cu(0) NPs`],
+                      ['Order of Addition', 'Rapid Heated Cu(II) → NaBH₄ Injection (<5 min under 99.999% Ar)'],
+                      ['Cryo Quench & Holding', `${basis.nanoCuQuenchTemp_C ?? -10} °C rapid quench in E-201 (10 min hold in V-202)`],
+                      ['Nominal Cu NP Output', `${basis.nanoCuTarget_kgd ?? 100} kg/day (${kNom.co2Captured_tph} kg/h) @ ${basis.nanoCuYield_pct ?? 92}% yield`],
+                    ].map(([k, v]) => (
+                      <div key={k} className="py-1.5 flex justify-between gap-2">
+                        <span className="text-slate-400 font-sans">{k}</span>
+                        <span className="text-slate-100 text-right">{v}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-2">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-pink-400 font-mono">1.2 Purification, Solvent Recovery &amp; Cold Storage</h3>
+                  <div className="divide-y divide-slate-800 font-mono text-[11px]">
+                    {[
+                      ['Product Formulation', (basis.nanoCuProductMode ?? 'ORGANIC_INK') === 'DRY_POWDER' ? 'Dry Metallic Cu(0) Nanopowder (94 wt% Cu)' : 'Organic Cu NP Ink Dispersion (22 wt% Cu in Toluene/DCHA)'],
+                      ['Cold Storage Condition', '-5 °C Positive 99.999% Argon Blanket (TK-301, O₂ < 20 ppmv)'],
+                      ['3-Stage Work-Up', '1,000 RPM ATEX Centrifuges (CF-301..303) + 20 kHz Sonication (M-301/302)'],
+                      ['Vacuum Solvent Recovery', `C-401 (0.15 bara / 145 °C) + C-402 + 4A Dryer TK-401 (${basis.nanoCuSolventRecycle_pct ?? 92}% recycle)`],
+                      ['H₂ Quench Off-Gas Control', 'DI H₂O excess NaBH₄ quench diluted <1 vol% H₂ in Ar → Oxidizer V-501'],
+                      ['Hazardous Area / Metallurgy', 'Class I Div 1 Group B (H₂/Hexane) · Hastelloy C-276 Chloride Wetted'],
+                    ].map(([k, v]) => (
+                      <div key={k} className="py-1.5 flex justify-between gap-2">
+                        <span className="text-slate-400 font-sans">{k}</span>
+                        <span className="text-slate-100 text-right">{v}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : isDac ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                 <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-2">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-sky-400 font-mono">1.1 Ambient Air Feedstock &amp; Solid-Amine TVSA Basis</h3>
@@ -339,7 +379,7 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
             <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-2 text-xs">
               <h3 className="text-xs font-bold uppercase tracking-wider text-amber-400 font-mono">1.3 Design Margins, Turndown Envelope &amp; Governing Codes</h3>
               <p className="text-slate-300 leading-relaxed">
-                All process vessels, columns, heat exchangers, rotating machinery, and piping are sized to the governing envelope across <strong>Nominal (100%)</strong>, <strong>Turndown (50%)</strong>, <strong>Turn-Up (120%)</strong>, and four <strong>Safety Relief Cases</strong> ({isDac ? 'CO₂ Compressor Blocked Discharge, Cooling Water Failure, API 521 External Pool Fire on V-402, and Vacuum Loss / Sorbent Oxidation Protection' : isSaf ? 'FT Reactor Blocked Outlet, Cooling Water Failure, API 521 External Pool Fire, and Syngas Compressor Trip' : 'Blocked Stripper Outlet, Cooling Water Failure, API 521 External Pool Fire, and CO₂ Compressor Trip'}), plus an additional <strong>+{basis.designMargin_pct}% mechanical/hydraulic design margin</strong>.
+                All process vessels, columns, heat exchangers, rotating machinery, and piping are sized to the governing envelope across <strong>Nominal (100%)</strong>, <strong>Turndown (50%)</strong>, <strong>Turn-Up (120%)</strong>, and four <strong>Safety Relief Cases</strong> ({isNanoCu ? 'Reactor H₂ Vent Blocked Overpressure, Brine Chiller / CW Loss, API 521 Hexane/Toluene Pool Fire, and Argon Blanketing Loss / O₂ Ingress' : isDac ? 'CO₂ Compressor Blocked Discharge, Cooling Water Failure, API 521 External Pool Fire on V-402, and Vacuum Loss / Sorbent Oxidation Protection' : isSaf ? 'FT Reactor Blocked Outlet, Cooling Water Failure, API 521 External Pool Fire, and Syngas Compressor Trip' : 'Blocked Stripper Outlet, Cooling Water Failure, API 521 External Pool Fire, and CO₂ Compressor Trip'}), plus an additional <strong>+{basis.designMargin_pct}% mechanical/hydraulic design margin</strong>.
               </p>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2 pt-2 font-mono text-[11px]">
                 {[
@@ -403,7 +443,50 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
               <h2 className="text-xl font-bold text-slate-100 mt-0.5">Process Description</h2>
             </div>
 
-            {(isDac
+            {(isNanoCu
+              ? [
+                  {
+                    title: '2.1 Anhydrous Precursor & Reducing Solution Prep (PKG 1 — FEED_PREP)',
+                    body: (
+                      <>
+                        Under positive 99.999% Argon blanketing, <strong>CuCl₂·2H₂O</strong> is dissolved with bidentate <strong>DBEDA</strong> and <strong>n-nonylamine</strong> in anhydrous degassed triglyme at 45 °C (2 h) in Hastelloy vessel <TagBtn id="V-101" />, forming a dark-blue Cu(II)-amine complex. In parallel, dry <strong>2.0 M NaBH₄</strong> is blended with dual-amine ligands in triglyme at 45 °C (1 h) in <TagBtn id="V-102" /> (molar ratio {basis.nabh4ToCuRatio ?? 3.4}:1). Heated transfer pumps <TagBtn id="P-101" /> (Hastelloy rapid-addition) and <TagBtn id="P-102" /> (mag-drive) meter reagents into synthesis.
+                      </>
+                    ),
+                  },
+                  {
+                    title: '2.2 Reduction Reactor & -10 °C Cryo Quench Train (PKG 2 — NANO_REACT)',
+                    body: (
+                      <>
+                        Per <strong>US 9,378,861 B2</strong>, heated CuCl₂ solution from <TagBtn id="P-101" /> is injected rapidly (&lt;5 min) <em>into</em> the heated NaBH₄ solution inside jacketed Hastelloy reactor <TagBtn id="R-201" /> held isothermally at <strong>{basis.nanoCuReactionTemp_C ?? 40} °C</strong> (20 min). Rapid reduction nucleates monodisperse <strong>{kNom.specificReboilerDuty_GJpt} nm</strong> metallic Cu(0) nanoparticles ({kNom.co2Captured_tpd} kg/day) protected by dual-amine capping. The colloid passes immediately through Cryo Quench HX <TagBtn id="E-201" /> ({basis.nanoCuQuenchTemp_C ?? -10} °C) into Surge Tank <TagBtn id="V-202" /> (10 min hold) to arrest Ostwald ripening. <TagBtn id="PSV-201" /> protects against H₂ / solvent overpressure.
+                      </>
+                    ),
+                  },
+                  {
+                    title: '2.3 3-Stage Ultrasonic Washing, Centrifugation & Cold Storage (PKG 3 — PURIFY_WASH)',
+                    body: (
+                      <>
+                        Stage-1 Ex-Proof Centrifuge <TagBtn id="CF-301" /> (1,000 RPM, 20 min) separates dark-brown Cu cake from clear triglyme/amine supernatant. The cake is redispersed with degassed <strong>Hexane + DCHA (8:1)</strong> under 20 kHz sonication in <TagBtn id="M-301" /> and separated in <TagBtn id="CF-302" />. Stage-3 Extractor <TagBtn id="M-302" /> adds <strong>Toluene + DCHA + degassed DI Water</strong>, safely quenching excess NaBH₄ (releasing H₂ diluted &lt;1% in Ar sweep to <TagBtn id="V-501" />) and extracting NaCl/NaBO₂ salts into aqueous brine. 3-Phase Centrifuge <TagBtn id="CF-303" /> isolates pure XRD-verified metallic Cu(0) into -5 °C Argon-blanketed Product Tank <TagBtn id="TK-301" />.
+                      </>
+                    ),
+                  },
+                  {
+                    title: '2.4 Closed-Loop Vacuum Solvent & Ligand Recovery (PKG 4 — SOLVENT_REC)',
+                    body: (
+                      <>
+                        Clear triglyme/DBEDA/nonylamine supernatant from <TagBtn id="CF-301" /> feeds Vacuum Distillation Column <TagBtn id="C-401" /> (0.15 bara / 145 °C bottoms — avoiding amine decomposition) and Overhead Condenser <TagBtn id="E-401" />. Spent hexane/toluene wash is separated in Column <TagBtn id="C-402" />. Recovered solvents pass through 4A Molecular Sieve Dryer Farm <TagBtn id="TK-401" /> (&lt;30 ppmw H₂O) achieving <strong>{basis.nanoCuSolventRecycle_pct ?? 92}%</strong> closed-loop recycle back to <TagBtn id="V-101" /> and <TagBtn id="M-301" />.
+                      </>
+                    ),
+                  },
+                  {
+                    title: '2.5 Cryo Brine Chiller, H₂ Vent Oxidizer & UHP Argon Inerting (PKG 5 & PKG 6)',
+                    body: (
+                      <>
+                        Low-Temp Brine Chiller <TagBtn id="CH-501" /> supplies -20 °C glycol-brine to <TagBtn id="E-201" /> and <TagBtn id="TK-301" /> while Closed-Loop Cooling Tower <TagBtn id="CT-501" /> rejects {kNom.coolingDuty_MW} MWth. H₂ Vent Scrubber &amp; Thermal Oxidizer <TagBtn id="V-501" /> safely abates quench H₂ and solvent vapors at 99.9% DRE. Ultra-High-Purity 99.999% Argon Skid <TagBtn id="V-601" /> maintains positive inert blankets (&lt;50 ppmv O₂) across all synthesis vessels, powered from Class I Div 1 pressurized E-House <TagBtn id="SWG-601" /> ({Math.round(kNom.totalPower_MW * 1000)} kWe).
+                      </>
+                    ),
+                  },
+                ]
+              : isDac
               ? [
                   {
                     title: '2.1 Ambient Air Intake, Filtration & Solid-Amine TVSA Contactors (PKG 1 — AIR_CONTACT)',
@@ -725,7 +808,35 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
               <h2 className="text-xl font-bold text-slate-100 mt-0.5">Process Control Narrative</h2>
             </div>
 
-            {(isDac
+            {(isNanoCu
+              ? [
+                  {
+                    loop: 'Loop 100 — Order-of-Addition & Rapid Cu(II)-into-NaBH₄ Sequencer',
+                    tags: 'FIC-102 (NaBH₄ Pre-Charge) → FIC-101 (Rapid CuCl₂ <5 min)',
+                    body: `US 9,378,861 B2 mandates that heated CuCl₂·2H₂O solution be added rapidly into excess heated NaBH₄ (never reverse order). DCS batch sequencer verifies V-102/P-102 pre-charge and Argon O₂ < 20 ppmv before permitting P-101 rapid injection into R-201.`,
+                  },
+                  {
+                    loop: 'Loop 200 — Isothermal Particle Size Control & Cryo Quench Arrest',
+                    tags: 'TIC-201 (R-201 40 °C) | TIC-202 (E-201 -10 °C) | TAHH-201 (SIL-2)',
+                    body: `Cascade jacket controller TIC-201 holds R-201 within ±0.5 °C of ${basis.nanoCuReactionTemp_C ?? 40} °C to lock ${kNom.specificReboilerDuty_GJpt} nm particle diameter. Quench controller TIC-202 modulates -20 °C brine to hit ${basis.nanoCuQuenchTemp_C ?? -10} °C in E-201. SIL-2 TAHH-201 (>52 °C) trips feeds and floods quench cooling.`,
+                  },
+                  {
+                    loop: 'Loop 300 — Stage-3 DI Water NaBH₄ Quench & H₂ LEL Dilution',
+                    tags: 'AT-303 / AT-501 (H₂ LEL SIL-2) | PI-303 | ESDV-301',
+                    body: 'DI water in M-302 hydrolyzes residual NaBH₄ liberating H₂ gas. Continuous 99.999% Argon sweep from V-601 dilutes H₂ below 1.0 vol% (<25% LEL) into Thermal Oxidizer V-501. SIL-2 LEL detector AT-501 trips synthesis, maximizes Ar purge, and activates ATEX foam deluge if ≥25% LEL.',
+                  },
+                  {
+                    loop: 'Loop 400 — Vacuum Triglyme Recovery & Anhydrous Moisture Guard',
+                    tags: 'PIC-401 (0.15 bara) | TIC-401 (≤170 °C) | AT-404 (Karl-Fischer) → FCV-401',
+                    body: `Vacuum controller PIC-401 maintains 0.15 bara on C-401 so triglyme (NBP 216 °C) distills cleanly at 145 °C without degrading DBEDA/n-nonylamine ligands. Online moisture analyzer AT-404 downstream of 4A Mol-Sieve TK-401 blocks recycle valve FCV-401 if H₂O > 30 ppmw.`,
+                  },
+                  {
+                    loop: 'Loop 600 — Positive 99.999% Argon Blanket & -5 °C Cold Storage',
+                    tags: 'PALL-601 (SIL-2 Ar) | AT-201 / AT-305 (O₂) | TI-305 (-5 °C)',
+                    body: 'Zero-oxygen integrity prevents Cu₂O/CuO surface oxidation. Split-range Argon pressure controllers maintain +0.25 barg across V-101, V-102, R-201, CF-301..303, and TK-301 (-5 °C). PALL-601 (<5.5 bara) or AT-201 (>50 ppmv O₂) triggers immediate SIL-2 feed trip and backup Ar cylinder bank XV-601.',
+                  },
+                ]
+              : isDac
               ? [
                   {
                     loop: 'Loop 100 — Axial Air Fan Array & 3-Bank TVSA Cycle Sequencer',
@@ -817,7 +928,45 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/70">
-                  {isDac ? (
+                  {isNanoCu ? (
+                    <>
+                      <tr>
+                        <td className="px-4 py-2.5 font-sans text-slate-200 font-medium">Cryo Brine Refrigeration (-20 °C Supply)</td>
+                        <td className="px-4 py-2.5 text-right">{(k50.heatPumpDuty_MW * 1000).toFixed(1)} kWth</td>
+                        <td className="px-4 py-2.5 text-right font-bold text-cyan-300">{(kNom.heatPumpDuty_MW * 1000).toFixed(1)} kWth</td>
+                        <td className="px-4 py-2.5 text-right">{(k120.heatPumpDuty_MW * 1000).toFixed(1)} kWth</td>
+                        <td className="px-4 py-2.5 font-sans text-slate-400">CH-501 Glycol-Brine Chiller (-20 °C for E-201 quench &amp; TK-301 -5 °C)</td>
+                      </tr>
+                      <tr>
+                        <td className="px-4 py-2.5 font-sans text-slate-200 font-medium">Solvent Recovery Heating Steam (3.5 bara)</td>
+                        <td className="px-4 py-2.5 text-right">{k50.lpSteamFlow_tph} t/h</td>
+                        <td className="px-4 py-2.5 text-right font-bold text-orange-300">{kNom.lpSteamFlow_tph} t/h</td>
+                        <td className="px-4 py-2.5 text-right">{k120.lpSteamFlow_tph} t/h</td>
+                        <td className="px-4 py-2.5 font-sans text-slate-400">C-401 Vacuum Column &amp; C-402 Wash Column Reboilers ({kNom.reboilerDuty_MW} MWth)</td>
+                      </tr>
+                      <tr>
+                        <td className="px-4 py-2.5 font-sans text-slate-200 font-medium">Electrical Power (Chiller, Centrifuges, Sonication)</td>
+                        <td className="px-4 py-2.5 text-right">{Math.round(k50.totalPower_MW * 1000)} kWe</td>
+                        <td className="px-4 py-2.5 text-right font-bold text-yellow-300">{Math.round(kNom.totalPower_MW * 1000)} kWe</td>
+                        <td className="px-4 py-2.5 text-right">{Math.round(k120.totalPower_MW * 1000)} kWe</td>
+                        <td className="px-4 py-2.5 font-sans text-slate-400">SWG-601 Pressurized Class I Div 1 E-House (480 V / UPS-601)</td>
+                      </tr>
+                      <tr>
+                        <td className="px-4 py-2.5 font-sans text-slate-200 font-medium">Cooling Water Circulation (CT-501)</td>
+                        <td className="px-4 py-2.5 text-right">{k50.cwCirculation_m3h} m³/h</td>
+                        <td className="px-4 py-2.5 text-right font-bold text-sky-300">{kNom.cwCirculation_m3h} m³/h</td>
+                        <td className="px-4 py-2.5 text-right">{k120.cwCirculation_m3h} m³/h</td>
+                        <td className="px-4 py-2.5 font-sans text-slate-400">Closed-loop CT-501 serving E-401 condenser &amp; CH-501 condenser</td>
+                      </tr>
+                      <tr>
+                        <td className="px-4 py-2.5 font-sans text-slate-200 font-medium">99.999% UHP Argon Blanketing &amp; H₂ Sweep</td>
+                        <td className="px-4 py-2.5 text-right">{((allCases.TURNDOWN_50.streams.find(s => s.id === 'S-21')?.massFlow_tph ?? 0.1) * 1000).toFixed(0)} kg/h</td>
+                        <td className="px-4 py-2.5 text-right font-bold text-emerald-300">{((allCases.NOMINAL.streams.find(s => s.id === 'S-21')?.massFlow_tph ?? 0.15) * 1000).toFixed(0)} kg/h</td>
+                        <td className="px-4 py-2.5 text-right">{((allCases.TURNUP_120.streams.find(s => s.id === 'S-21')?.massFlow_tph ?? 0.18) * 1000).toFixed(0)} kg/h</td>
+                        <td className="px-4 py-2.5 font-sans text-slate-400">V-601 Liquid Ar Bulk Skid (O₂ &lt; 20 ppmv; H₂ &lt; 1% LEL in sweep)</td>
+                      </tr>
+                    </>
+                  ) : isDac ? (
                     <>
                       <tr>
                         <td className="px-4 py-2.5 font-sans text-slate-200 font-medium">TVSA Desorption Thermal Duty ({basis.dacThermalEnergy_GJpt ?? 8.0} GJ/t)</td>
@@ -941,7 +1090,7 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
             <div className="rounded-xl border border-red-900/50 bg-slate-900/80 overflow-hidden">
               <div className="px-4 py-2.5 bg-red-950/40 border-b border-red-900/50 font-bold text-red-200 flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
-                  <Flame className="w-4 h-4 text-red-400" /> {isDac ? 'PSV-401 CO₂ Train Relief Comparison (API 520 / 521)' : isSaf ? 'PSV-301 FT Reactor Relief Comparison (API 520 / 521)' : 'PSV-103 Stripper Relief Load Comparison (API 520 / 521)'}
+                  <Flame className="w-4 h-4 text-red-400" /> {isNanoCu ? 'PSV-201 Nano-Cu Reactor R-201 Relief Comparison (API 520 / 521)' : isDac ? 'PSV-401 CO₂ Train Relief Comparison (API 520 / 521)' : isSaf ? 'PSV-301 FT Reactor Relief Comparison (API 520 / 521)' : 'PSV-103 Stripper Relief Load Comparison (API 520 / 521)'}
                 </span>
                 <span className="font-mono text-amber-300">Selected API 526 Orifice: &quot;{kNom.psvOrificeLetter}&quot;</span>
               </div>
@@ -955,7 +1104,14 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800">
-                  {(isDac
+                  {(isNanoCu
+                    ? ([
+                        ['SAFETY_BLOCKED_OUTLET', 'Blocked H₂ vent header during CuCl₂/NaBH₄ reduction or accidental water ingress; PAHH-201 trips P-101/P-102 & PSV-201 relieves to V-501.'],
+                        ['SAFETY_CW_FAILURE', 'Loss of -20 °C Brine Chiller CH-501 / CW; R-201 temp rises >50 °C causing particle agglomeration; TAHH-201 trips feed & PALL-501 cuts C-401 heat.'],
+                        ['SAFETY_COMP_TRIP', 'Loss of positive 99.999% Argon blanket (V-601) or O₂ > 50 ppmv; PALL-601 / AT-201 immediately stop synthesis & open backup Ar purge XV-601.'],
+                        ['SAFETY_FIRE', 'API 521 external solvent pool fire on Hexane/Toluene recovery C-402 / TK-401; PSVs relieve vapor at 121% MAWP to V-501 & foam deluge activates.'],
+                      ] as const)
+                    : isDac
                     ? ([
                         ['SAFETY_BLOCKED_OUTLET', 'Export ESDV-402 closure during full K-401 compression; PAHH-401 trips K-401 & PSV-401 relieves CO₂.'],
                         ['SAFETY_CW_FAILURE', 'Loss of P-501 cooling water to E-201 & K-401 intercoolers; PALL-501 trips HP-301/BLR-301 & K-401.'],
@@ -999,7 +1155,40 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800 text-slate-300">
-                  {isDac ? (
+                  {isNanoCu ? (
+                    <>
+                      <tr>
+                        <td className="px-3 py-2 font-semibold text-cyan-300">R-201 / V-102 · Water Ingress into NaBH₄</td>
+                        <td className="px-3 py-2">Wet recycled triglyme (&gt;100 ppm H₂O) or jacket leak into NaBH₄</td>
+                        <td className="px-3 py-2">Rapid exothermic H₂ evolution (4 mol H₂/mol NaBH₄) &amp; vessel overpressure</td>
+                        <td className="px-3 py-2">AT-404 Karl-Fischer interlock, PAHH-201 (SIL-2) feed trip, PSV-201 (API &quot;{kNom.psvOrificeLetter}&quot;) → V-501</td>
+                      </tr>
+                      <tr>
+                        <td className="px-3 py-2 font-semibold text-cyan-300">R-201 / E-201 · Chiller Loss / High Temp</td>
+                        <td className="px-3 py-2">CH-501 brine chiller trip or loss of jacket agitation during rapid addition</td>
+                        <td className="px-3 py-2">Temp climbs &gt;50 °C → Cu NP agglomeration (&gt;10 nm) &amp; solvent boil-up</td>
+                        <td className="px-3 py-2">TAHH-201 (SIL-2, 52 °C) trips P-101/P-102 + emergency cold brine dump XV-201</td>
+                      </tr>
+                      <tr>
+                        <td className="px-3 py-2 font-semibold text-cyan-300">M-302 / V-501 · H₂ &amp; Hexane Flammable Cloud</td>
+                        <td className="px-3 py-2">Insufficient Argon sweep during Stage-3 DI H₂O quench of excess NaBH₄</td>
+                        <td className="px-3 py-2">Explosive H₂/Hexane atmosphere (&gt;4% H₂ LEL) in Class I Div 1 zone</td>
+                        <td className="px-3 py-2">Continuous Ar sweep (&lt;1% H₂), AT-501 (SIL-2, 25% LEL) trip + TOX V-501 + foam deluge</td>
+                      </tr>
+                      <tr>
+                        <td className="px-3 py-2 font-semibold text-cyan-300">R-201 / TK-301 · Argon Loss / O₂ Ingress</td>
+                        <td className="px-3 py-2">V-601 Argon supply failure or seal leak on CF-301..303</td>
+                        <td className="px-3 py-2">Rapid Cu(0) surface oxidation to Cu₂O/CuO destroying low-T sintering &amp; conductivity</td>
+                        <td className="px-3 py-2">PALL-601 (SIL-2) &amp; AT-201/AT-305 (50 ppmv O₂) trip feed + backup Ar cylinder bank XV-601</td>
+                      </tr>
+                      <tr>
+                        <td className="px-3 py-2 font-semibold text-cyan-300">C-401 / C-402 · Solvent Pool Fire / Overheating</td>
+                        <td className="px-3 py-2">Hexane/Toluene flange leak or vacuum column bottoms &gt;170 °C</td>
+                        <td className="px-3 py-2">Solvent fire (API 521) or thermal degradation of DBEDA / n-nonylamine</td>
+                        <td className="px-3 py-2">Class I Div 1 Group B electrical, UV-IR fire detectors, foam deluge, XV-401 heat cutoff</td>
+                      </tr>
+                    </>
+                  ) : isDac ? (
                     <>
                       <tr>
                         <td className="px-3 py-2 font-semibold text-cyan-300">A-102 · High Temp / O₂ Ingress</td>
@@ -1108,15 +1297,15 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
                 <div className="text-[10px] font-mono text-amber-400 uppercase font-bold">Annual Operating Cost</div>
                 <div className="text-2xl font-mono font-bold text-amber-300 mt-1">${cost.annualOpex_MUSD}M/yr</div>
                 <div className="text-[11px] font-mono text-slate-400 mt-0.5">
-                  {isDac ? '8,000 h/yr · $45/MWh PPA · $38/t Sorbent' : isSaf ? '8,000 h/yr · $55/MWh · $0.19/Nm³ CH₄' : '8,000 h/yr · $65/MWh · $18/t stm'}
+                  {isNanoCu ? '8,000 h/yr · $48/kg NaBH₄ · 92% Solvent Rec.' : isDac ? '8,000 h/yr · $45/MWh PPA · $38/t Sorbent' : isSaf ? '8,000 h/yr · $55/MWh · $0.19/Nm³ CH₄' : '8,000 h/yr · $65/MWh · $18/t stm'}
                 </div>
               </div>
               <div className="rounded-xl border border-purple-900/60 bg-purple-950/25 p-3.5">
                 <div className="text-[10px] font-mono text-purple-400 uppercase font-bold">
-                  {isSaf ? 'Min. SAF Price (MESP)' : isDac ? 'Levelized DAC Cost (LCOD)' : 'Levelized Capture Cost'}
+                  {isNanoCu ? 'Levelized Nano-Cu Cost' : isSaf ? 'Min. SAF Price (MESP)' : isDac ? 'Levelized DAC Cost (LCOD)' : 'Levelized Capture Cost'}
                 </div>
                 <div className="text-2xl font-mono font-bold text-purple-300 mt-1">
-                  ${cost.lcoc_USD_per_tCO2}{isSaf ? '/gal' : '/t'}
+                  ${cost.lcoc_USD_per_tCO2}{isNanoCu ? '/kg' : isSaf ? '/gal' : '/t'}
                 </div>
                 <div className="text-[11px] font-mono text-slate-400 mt-0.5">CAPEX (15y @ 7%) + OPEX</div>
               </div>
@@ -1179,7 +1368,7 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
             {/* Annual OPEX Breakdown */}
             <div className="rounded-xl border border-slate-800 bg-slate-900/70 overflow-hidden">
               <div className="px-4 py-2.5 bg-slate-950 border-b border-slate-800 text-xs font-bold text-slate-200">
-                Annual OPEX Breakdown (Nominal {kNom.co2Captured_tpd} TPD · 8,000 h/yr)
+                Annual OPEX Breakdown (Nominal {kNom.co2Captured_tpd} {isNanoCu ? 'kg/d Cu NP' : 'TPD'} · 8,000 h/yr)
               </div>
               <table className="w-full text-xs text-left font-mono">
                 <tbody className="divide-y divide-slate-800/70">
@@ -1189,7 +1378,7 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
                       <td className="px-4 py-2 font-sans text-slate-400 text-[11px]">{o.basis}</td>
                       <td className="px-4 py-2 text-right text-amber-300">${o.annual_kUSD.toLocaleString()} k/yr</td>
                       <td className="px-4 py-2 text-right text-slate-200 font-bold">
-                        ${o.perTonne_USD} {isSaf ? '/gal' : '/tCO₂'}
+                        ${o.perTonne_USD} {isNanoCu ? '/kg Cu' : isSaf ? '/gal' : '/tCO₂'}
                       </td>
                     </tr>
                   ))}
@@ -1343,7 +1532,55 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
               <h2 className="text-xl font-bold text-slate-100 mt-0.5">Standard Operating Procedures (SOPs)</h2>
             </div>
 
-            {(isDac
+            {(isNanoCu
+              ? [
+                  {
+                    code: 'SOP-01',
+                    title: 'Argon Inertization & Precursor Start-Up (US 9,378,861 B2)',
+                    steps: [
+                      <>Verify Class I Div 1 E-House <TagBtn id="SWG-601" /> (+50 Pa safe-air purge), H₂ Thermal Oxidizer <TagBtn id="V-501" /> online, and 99.999% Argon Skid <TagBtn id="V-601" /> at 10 bara.</>,
+                      <>Purge <TagBtn id="V-101" />, <TagBtn id="V-102" />, <TagBtn id="R-201" />, <TagBtn id="V-202" />, <TagBtn id="CF-301" />–<TagBtn id="CF-303" />, and <TagBtn id="TK-301" /> with Argon until O₂ analyzers read &lt;20 ppmv and Karl-Fischer AT-404 confirms anhydrous triglyme &lt;30 ppmw H₂O.</>,
+                      <>Start Cooling Tower <TagBtn id="CT-501" /> and Cryo Brine Chiller <TagBtn id="CH-501" />; establish -20 °C brine supply to <TagBtn id="E-201" /> and -5 °C jacket on <TagBtn id="TK-301" />.</>,
+                      <>Dissolve CuCl₂·2H₂O + DBEDA + n-nonylamine in triglyme at 45 °C (2 h) in <TagBtn id="V-101" /> (dark-blue complex) and prepare dry 2.0 M NaBH₄ + ligands at 45 °C (1 h) in <TagBtn id="V-102" />.</>,
+                      <>Pre-charge <TagBtn id="R-201" /> with heated NaBH₄ via <TagBtn id="P-102" />, then initiate rapid heated Cu(II) injection via <TagBtn id="P-101" /> (&lt;5 min) holding <TagBtn id="R-201" /> at {basis.nanoCuReactionTemp_C ?? 40} °C.</>,
+                    ],
+                  },
+                  {
+                    code: 'SOP-02',
+                    title: 'Normal Steady-State Synthesis, 3-Stage Wash & Solvent Recycle',
+                    steps: [
+                      <>Verify <TagBtn id="R-201" /> reaction progression (dark purple → cloudy white → yellow-brown → dark brown Cu colloid at 20 min) and immediate cryo quench to {basis.nanoCuQuenchTemp_C ?? -10} °C in <TagBtn id="E-201" /> / <TagBtn id="V-202" />.</>,
+                      <>Operate 1,000 RPM Centrifuges <TagBtn id="CF-301" /> / <TagBtn id="CF-302" /> / <TagBtn id="CF-303" /> and 20 kHz Ultrasonic Washers <TagBtn id="M-301" /> (Hexane/DCHA) &amp; <TagBtn id="M-302" /> (Toluene/DCHA/DI H₂O), keeping Argon sweep H₂ &lt; 1.0 vol% into <TagBtn id="V-501" />.</>,
+                      <>Run Vacuum Column <TagBtn id="C-401" /> (0.15 bara / 145 °C), Wash Column <TagBtn id="C-402" />, and 4A Dryer <TagBtn id="TK-401" /> for {basis.nanoCuSolventRecycle_pct ?? 92}% solvent recycle; verify XRD pure Cu(0) &amp; {kNom.specificReboilerDuty_GJpt} nm TEM QC before -5 °C storage in <TagBtn id="TK-301" />.</>,
+                    ],
+                  },
+                  {
+                    code: 'SOP-03',
+                    title: 'Specialty Batch Turndown (50%) & Peak Campaign (120%)',
+                    steps: [
+                      <><strong>At 50% Turndown ({k50.co2Captured_tpd} kg/d):</strong> Preserve &lt;5 min Cu-into-NaBH₄ addition window via <TagBtn id="P-101" /> VFD trim and maintain <TagBtn id="C-401" /> minimum reflux ratio.</>,
+                      <><strong>At 120% Peak Campaign ({k120.co2Captured_tpd} kg/d):</strong> Verify <TagBtn id="CH-501" /> -20 °C brine margin on <TagBtn id="E-201" /> and full Argon dilution sweep in <TagBtn id="M-302" /> → <TagBtn id="V-501" />.</>,
+                    ],
+                  },
+                  {
+                    code: 'SOP-04',
+                    title: 'Planned Shutdown & Argon Preservation',
+                    steps: [
+                      <>Stop <TagBtn id="P-101" /> CuCl₂ feed first, complete 20-min reaction &amp; -10 °C quench, flush <TagBtn id="R-201" /> and <TagBtn id="CF-301" />–<TagBtn id="CF-303" /> with degassed anhydrous solvent, and isolate <TagBtn id="TK-301" /> at -5 °C under positive Argon.</>,
+                      <>Ramp down <TagBtn id="C-401" /> / <TagBtn id="C-402" /> reboilers under Argon blanket and keep <TagBtn id="V-501" /> oxidizer running until all H₂/VOC analyzers read 0% LEL.</>,
+                    ],
+                  },
+                  {
+                    code: 'SOP-05',
+                    title: 'Emergency Shutdown (ESD) — H₂ Overpressure, Chiller Loss & O₂ Ingress',
+                    steps: [
+                      <><strong>Initiation:</strong> Automatic SIL-2 trip on TAHH-201 (&gt;52 °C), PAHH-201 (&gt;4.8 bara), AT-201 (&gt;50 ppmv O₂), AT-501 (≥25% H₂/Hexane LEL), or PALL-601 (Argon loss).</>,
+                      <>Confirm immediate trip of <TagBtn id="P-101" /> / <TagBtn id="P-102" />, max -20 °C brine quench to <TagBtn id="R-201" /> / <TagBtn id="E-201" />, emergency Argon purge XV-601 from <TagBtn id="V-601" />, cutoff of <TagBtn id="C-401" /> reboiler, and closure of ESDV-301 on <TagBtn id="TK-301" />.</>,
+                      <>Verify <TagBtn id="PSV-201" /> closed-header relief into <TagBtn id="V-501" /> and ATEX foam deluge readiness if fire/LEL confirmed.</>,
+                    ],
+                  },
+                ]
+              : isDac
               ? [
                   {
                     code: 'SOP-01',

@@ -162,6 +162,61 @@ def generate_aspen_plus_inp(payload: Dict[str, Any]) -> str:
     active = payload.get("active", {})
     kpis = active.get("kpis", {})
 
+    if payload.get("plantId") == "NANO_CU":
+        kgd = float(basis.get("nanoCuTarget_kgd", 100))
+        rxn_t = float(basis.get("nanoCuReactionTemp_C", 40))
+        q_t = float(basis.get("nanoCuQuenchTemp_C", -10))
+        ratio = float(basis.get("nabh4ToCuRatio", 3.4))
+        rec_pct = float(basis.get("nanoCuSolventRecycle_pct", 92))
+        return "\n".join([
+            "; =====================================================================",
+            "; SuperChE Auto-Generated Aspen Plus Input File (.INP) — Nano-Cu",
+            f"; U.S. Patent 9,378,861 B2 | CuCl2·2H2O + NaBH4 ({ratio}:1) in Triglyme",
+            f"; Capacity: {kgd:g} kg/d Cu(0) NPs | Rxn: {rxn_t:g} C -> Quench: {q_t:g} C | Recycle: {rec_pct:g}%",
+            "; =====================================================================",
+            "",
+            "TITLE 'SuperChE Nano-Cu Synthesis (CuCl2 + NaBH4 Reduction — US 9,378,861 B2)'",
+            "IN-UNITS MET PRESSURE=bar TEMPERATURE=C FLOW='kg/hr'",
+            "",
+            "COMPONENTS",
+            "    N-HEXANE C6H14-1 / TOLUENE C7H8 / N-DODEC C12H26 / H2O H2O / H2 H2 / AR AR",
+            "",
+            "PROPERTIES NRTL",
+            "",
+            "FLOWSHEET",
+            "    BLOCK R-201 IN=S-03 S-04 OUT=S-05",
+            "    BLOCK E-201 IN=S-05 OUT=S-06",
+            "    BLOCK CF-301 IN=S-06 OUT=S-08 S-09",
+            "    BLOCK M-301 IN=S-09 S-18 OUT=S-10",
+            "    BLOCK CF-302 IN=S-10 OUT=S-11 S-12",
+            "    BLOCK M-302 IN=S-12 DI-H2O OUT=S-13 S-21",
+            "    BLOCK CF-303 IN=S-13 OUT=S-14 AQ-BRINE",
+            "    BLOCK C-401 IN=S-08 OUT=S-15 C401-BTM",
+            "    BLOCK E-401 IN=S-15 OUT=S-16",
+            "",
+            "STREAM S-03",
+            f"    SUBSTREAM MIXED TEMP=45.0 PRES=3.5 MASS-FLOW={round(kgd * 3.18, 1)}",
+            "    MASS-FRAC N-DODEC 0.954 / H2O 0.008 / TOLUENE 0.038",
+            "",
+            "STREAM S-04",
+            f"    SUBSTREAM MIXED TEMP=45.0 PRES=3.2 MASS-FLOW={round(kgd * 1.18, 1)}",
+            "    MASS-FRAC N-DODEC 0.922 / TOLUENE 0.078",
+            "",
+            "BLOCK R-201 MIXER",
+            f"    PARAM TEMP={rxn_t:g} PRES=1.35",
+            "",
+            "BLOCK E-201 HEATER",
+            f"    PARAM TEMP={q_t:g} PRES=2.2",
+            "",
+            "BLOCK C-401 SEP",
+            f"    FRAC STREAM=S-15 SUBSTREAM=MIXED COMPS=N-DODEC FRACS={round(rec_pct / 100.0, 3)}",
+            "",
+            "BLOCK E-401 HEATER",
+            "    PARAM TEMP=38.0 PRES=0.15",
+            "",
+            "END",
+        ])
+
     if payload.get("plantId") == "DAC_TSA":
         tpd = float(basis.get("dacTarget_tpd", 100))
         amb_ppm = float(basis.get("ambientCO2_ppm", 450))

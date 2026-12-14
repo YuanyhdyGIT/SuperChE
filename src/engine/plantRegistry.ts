@@ -15,6 +15,14 @@ import {
   solveDacTsaModel,
 } from './dacTsaSolver';
 import {
+  NANO_CU_CASES,
+  NANO_CU_DEFAULT_VENDORS,
+  NANO_CU_INITIAL_BRANCHES,
+  NANO_CU_PACKAGE_LIST,
+  NANO_CU_PACKAGE_META,
+  solveNanoCuModel,
+} from './nanoCuSolver';
+import {
   DEFAULT_DESIGN_BASIS,
   DEFAULT_VENDOR_SELECTIONS,
   INITIAL_BRANCHES,
@@ -86,12 +94,25 @@ export const PLANT_TEMPLATES: Record<PlantId, PlantTemplateInfo> = {
     defaultVendors: DAC_TSA_DEFAULT_VENDORS,
     initialBranches: DAC_TSA_INITIAL_BRANCHES,
   },
+  NANO_CU: {
+    id: 'NANO_CU',
+    code: 'Nano-Cu',
+    name: 'Nano Copper Particles — CuCl₂ / NaBH₄ Synthesis (100 kg/d)',
+    tagline: 'US 9,378,861 B2 · CuCl₂·2H₂O + NaBH₄ in Triglyme · Dual-Amine 1–5 nm Cu NPs · -10 °C Quench',
+    defaultSelectedId: 'R-201',
+    cases: NANO_CU_CASES,
+    packageList: NANO_CU_PACKAGE_LIST,
+    packageMeta: NANO_CU_PACKAGE_META,
+    defaultVendors: NANO_CU_DEFAULT_VENDORS,
+    initialBranches: NANO_CU_INITIAL_BRANCHES,
+  },
 };
 
 export const PLANT_LIST: PlantTemplateInfo[] = [
   PLANT_TEMPLATES.AMINE_CO2CCS,
   PLANT_TEMPLATES.BIOGAS_SAF,
   PLANT_TEMPLATES.DAC_TSA,
+  PLANT_TEMPLATES.NANO_CU,
 ];
 
 export function solvePlant(
@@ -108,6 +129,9 @@ export function solvePlant(
   if (plantId === 'DAC_TSA') {
     return solveDacTsaModel(basis, activeCaseId, overrides, vendorSelections, routeOverrides);
   }
+  if (plantId === 'NANO_CU') {
+    return solveNanoCuModel(basis, activeCaseId, overrides, vendorSelections, routeOverrides);
+  }
   return solvePlantModel(basis, activeCaseId, overrides, vendorSelections, routeOverrides);
 }
 
@@ -117,6 +141,8 @@ export function getPackageColor(model: SolvedPlantModel, pkgId: SubPackageId): s
   return (
     SUB_PACKAGE_META[pkgId]?.color ??
     BIOGAS_SAF_PACKAGE_META[pkgId]?.color ??
+    DAC_TSA_PACKAGE_META[pkgId]?.color ??
+    NANO_CU_PACKAGE_META[pkgId]?.color ??
     '#3b82f6'
   );
 }

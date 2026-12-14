@@ -109,7 +109,7 @@ public static class SuperChEDwsimBuilder
             || p.Contains("supercritical");
     }
 
-    private static double[] ComputeMassFracs(Dictionary<string, object> st, bool isSaf, bool isDac, out bool useLiquidPP)
+    private static double[] ComputeMassFracs(Dictionary<string, object> st, bool isSaf, bool isDac, bool isNanoCu, out bool useLiquidPP)
     {
         useLiquidPP = false;
         string phase = ToStr(st, "phase", "Gas");
@@ -121,7 +121,25 @@ public static class SuperChEDwsimBuilder
         double other = Math.Max(0.0, 1.0 - co2 - h2o - amineOrHc);
 
         double[] mf;
-        if (isSaf)
+        if (isNanoCu)
+        {
+            // [n-Hexane, Toluene, Water, Hydrogen, Argon, n-Dodecane (Triglyme/Ligand proxy, NBP 216C)]
+            if (string.Equals(sid, "S-21", StringComparison.OrdinalIgnoreCase))
+                mf = new[] { 0.0, 0.0, 0.005, 0.015, 0.980, 0.0 };
+            else if (string.Equals(sid, "S-22", StringComparison.OrdinalIgnoreCase))
+                mf = new[] { 0.15, 0.05, 0.005, 0.25, 0.545, 0.0 };
+            else if (string.Equals(sid, "S-20", StringComparison.OrdinalIgnoreCase))
+                mf = new[] { 0.0, 0.0, 1.0, 0.0, 0.0, 0.0 };
+            else if (string.Equals(sid, "S-19", StringComparison.OrdinalIgnoreCase))
+                mf = new[] { 0.0, 0.0, 0.55, 0.0, 0.0, 0.45 };
+            else if (string.Equals(sid, "S-10", StringComparison.OrdinalIgnoreCase) || string.Equals(sid, "S-11", StringComparison.OrdinalIgnoreCase) || string.Equals(sid, "S-18", StringComparison.OrdinalIgnoreCase))
+                mf = new[] { 0.85, 0.05, h2o, 0.0, 0.0, Math.Max(0.05, amineOrHc + co2) };
+            else if (string.Equals(sid, "S-13", StringComparison.OrdinalIgnoreCase) || string.Equals(sid, "S-14", StringComparison.OrdinalIgnoreCase))
+                mf = new[] { 0.0, Math.Max(0.30, other), h2o, 0.0, 0.0, Math.Max(0.10, amineOrHc + co2) };
+            else
+                mf = new[] { 0.0, 0.05, h2o, 0.0, 0.0, Math.Max(0.50, other + amineOrHc + co2) };
+        }
+        else if (isSaf)
         {
             if (string.Equals(phase, "Hydrogen", StringComparison.OrdinalIgnoreCase))
                 mf = new[] { 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0 };
@@ -233,6 +251,7 @@ public static class SuperChEDwsimBuilder
         string caseId = ToStr(payload, "activeCaseId", "NOMINAL");
         bool isSaf = string.Equals(plantId, "BIOGAS_SAF", StringComparison.OrdinalIgnoreCase);
         bool isDac = string.Equals(plantId, "DAC_TSA", StringComparison.OrdinalIgnoreCase);
+        bool isNanoCu = string.Equals(plantId, "NANO_CU", StringComparison.OrdinalIgnoreCase);
 
         var active = payload.ContainsKey("active") ? payload["active"] as Dictionary<string, object> : new Dictionary<string, object>();
         var eqEnum = (active != null && active.ContainsKey("equipment")) ? active["equipment"] as IEnumerable : null;
@@ -280,7 +299,9 @@ public static class SuperChEDwsimBuilder
         var interf = new Automation3();
         IFlowsheet sim = interf.CreateFlowsheet();
 
-        string[] compounds = isSaf
+        string[] compounds = isNanoCu
+            ? new[] { "n-Hexane", "Toluene", "Water", "Hydrogen", "Argon", "n-Dodecane" }
+            : isSaf
             ? new[] { "Methane", "Carbon dioxide", "Hydrogen", "Carbon monoxide", "Water", "n-Dodecane", "N-hexadecane", "n-Hexane" }
             : isDac
             ? new[] { "Carbon dioxide", "Water", "Nitrogen", "Oxygen" }
@@ -289,8 +310,10 @@ public static class SuperChEDwsimBuilder
         foreach (string c in compounds) sim.AddCompound(c);
 
         IPropertyPackage ppPR = sim.CreateAndAddPropertyPackage("Peng-Robinson (PR)");
-        IPropertyPackage ppLiquid = (isSaf || isDac) ? ppPR : sim.CreateAndAddPropertyPackage("NRTL");
-        double[] defaultWaterMF = isSaf
+        IPropertyPackage ppLiquid = (isSaf || isDac || isNanoCu) ? ppPR : sim.CreateAndAddPropertyPackage("NRTL");
+        double[] defaultWaterMF = isNanoCu
+            ? new[] { 0.0, 0.0, 1.0, 0.0, 0.0, 0.0 }
+            : isSaf
             ? new[] { 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0 }
             : isDac
             ? new[] { 0.0, 1.0, 0.0, 0.0 }
@@ -348,7 +371,7 @@ public static class SuperChEDwsimBuilder
             double massTph = ToDouble(st, "massFlow_tph", 0.0);
             double massKgs = massTph > 0.001 ? (massTph * 1000.0 / 3600.0) : 0.001;
             bool useLiq;
-            double[] mf = ComputeMassFracs(st, isSaf, isDac, out useLiq);
+            double[] mf = ComputeMassFracs(st, isSaf, isDac, isNanoCu, out useLiq);
 
             streamObjById[sid] = CreateFlashedStream(sim, ppPR, ppLiquid, sid, sx, sy, tempC, presBara, massKgs, mf, useLiq, ref flashedCount);
         }
@@ -361,8 +384,8 @@ public static class SuperChEDwsimBuilder
                 double pB = Math.Max(0.5, (refSt != null ? ToDouble(refSt, "pressure_bara", 1.5) : 2.0) + dP);
                 double mTph = refSt != null ? ToDouble(refSt, "massFlow_tph", 10.0) : 10.0;
                 double mKgs = mTph > 0.001 ? (mTph * 1000.0 / 3600.0) : 0.5;
-                bool useLiq = !isSaf;
-                double[] mf = refSt != null ? ComputeMassFracs(refSt, isSaf, isDac, out useLiq) : defaultWaterMF;
+                bool useLiq = !isSaf && !isNanoCu;
+                double[] mf = refSt != null ? ComputeMassFracs(refSt, isSaf, isDac, isNanoCu, out useLiq) : defaultWaterMF;
                 return CreateFlashedStream(sim, ppPR, ppLiquid, tag, x, y, tC, pB, mKgs, mf, useLiq, ref flashedCount);
             };
 

@@ -32,6 +32,7 @@ import {
   computeTeaLca,
   DEFAULT_TEA_LCA_BASIS_CO2,
   DEFAULT_TEA_LCA_BASIS_DAC,
+  DEFAULT_TEA_LCA_BASIS_NANOCU,
   DEFAULT_TEA_LCA_BASIS_SAF,
   exportTeaLcaCSV,
   TeaLcaBasis,
@@ -86,11 +87,13 @@ export function App() {
     AMINE_CO2CCS: PLANT_TEMPLATES.AMINE_CO2CCS.initialBranches,
     BIOGAS_SAF: PLANT_TEMPLATES.BIOGAS_SAF.initialBranches,
     DAC_TSA: PLANT_TEMPLATES.DAC_TSA.initialBranches,
+    NANO_CU: PLANT_TEMPLATES.NANO_CU.initialBranches,
   });
   const [activeBranchIdByPlant, setActiveBranchIdByPlant] = useState<Record<PlantId, string>>({
     AMINE_CO2CCS: PLANT_TEMPLATES.AMINE_CO2CCS.initialBranches[0].id,
     BIOGAS_SAF: PLANT_TEMPLATES.BIOGAS_SAF.initialBranches[0].id,
     DAC_TSA: PLANT_TEMPLATES.DAC_TSA.initialBranches[0].id,
+    NANO_CU: PLANT_TEMPLATES.NANO_CU.initialBranches[0].id,
   });
 
   const [basis, setBasis] = useState<DesignBasis>(() => getDefaultBasisForPlant('BIOGAS_SAF'));
@@ -112,11 +115,13 @@ export function App() {
     AMINE_CO2CCS: { ...DEFAULT_TEA_LCA_BASIS_CO2 },
     BIOGAS_SAF: { ...DEFAULT_TEA_LCA_BASIS_SAF },
     DAC_TSA: { ...DEFAULT_TEA_LCA_BASIS_DAC },
+    NANO_CU: { ...DEFAULT_TEA_LCA_BASIS_NANOCU },
   });
   const [signoffsByPlant, setSignoffsByPlant] = useState<Record<PlantId, Record<string, SignoffState>>>({
     AMINE_CO2CCS: {},
     BIOGAS_SAF: {},
     DAC_TSA: {},
+    NANO_CU: {},
   });
 
   const branches = branchesByPlant[plantId];
@@ -165,7 +170,9 @@ export function App() {
     setTeaBasisByPlant((prev) => ({
       ...prev,
       [plantId]:
-        plantId === 'BIOGAS_SAF'
+        plantId === 'NANO_CU'
+          ? { ...DEFAULT_TEA_LCA_BASIS_NANOCU }
+          : plantId === 'BIOGAS_SAF'
           ? { ...DEFAULT_TEA_LCA_BASIS_SAF }
           : plantId === 'DAC_TSA'
           ? { ...DEFAULT_TEA_LCA_BASIS_DAC }
@@ -177,6 +184,7 @@ export function App() {
   const { kpis } = model.active;
   const isSaf = plantId === 'BIOGAS_SAF';
   const isDac = plantId === 'DAC_TSA';
+  const isNanoCu = plantId === 'NANO_CU';
   const finalReviewReport = useMemo(() => buildFinalReviewReport(model), [model]);
   const activeSignoffs = signoffsByPlant[plantId];
 
@@ -524,7 +532,26 @@ export function App() {
       {/* ================= LIVE KPI & CAD TELEMETRY RIBBON ================= */}
       <div className="h-9 shrink-0 bg-slate-950 border-b border-slate-800/90 px-4 flex items-center justify-between gap-4 text-[11px] font-mono overflow-x-auto">
         <div className="flex items-center gap-4 shrink-0">
-          {isSaf ? (
+          {isNanoCu ? (
+            <>
+              <div>
+                <span className="text-slate-500">NANO-CU: </span>
+                <span className="text-orange-300 font-bold">{kpis.co2Captured_tpd} kg/d</span>
+              </div>
+              <div>
+                <span className="text-slate-500">SIZE: </span>
+                <span className="text-cyan-300 font-bold">{kpis.specificReboilerDuty_GJpt} nm</span>
+              </div>
+              <div>
+                <span className="text-slate-500">SOLV REC: </span>
+                <span className="text-purple-400 font-bold">{kpis.steamSavedByHP_pct}%</span>
+              </div>
+              <div>
+                <span className="text-slate-500">POWER: </span>
+                <span className="text-yellow-300 font-bold">{Math.round(kpis.totalPower_MW * 1000)} kWe</span>
+              </div>
+            </>
+          ) : isSaf ? (
             <>
               <div>
                 <span className="text-slate-500">SAF (JET-A1): </span>
@@ -596,7 +623,9 @@ export function App() {
             className="px-1.5 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-bold transition-colors"
             title="Open TEA / LCA Dashboard"
           >
-            {isSaf
+            {isNanoCu
+              ? `TEA: $${teaLcaResult.primaryMetricGross.toFixed(0)}/kg ($${(teaLcaResult.primaryMetricGross / 1000).toFixed(2)}/g) · -${teaLcaResult.ghgReduction_pct}% CI`
+              : isSaf
               ? `TEA: $${teaLcaResult.primaryMetricGross.toFixed(2)}/gal · CI ${teaLcaResult.lcaMetricValue} g/MJ`
               : `TEA: $${teaLcaResult.primaryMetricGross.toFixed(1)}/tCO₂ · Net ${teaLcaResult.ghgReduction_pct}%`}
           </button>

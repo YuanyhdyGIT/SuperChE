@@ -56,11 +56,13 @@ $plantCode = Str $payload.plantCode "Amine-CO2CCS"
 $caseId = Str $payload.activeCaseId "NOMINAL"
 $isSaf = ($plantId -eq "BIOGAS_SAF")
 $isDac = ($plantId -eq "DAC_TSA")
+$isNanoCu = ($plantId -eq "NANO_CU")
 
 function Get-MassFracs($st) {
     if ($null -eq $st) {
         if ($isSaf) { return ,(Normalize-Fracs ([double[]]@(0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0))) }
         if ($isDac) { return ,(Normalize-Fracs ([double[]]@(0.0, 1.0, 0.0, 0.0))) }
+        if ($isNanoCu) { return ,(Normalize-Fracs ([double[]]@(0.0, 0.0, 1.0, 0.0, 0.0, 0.0))) }
         return ,(Normalize-Fracs ([double[]]@(0.0, 1.0, 0.0, 0.0, 0.0)))
     }
     $phase = Str $st.phase "Gas"
@@ -70,7 +72,24 @@ function Get-MassFracs($st) {
     $amineOrHc = [Math]::Max(0.0, (Num $st.amine_wtPct 0.0) / 100.0)
     $other = [Math]::Max(0.0, 1.0 - $co2 - $h2o - $amineOrHc)
 
-    if ($isSaf) {
+    if ($isNanoCu) {
+        # [n-Hexane, Toluene, H2O, Hydrogen, Argon, n-C12 (Triglyme/Ligand proxy, NBP 216C)]
+        if ($sid -eq "S-21") {
+            $vec = [double[]]@(0.0, 0.0, 0.005, 0.015, 0.980, 0.0)
+        } elseif ($sid -eq "S-22") {
+            $vec = [double[]]@(0.15, 0.05, 0.005, 0.25, 0.545, 0.0)
+        } elseif ($sid -eq "S-20") {
+            $vec = [double[]]@(0.0, 0.0, 1.0, 0.0, 0.0, 0.0)
+        } elseif ($sid -eq "S-19") {
+            $vec = [double[]]@(0.0, 0.0, 0.55, 0.0, 0.0, 0.45)
+        } elseif ($sid -in @("S-10", "S-11", "S-18")) {
+            $vec = [double[]]@(0.85, 0.05, $h2o, 0.0, 0.0, [Math]::Max(0.05, $amineOrHc + $co2))
+        } elseif ($sid -in @("S-13", "S-14")) {
+            $vec = [double[]]@(0.0, [Math]::Max(0.30, $other), $h2o, 0.0, 0.0, [Math]::Max(0.10, $amineOrHc + $co2))
+        } else {
+            $vec = [double[]]@(0.0, 0.05, $h2o, 0.0, 0.0, [Math]::Max(0.50, $other + $amineOrHc + $co2))
+        }
+    } elseif ($isSaf) {
         # [Methane, CO2, Hydrogen, CO, H2O, n-C12, n-C16, n-Hexane]
         if ($phase -eq "Hydrogen") {
             $vec = [double[]]@(0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0)
@@ -120,7 +139,10 @@ try {
     $basis = $case.BasisManager
     $fp = $basis.FluidPackages.Add()
 
-    if ($isSaf) {
+    if ($isNanoCu) {
+        $fp.PropertyPackageName = "PRSV"
+        $comps = @("n-Hexane", "Toluene", "H2O", "Hydrogen", "Argon", "n-C12")
+    } elseif ($isSaf) {
         $fp.PropertyPackageName = "PRSV"
         $comps = @("Methane", "CO2", "Hydrogen", "CO", "H2O", "n-C12", "n-C16", "n-Hexane")
     } elseif ($isDac) {

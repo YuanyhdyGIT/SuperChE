@@ -45,6 +45,14 @@ export const DEFAULT_DESIGN_BASIS: DesignBasis = {
   dacThermalEnergy_GJpt: 8.0,
   dacElecEnergy_kWhpt: 450,
   dacHeatPumpEnabled: true,
+  nanoCuTarget_kgd: 100,
+  nabh4ToCuRatio: 3.4,
+  nanoCuReactionTemp_C: 40,
+  nanoCuQuenchTemp_C: -10,
+  nanoCuYield_pct: 92,
+  nanoCuSolventRecycle_pct: 92,
+  nanoCuLigandRatio: 1.25,
+  nanoCuProductMode: 'ORGANIC_INK',
 };
 
 export const OPERATING_CASES: CaseDefinition[] = [

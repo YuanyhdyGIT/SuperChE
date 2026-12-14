@@ -491,7 +491,7 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
           {/* Plant-Aware Feed & Export Boundary Callouts */}
           <g transform="translate(14, 210)">
             <text fill="#94a3b8" fontSize={9.5} fontWeight="bold" fontFamily="JetBrains Mono, monospace">
-              {model.plantId === 'BIOGAS_SAF' ? 'RAW BIOGAS IN' : model.plantId === 'DAC_TSA' ? 'AMBIENT AIR IN' : 'FLUE GAS IN'}
+              {model.plantId === 'NANO_CU' ? 'CUCL2 + NABH4 IN' : model.plantId === 'BIOGAS_SAF' ? 'RAW BIOGAS IN' : model.plantId === 'DAC_TSA' ? 'AMBIENT AIR IN' : 'FLUE GAS IN'}
             </text>
             <text y={12} fill="#64748b" fontSize={8.5} fontFamily="JetBrains Mono, monospace">
               {model.feedLabel}
@@ -507,7 +507,9 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
           )}
           <g transform="translate(1055, 172)">
             <text x={0} y={0} fill="#f472b6" fontSize={9} fontWeight="bold" fontFamily="JetBrains Mono, monospace">
-              {model.plantId === 'BIOGAS_SAF'
+              {model.plantId === 'NANO_CU'
+                ? 'NANO-CU PRODUCT'
+                : model.plantId === 'BIOGAS_SAF'
                 ? 'ASTM D7566 SAF'
                 : model.basis.co2ExportMode === 'PIPELINE_150BAR'
                 ? `PIPELINE ${model.basis.pipelineExportP_bara}b`
@@ -613,7 +615,7 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
           <ShieldAlert className="w-4 h-4 text-red-400 shrink-0" />
           <span className="font-semibold">{activeCase.label}:</span>
           <span>
-            PSV-103 relieving {model.active.kpis.psvReliefLoad_tph} t/h through API 526 Orifice "{model.active.kpis.psvOrificeLetter}". All highlighted red tags indicate active overpressure / thermal interlocks.
+            {model.plantId === 'NANO_CU' ? 'PSV-201' : model.plantId === 'DAC_TSA' ? 'PSV-401' : model.plantId === 'BIOGAS_SAF' ? 'PSV-301' : 'PSV-103'} relieving {model.active.kpis.psvReliefLoad_tph} t/h through API 526 Orifice &quot;{model.active.kpis.psvOrificeLetter}&quot;. All highlighted red tags indicate active overpressure / thermal interlocks.
           </span>
         </div>
       )}

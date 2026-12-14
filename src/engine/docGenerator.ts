@@ -74,6 +74,41 @@ export interface LiteratureRef {
 }
 
 export function buildDesignBasisReferences(model: SolvedPlantModel): LiteratureRef[] {
+  if (model.plantId === 'NANO_CU') {
+    return [
+      {
+        refId: 'Ref-1',
+        citation: 'Zinn, A. A., & Lu, P. P. (2016), "Nanoparticle Composition and Methods of Making the Same", U.S. Patent 9,378,861 B2, Lockheed Martin Corporation (Jun. 28, 2016).',
+        parametersBacked: 'CuCl₂·2H₂O + 2.0 M NaBH₄ reduction in anhydrous triglyme, DBEDA + n-nonylamine dual-amine capping, 30–50 °C size control (1–10 nm), -10 °C quench, Hexane/Toluene/DCHA/DI H₂O work-up, -5 °C Argon storage & $1,000/g Ag/Au benchmark',
+        defaultValuesSummary: 'NaBH₄:CuCl₂ = 3.4:1 mol/mol, 40 °C → 3.1 nm Cu(0) NPs (~118 °C fusion), rapid Cu-to-NaBH₄ addition (<5 min), -10 °C quench, 1,000 RPM centrifugation',
+      },
+      {
+        refId: 'Ref-2',
+        citation: 'Kanninen, P., Johans, C., Merta, J., & Kontturi, K. (2008), "Influence of ligand structure on the stability and oxidation of copper nanoparticles", J. Colloid Interface Sci. 318(1), 88–95.',
+        parametersBacked: 'Dual-amine steric + chelating ligand oxidation protection, anhydrous Argon blanketing (<50 ppmv O₂), and organic solvent dispersion stability',
+        defaultValuesSummary: 'Bidentate DBEDA + C9 n-nonylamine ligand ratio 1.25:1, UHP 99.999% Argon blanket preventing Cu₂O/CuO formation (XRD pure metallic Cu)',
+      },
+      {
+        refId: 'Ref-3',
+        citation: 'Mott, D., Galkowski, J., Wang, L., Luo, J., & Zhong, C.-J. (2007), "Synthesis of Size-Controlled and Shaped Copper Nanoparticles", Langmuir 23(10), 5740–5745.',
+        parametersBacked: 'Nucleation vs. growth temperature law governing monodisperse Cu NP diameter and melting-point depression (Gibbs-Thomson sintering)',
+        defaultValuesSummary: '30–45 °C → 1–5 nm (100–150 °C fusion); 45–50 °C → 5–10 nm (150–200 °C fusion); rapid quench arrests Ostwald ripening',
+      },
+      {
+        refId: 'Ref-4',
+        citation: 'Magdassi, S., Grouchko, M., & Kamyshny, A. (2010), "Copper Nanoparticles for Printed Electronics: Routes Towards Achieving Oxidation Stability", Materials 3(9), 4626–4638.',
+        parametersBacked: 'Conductive inkjet & lead-free electronic solder formulations, 22 wt% organic Cu NP ink loading, and industrial fine-chem scale-up economics',
+        defaultValuesSummary: '22 wt% metallic Cu(0) organic ink dispersion (or 94 wt% dry powder), RoHS lead-free low-T sintering (<150 °C) for flexible electronics',
+      },
+      {
+        refId: 'Ref-5',
+        citation: 'Perry’s Chemical Engineers’ Handbook (9th Ed.), Ch. 14/18/19; API STD 520/521; NFPA 497 (Class I Div 1 Group B H₂/Hexane/Toluene); Pourzahedi & Eckelman (2015) Nano-Ag LCA.',
+        parametersBacked: 'Vacuum triglyme recovery (0.15 bara / 145 °C), 1,000 RPM ATEX centrifugation, H₂ quench dilution (<1% LEL), & silver nanopaste LCA baseline (195 kgCO₂e/kg)',
+        defaultValuesSummary: '92% closed-loop solvent recovery, 4A mol-sieve (<30 ppm H₂O), H₂/Ar vent to TOX V-501 (99.9% DRE), >65% GHG reduction vs. Ag nanopaste',
+      },
+    ];
+  }
+
   if (model.plantId === 'DAC_TSA') {
     return [
       {
@@ -275,20 +310,23 @@ export function buildInstrumentIndex(model: SolvedPlantModel): InstrumentRow[] {
       seen.add(eq.tag);
       const isSafPsv = model.plantId === 'BIOGAS_SAF';
       const isDacPsv = model.plantId === 'DAC_TSA';
+      const isNanoPsv = model.plantId === 'NANO_CU';
       rows.push({
         tag: eq.tag,
         category: 'Safety Valve',
-        service: isDacPsv
+        service: isNanoPsv
+          ? `Nano-Cu Reactor R-201 H₂ & Solvent Vapor Overpressure Protection — API 526 Orifice "${model.active.kpis.psvOrificeLetter}"`
+          : isDacPsv
           ? `CO₂ Compression & Export Overpressure Protection — API 526 Orifice "${model.active.kpis.psvOrificeLetter}"`
           : isSafPsv
           ? `FT Reactor Overpressure Protection — API 526 Orifice "${model.active.kpis.psvOrificeLetter}"`
           : `Stripper Overpressure Protection — API 526 Orifice "${model.active.kpis.psvOrificeLetter}"`,
-        equipmentTag: isDacPsv ? 'K-401' : isSafPsv ? 'R-301' : 'C-103',
+        equipmentTag: isNanoPsv ? 'R-201' : isDacPsv ? 'K-401' : isSafPsv ? 'R-301' : 'C-103',
         subPackage: eq.subPackage,
-        lineNumber: linkedStream?.lineNumber ?? (isDacPsv ? '300-RV-6"-SS316L-600' : '100-RV-10"-SS316L-300'),
+        lineNumber: linkedStream?.lineNumber ?? (isNanoPsv ? '400-RV-3"-HC276-300' : isDacPsv ? '300-RV-6"-SS316L-600' : '100-RV-10"-SS316L-300'),
         normalCondition: `Set ${eq.designPressure_bara} bara · Max ${model.allCases.SAFETY_BLOCKED_OUTLET.kpis.psvReliefLoad_tph} t/h`,
         failAction: 'Spring Lift @ 100% MAWP',
-        ioType: isDacPsv ? 'Mech + ZS-401' : isSafPsv ? 'Mech + ZSO-301' : 'Mech + ZSO-103',
+        ioType: isNanoPsv ? 'Mech + ZS-201' : isDacPsv ? 'Mech + ZS-401' : isSafPsv ? 'Mech + ZSO-301' : 'Mech + ZSO-103',
         silRating: 'SIL-2',
       });
     }
@@ -437,17 +475,38 @@ export function buildCostEstimate(model: SolvedPlantModel): CostEstimateSummary 
   const totalCapex_c3_MUSD = r((directTotal_c3 + indirectTotal_c3 + contingency_c3) / 1000, 2);
   const totalCapex_c2_MUSD = r((directTotal_c2 + indirectTotal_c2 + contingency_c2) / 1000, 2);
 
-  // Annual OPEX & Unit Economics (LCOC $/tCO2 for Amine-CO2CCS | LCOD $/tCO2 for DAC-TSA | MESP $/gal for Biogas-SAF)
+  // Annual OPEX & Unit Economics (LCOC $/tCO2 | LCOD $/tCO2 | MESP $/gal | Nano-Cu $/kg Cu NP)
   const opHours = 8000;
   const isSaf = model.plantId === 'BIOGAS_SAF';
   const isDac = model.plantId === 'DAC_TSA';
-  const annualizedCapex_kUSD = totalCapex_c2_MUSD * 1000 * 0.094;
+  const isNanoCu = model.plantId === 'NANO_CU';
+  const annualizedCapex_kUSD = totalCapex_c2_MUSD * 1000 * (isNanoCu ? 0.1168 : 0.094);
 
   let annualOpex_kUSD = 0;
   let lcoc_USD_per_tCO2 = 0;
   let opexBreakdown: { item: string; annual_kUSD: number; perTonne_USD: number; basis: string }[] = [];
 
-  if (isDac) {
+  if (isNanoCu) {
+    const annualCu_kg = Math.max(100, nomKpi.co2Captured_tph * opHours);
+    const yieldFrac = Math.max(0.6, (model.basis.nanoCuYield_pct ?? 92) / 100);
+    const nabh4Ratio = model.basis.nabh4ToCuRatio ?? 3.4;
+    const solvRecFrac = (model.basis.nanoCuSolventRecycle_pct ?? 92) / 100;
+    const cucl2_kUSD = Math.round((annualCu_kg * ((170.48 / 63.546) / yieldFrac) * 6.5) / 1000);
+    const nabh4_kUSD = Math.round((annualCu_kg * (((37.83 / 63.546) * nabh4Ratio) / yieldFrac) * 48.0) / 1000);
+    const ligSolv_kUSD = Math.round((annualCu_kg * ((0.12 + 2.4 * (1 - solvRecFrac)) * 85 + 16 * (1 - solvRecFrac) * 4.2)) / 1000);
+    const utilAr_kUSD = Math.round((nomKpi.totalPower_MW * 1000 * opHours * 0.075 + nomKpi.lpSteamFlow_tph * opHours * 18 + annualCu_kg * 6.3) / 1000);
+    const maintLabor_kUSD = Math.round(totalCapex_c2_MUSD * 1000 * 0.05);
+    annualOpex_kUSD = cucl2_kUSD + nabh4_kUSD + ligSolv_kUSD + utilAr_kUSD + maintLabor_kUSD;
+    // Store Levelized Cost ($/kg Cu NP) in lcoc_USD_per_tCO2 field (displayed with plant-aware unit!)
+    lcoc_USD_per_tCO2 = r(((annualOpex_kUSD + annualizedCapex_kUSD) * 1000) / annualCu_kg, 2);
+    opexBreakdown = [
+      { item: 'Anhydrous NaBH₄ Reducing Agent (2.0 M in Triglyme)', annual_kUSD: nabh4_kUSD, perTonne_USD: r((nabh4_kUSD * 1000) / annualCu_kg, 2), basis: `${nabh4Ratio}:1 molar ratio vs CuCl₂ @ $48/kg bulk` },
+      { item: 'Dual-Amine Ligands (DBEDA/Nonylamine/DCHA) & Solvent Makeup', annual_kUSD: ligSolv_kUSD, perTonne_USD: r((ligSolv_kUSD * 1000) / annualCu_kg, 2), basis: `Net of ${model.basis.nanoCuSolventRecycle_pct ?? 92}% closed-loop vacuum recovery` },
+      { item: 'CuCl₂·2H₂O Precursor Salt', annual_kUSD: cucl2_kUSD, perTonne_USD: r((cucl2_kUSD * 1000) / annualCu_kg, 2), basis: `${model.basis.nanoCuYield_pct ?? 92}% Cu recovery yield @ $6.50/kg` },
+      { item: 'Cryo Brine Chiller, Centrifuges, UHP Argon & Brine Disposal', annual_kUSD: utilAr_kUSD, perTonne_USD: r((utilAr_kUSD * 1000) / annualCu_kg, 2), basis: `${nomKpi.totalPower_MW} MWe @ $75/MWh + closed-loop Ar & NaCl/NaBO₂ brine` },
+      { item: 'ATEX Maintenance, XRD/TEM QA-QC Lab & Shift Crew', annual_kUSD: maintLabor_kUSD, perTonne_USD: r((maintLabor_kUSD * 1000) / annualCu_kg, 2), basis: `5.0% CAPEX/yr (fine-chemical electronic grade)` },
+    ];
+  } else if (isDac) {
     const annualCO2_t = Math.max(1, nomKpi.co2Captured_tph * opHours);
     const elecCost_kUSD = Math.round((nomKpi.totalPower_MW * 1000 * opHours * 0.045) / 1000);
     const auxSteam_kUSD = Math.round((nomKpi.lpSteamFlow_tph * opHours * 14) / 1000);
@@ -558,6 +617,63 @@ export function buildDefaultOpenPoints(model: SolvedPlantModel): OpenPointItem[]
       targetGate: 'IFA',
       autoTriggered: true,
     });
+  }
+
+  if (model.plantId === 'NANO_CU') {
+    items.push(
+      {
+        id: 'OP-03',
+        discipline: 'Process',
+        priority: 'High',
+        status: 'Open',
+        title: 'Validate Rapid CuCl₂-into-NaBH₄ Mixing Time (<5 min) at Commercial Scale in R-201',
+        detail: `US 9,378,861 B2 requires rapid addition of heated 45 °C CuCl₂·2H₂O/ligand solution into NaBH₄/triglyme while holding R-201 isothermal at ${model.basis.nanoCuReactionTemp_C ?? 40} °C to lock ${model.allCases.NOMINAL.kpis.specificReboilerDuty_GJpt} nm monodisperse Cu NPs.`,
+        owner: 'Reaction Engineering Lead',
+        targetGate: 'IFR',
+        autoTriggered: true,
+      },
+      {
+        id: 'OP-04',
+        discipline: 'Safety / HSE',
+        priority: 'High',
+        status: 'Open',
+        title: 'Hazardous Area (Class I Div 1 Group B) & Stage-3 DI Water NaBH₄ Quench H₂ Relief Study',
+        detail: 'Confirm DI water quenching of excess NaBH₄ in M-302 maintains H₂ < 1.0 vol% (<25% LEL) in Argon sweep to V-501 and verify PSV-201 relief load for accidental water ingress into R-201/V-102.',
+        owner: 'Process Safety / ATEX Lead',
+        targetGate: 'IFA',
+      },
+      {
+        id: 'OP-05',
+        discipline: 'Process',
+        priority: 'High',
+        status: 'In Review',
+        title: 'Verify Anhydrous Moisture Spec (<30 ppm H₂O) on Recycled Triglyme / Amine Stream S-17',
+        detail: `Closed-loop 0.15 bara vacuum recovery (${model.basis.nanoCuSolventRecycle_pct ?? 92}%) and 4A molecular-sieve dryer TK-401 must prevent residual water from hydrolyzing 2.0 M NaBH₄ in V-102.`,
+        owner: 'Solvent Recovery Lead',
+        targetGate: 'IFR',
+      },
+      {
+        id: 'OP-06',
+        discipline: 'Mechanical',
+        priority: 'Medium',
+        status: 'Open',
+        title: 'Confirm Hastelloy C-276 Chloride Metallurgy & -29 °C Cold-Service MDMT on E-201 / V-202 / TK-301',
+        detail: 'Verify pitting/crevice resistance for 45 °C CuCl₂·2H₂O chloride solutions in V-101/P-101/R-201/M-302 and -29 °C MDMT on -10 °C cryo quench & -5 °C storage units.',
+        owner: 'Materials & Corrosion Lead',
+        targetGate: 'IFA',
+      },
+      {
+        id: 'OP-07',
+        discipline: 'Commercial',
+        priority: 'Medium',
+        status: 'In Review',
+        title: 'Qualification Testing (XRD, TEM, Sintering Resistivity) for Electronics OEM Offtake',
+        detail: `Confirm zero Cu₂O/CuCl₂ peaks by XRD, 1–5 nm size distribution by TEM, and bulk-like electrical conductivity after <150 °C low-T fusion for ${(model.basis.nanoCuProductMode ?? 'ORGANIC_INK') === 'DRY_POWDER' ? 'Dry Powder' : 'Organic Ink'} customers.`,
+        owner: 'QA/QC & Commercial Lead',
+        targetGate: 'IFC',
+      }
+    );
+    return items;
   }
 
   if (model.plantId === 'DAC_TSA') {
@@ -728,6 +844,67 @@ export function buildEngineeringGaps(model: SolvedPlantModel): GapItem[] {
   const clashClear = model.active.kpis.hardClashCount === 0;
   const stressClear = model.active.kpis.maxStressRatio <= 1.0;
 
+  if (model.plantId === 'NANO_CU') {
+    return [
+      {
+        id: 'GAP-01',
+        area: 'Scale-Up Micro-Mixing & Nucleation Kinetics Validation (US 9,378,861 B2)',
+        currentState: `Calibrated parametric HMB (${model.basis.nanoCuTarget_kgd ?? 100} kg/d, ${model.basis.nanoCuReactionTemp_C ?? 40} °C → ${model.allCases.NOMINAL.kpis.specificReboilerDuty_GJpt} nm, ${model.basis.nabh4ToCuRatio ?? 3.4}:1 NaBH₄:Cu) live in browser.`,
+        targetForClass3: 'Pilot CFD & heat-removal test confirming <5 min Cu-to-NaBH₄ addition without local hot spots (>45 °C).',
+        targetForClass2: 'Full-scale reactor vendor guarantee on particle size distribution (1–5 nm, PDI < 0.15) & XRD Cu(0) purity.',
+        readinessPct: 72,
+        severity: 'High',
+      },
+      {
+        id: 'GAP-02',
+        area: '3D Piping Clash Closure, Cold-Quench Insulation & B31.3 Stress',
+        currentState: clashClear && stressClear
+          ? 'All hard clashes cleared and B31.3 screening stress ≤ 100% in browser.'
+          : `${model.active.kpis.hardClashCount} hard clashes & max B31.3 ${Math.round(model.active.kpis.maxStressRatio * 100)}% active.`,
+        targetForClass3: 'Zero hard clashes; -20 °C brine & 145 °C vacuum triglyme thermal stress verified.',
+        targetForClass2: 'Full CAESAR II nozzle check on Hastelloy R-201, Centrifuges CF-301..303 & Vacuum Column C-401.',
+        readinessPct: clashClear && stressClear ? 86 : 55,
+        severity: clashClear && stressClear ? 'Low' : 'High',
+      },
+      {
+        id: 'GAP-03',
+        area: 'Formal HAZOP, Class I Div 1 Group B Area Classification & SIL Verification',
+        currentState: 'Nano-Cu 7×7 IEC 61511 C&E Matrix (TAHH-201, PAHH-201, AT-201 O₂, AT-501 H₂ LEL, PALL-601 Ar) generated.',
+        targetForClass3: 'Facilitated HAZOP covering accidental water ingress into NaBH₄, H₂ quench LEL, and hexane/toluene pool fire.',
+        targetForClass2: 'Completed LOPA, SRS, NFPA 497 drawings & certified API 520 PSV-201 relief datasheets.',
+        readinessPct: 68,
+        severity: 'High',
+      },
+      {
+        id: 'GAP-04',
+        area: 'Closed-Loop Vacuum Solvent & Dual-Amine Ligand Recovery Pilot Trial',
+        currentState: `0.15 bara Vacuum Column C-401 & 4A Mol-Sieve TK-401 modeled for ${model.basis.nanoCuSolventRecycle_pct ?? 92}% recovery.`,
+        targetForClass3: 'Confirm zero thermal degradation of DBEDA & n-nonylamine at 145 °C / 0.15 bara bottoms conditions.',
+        targetForClass2: 'Vendor-guaranteed <30 ppmw H₂O anhydrous recycle spec for multi-campaign reuse.',
+        readinessPct: 64,
+        severity: 'Medium',
+      },
+      {
+        id: 'GAP-05',
+        area: 'Binding ATEX Sub-Package OEM Proposals & Cleanroom Packaging Interface',
+        currentState: '6 modular fine-chemical packages scoped with RFQ bundles & Battery-Limit Tie-Points.',
+        targetForClass3: 'Budgetary OEM quotes for Hastelloy R-201, GEA Ex-Proof Centrifuges, Hielscher Sonication & Frick -20 °C Chiller.',
+        targetForClass2: 'Firm binding vendor quotes (±5%) with ATEX certificates, GA drawings & tie-point loads.',
+        readinessPct: 60,
+        severity: 'Medium',
+      },
+      {
+        id: 'GAP-06',
+        area: 'Aqueous NaCl/NaBO₂ Brine Treatment & Simulator Handover',
+        currentState: 'Live 14-sheet Master Excel, CoolProp validation, DWSIM .dwxmz, Aspen HYSYS .hsc, ISOGEN .PCF & DXF operational.',
+        targetForClass3: 'Confirm off-site borate recovery / brine disposal permit for Stage-3 aqueous raffinate.',
+        targetForClass2: 'Certified IFC fabrication package & ISO 9001 electronic-materials batch QC handover.',
+        readinessPct: 74,
+        severity: 'Low',
+      },
+    ];
+  }
+
   if (model.plantId === 'DAC_TSA') {
     return [
       {
@@ -876,7 +1053,15 @@ export function buildMasterDocumentationMarkdown(
     ``,
     `---`,
     `## 1. Design Basis Memorandum (DBM)`,
-    ...(model.plantId === 'DAC_TSA'
+    ...(model.plantId === 'NANO_CU'
+      ? [
+          `- **Patent & Reaction Basis**: U.S. Patent 9,378,861 B2 — Wet-chemical reduction of **CuCl₂·2H₂O** with dry **2.0 M NaBH₄** (${basis.nabh4ToCuRatio ?? 3.4}:1 mol/mol) in anhydrous degassed triglyme with bidentate **N,N'-di-tert-butylethylenediamine (DBEDA)** + **n-nonylamine** dual-ligand capping under **99.999% Argon**.`,
+          `- **Nominal Production Capacity**: **${basis.nanoCuTarget_kgd ?? 100} kg/day** (${kNom.co2Captured_tph} kg/h) metallic Cu(0) nanoparticles at **${basis.nanoCuYield_pct ?? 92}%** Cu yield.`,
+          `- **Particle Size & Fusion Control**: Isothermal reaction at **${basis.nanoCuReactionTemp_C ?? 40} °C** (rapid Cu-into-NaBH₄ addition <5 min) producing **${kNom.specificReboilerDuty_GJpt} nm** monodisperse Cu(0) NPs, quenched rapidly to **${basis.nanoCuQuenchTemp_C ?? -10} °C** in E-201.`,
+          `- **Work-Up & Closed-Loop Solvent Recovery**: 3-stage ATEX centrifugation (1,000 RPM) + 20 kHz ultrasonic Hexane/DCHA & Toluene/DCHA/DI H₂O extraction; **${basis.nanoCuSolventRecycle_pct ?? 92}%** vacuum solvent recovery (C-401 @ 0.15 bara, C-402, 4A Dryer TK-401).`,
+          `- **Final Product & Cold Storage**: **${(basis.nanoCuProductMode ?? 'ORGANIC_INK') === 'DRY_POWDER' ? 'Argon-Sealed Dry Metallic Cu(0) Nanopowder (94 wt% Cu)' : 'Stabilized Organic Cu NP Ink Dispersion (22 wt% Cu in Toluene/DCHA)'}** stored under Argon at **-5 °C** in TK-301.`,
+        ]
+      : model.plantId === 'DAC_TSA'
       ? [
           `- **Ambient Air Feedstock**: ${model.feedLabel} (0.0687 wt% CO₂, 0.787 wt% H₂O, 76.04 wt% N₂, 23.10 wt% O₂ @ 450 ppmv / 15 °C / 75% RH)`,
           `- **DAC CO₂ Removal Target**: ${basis.dacTarget_tpd ?? 100} TPD nominal (${kNom.co2Captured_tph} t/h) @ **${basis.dacCaptureFrac_pct ?? 60}%** design capture efficiency`,
@@ -904,7 +1089,9 @@ export function buildMasterDocumentationMarkdown(
     ...refs.map((rItem) => `- **[${rItem.refId}]** ${rItem.citation}  \n  *Default Basis*: ${rItem.defaultValuesSummary}`),
     ``,
     `## 2. Process Description`,
-    model.plantId === 'DAC_TSA'
+    model.plantId === 'NANO_CU'
+      ? `**CuCl₂·2H₂O** is dissolved with **DBEDA** and **n-nonylamine** in anhydrous degassed triglyme at **45 °C** under Argon in Hastelloy vessel **V-101** (forming a dark-blue Cu(II) amine complex), while dry **2.0 M NaBH₄** is prepared with dual amines in triglyme at **45 °C** in **V-102**. Per **US 9,378,861 B2**, heated Cu(II) solution is pumped rapidly (<5 min) by **P-101** into the NaBH₄ solution inside jacketed Hastelloy reactor **R-201** held at **${basis.nanoCuReactionTemp_C ?? 40} °C** for 20 min, nucleating monodisperse **${kNom.specificReboilerDuty_GJpt} nm** metallic Cu(0) nanoparticles (**${kNom.co2Captured_tpd} kg/d**). The dark-brown colloid is immediately cryo-quenched to **${basis.nanoCuQuenchTemp_C ?? -10} °C** in **E-201** (served by -20 °C Brine Chiller **CH-501**) and held 10 min in **V-202** to arrest Ostwald ripening. Stage-1 Ex-Proof Centrifuge **CF-301** (1,000 RPM) separates clear triglyme/amine supernatant to Vacuum Column **C-401** (0.15 bara / 145 °C) & 4A Dryer **TK-401** (${basis.nanoCuSolventRecycle_pct ?? 92}% recycle). The Cu NP cake undergoes Stage-2 ultrasonic Hexane/DCHA washing (**M-301/CF-302**) and Stage-3 Toluene/DCHA/degassed DI Water 3-phase extraction (**M-302/CF-303**), safely quenching excess NaBH₄ (diluting H₂ <1 vol% in Argon sweep to Thermal Oxidizer **V-501**), separating NaCl/NaBO₂ aqueous brine, and routing pure metallic Cu(0) product to **-5 °C** Argon-blanketed freezer storage **TK-301**.`
+      : model.plantId === 'DAC_TSA'
       ? `Ambient air (${model.feedLabel}) passes through intake prefilters **F-101** and ultra-low-ΔP axial fans **B-101** into a 3-bank cycling solid-amine TVSA contactor array (**A-101** Adsorption, **A-102** Desorption, **A-103** Cooling/Heat Recovery) capturing **${basis.dacCaptureFrac_pct ?? 60}%** of inlet CO₂ (**${kNom.co2Captured_tpd} TPD**). During desorption, **A-102** is sealed, evacuated to **${basis.desorptionVac_bara ?? 0.2} bara** by Dry Screw Vacuum Pumps **VP-201**, and heated to **${basis.desorptionTemp_C ?? 95} °C** (${kNom.reboilerDuty_MW} MWth, **${basis.dacThermalEnergy_GJpt ?? 8.0} GJ/tCO₂**) via Thermal Manifold **E-301** supplied by High-Temp Heat Pump **HP-301**, TES Tank **TK-301**, and Auxiliary Trim Boiler **BLR-301**. Desorbed wet CO₂ condenses co-adsorbed atmospheric water in **E-201** and **V-201** (harvesting distilled-grade water into **TK-601**), passes through **VP-201** and Aftercooler **E-202**, and enters **K-401**, 3A Mol-Sieve Dryer **D-401** (<30 ppmv H₂O), and ${isLiq ? `-28 °C liquefaction (**E-405**) & bullets (**V-402**)` : `Dense-Phase Export Pump **P-401** (${basis.pipelineExportP_bara} bara) & Surge/Custody Skid **V-402**`}. Nitrogen Skid **V-601** protects hot solid-amine beds against O₂ oxidation.`
       : model.plantId === 'BIOGAS_SAF'
       ? `Raw biogas (${model.feedLabel}) is boosted by **B-101**, purified of H₂S (<0.1 ppmv) and siloxanes in **V-101**, conditioned in **C-101**, and compressed to 26 bara by **K-101**. Catalytic Dry/Steam Reformer **R-201** (${basis.reformerTemp_C ?? 880} °C) converts biogas${basis.greenH2BoostEnabled ? ` plus green H₂/O₂ from **EL-601** (${basis.greenH2Boost_MW} MWe)` : ''} into H₂/CO=2.05 syngas. Waste Heat Boiler **E-201** generates 42 bara HP steam. Cobalt FT Reactor **R-301** converts syngas into syncrude/wax while generating 20 bara MP steam, driving Steam Turbine **ST-501**. Hydrocracker **R-401** and Fractionator **C-401** upgrade FT wax into drop-in ASTM D7566 Jet-A1 SAF stored in **TK-401**.`
@@ -921,7 +1108,9 @@ export function buildMasterDocumentationMarkdown(
     ...inst.map((i) => `| **${i.tag}** | ${i.category} | ${i.equipmentTag} | \`${i.lineNumber}\` | ${i.normalCondition} | ${i.failAction} | ${i.ioType} | ${i.silRating} |`),
     ``,
     `## 5. Process Control Narrative`,
-    model.plantId === 'DAC_TSA'
+    model.plantId === 'NANO_CU'
+      ? `- **Order-of-Addition & Isothermal Nucleation Control**: Batch/continuous DCS sequencer interlocks **P-102** (NaBH₄ pre-charge) prior to rapid **P-101** Cu(II) injection (<5 min); cascade **TIC-201** modulates -20 °C brine to hold **R-201** at **${basis.nanoCuReactionTemp_C ?? 40} °C** (±0.5 °C) for exact **${kNom.specificReboilerDuty_GJpt} nm** sizing.\n- **Cryo Quench & H₂ / O₂ Safety Interlocks (SIL-2)**: **TAHH-201** (>52 °C), **PAHH-201** (>4.8 bara), **AT-201** (>50 ppmv O₂), **PALL-601** (low Argon), or **AT-501** (≥25% H₂/Hexane LEL) trip **P-101/P-102**, maximize -20 °C quench, and flood emergency Argon purge **XV-601**.\n- **Solvent Recovery & Anhydrous Guard**: **PIC-401** holds **0.15 bara** on **C-401** (≤170 °C bottoms); online Karl-Fischer analyzer **AT-404** blocks recycle **FCV-401** if moisture exceeds 30 ppmw H₂O.`
+      : model.plantId === 'DAC_TSA'
       ? `- **3-Bank TVSA Sequencing & Air Fan Control**: DCS PLC orchestrates staggered Adsorption (**A-101**), Vacuum Desorption (**A-102**), and Cooling (**A-103**) across a ${basis.sorbentCycle_min ?? 60}-min cycle; **B-101** VFDs modulate air flow for **${basis.dacCaptureFrac_pct ?? 60}%** capture via **AT-101/AT-102**.\n- **Sorbent Oxidation Guard (SIL-2)**: **TAHH-103** (>115 °C) or **AT-103** (>0.5% O₂ during hot desorption) immediately isolates heating manifold **TCV-301** and opens **XV-601** for N₂ inert purge from **V-601**.\n- **Vacuum, Heat Pump & CO₂ Export**: **PIC-202** holds **${basis.desorptionVac_bara ?? 0.2} bara** on **VP-201**; **HP-301** charges TES **TK-301** (lead) with **BLR-301** trim; **AT-401** trips **ESDV-402** if CO₂ moisture >30 ppmv H₂O.`
       : model.plantId === 'BIOGAS_SAF'
       ? `- **Biogas Feed & H₂/CO Ratio**: FT-101 & AT-201 maintain syngas H₂/CO = 2.05 across 50%–120% load.\n- **FT Reactor Isothermal Control**: TCV-301 modulates 20 bara boiling-water steam drum pressure to hold Cobalt FT bed at 225 °C.\n- **Hydrocracker & Fractionator**: FCV-401 proportions PSA H₂ into R-401; C-401 cut-point control guarantees ASTM D7566 flash/freeze specs.`
@@ -930,13 +1119,13 @@ export function buildMasterDocumentationMarkdown(
     `## 6. Utilities Consumption Balance (50% / 100% / 120%)`,
     `| Utility | 50% Turndown | 100% Nominal | 120% Turn-Up |`,
     `| :--- | ---: | ---: | ---: |`,
-    `| ${model.plantId === 'BIOGAS_SAF' ? 'Steam Recovery Gen' : model.plantId === 'DAC_TSA' ? 'Aux Trim Steam (BLR-301)' : 'LP Steam Demand'} | ${k50.lpSteamFlow_tph} t/h | ${kNom.lpSteamFlow_tph} t/h | ${k120.lpSteamFlow_tph} t/h |`,
+    `| ${model.plantId === 'BIOGAS_SAF' ? 'Steam Recovery Gen' : model.plantId === 'DAC_TSA' ? 'Aux Trim Steam (BLR-301)' : model.plantId === 'NANO_CU' ? 'Solvent Recovery Heating Steam' : 'LP Steam Demand'} | ${k50.lpSteamFlow_tph} t/h | ${kNom.lpSteamFlow_tph} t/h | ${k120.lpSteamFlow_tph} t/h |`,
     `| Net Electrical Power | ${k50.totalPower_MW} MWe | ${kNom.totalPower_MW} MWe | ${k120.totalPower_MW} MWe |`,
     `| Cooling Water Circ. | ${k50.cwCirculation_m3h} m³/h | ${kNom.cwCirculation_m3h} m³/h | ${k120.cwCirculation_m3h} m³/h |`,
     `| CW Make-Up Water | ${k50.cwMakeup_m3h} m³/h | ${kNom.cwMakeup_m3h} m³/h | ${k120.cwMakeup_m3h} m³/h |`,
     ``,
     `## 7. Process Safety, Relief Sizing & HAZOP`,
-    `- **Governing Relief Valve**: ${model.plantId === 'BIOGAS_SAF' ? 'PSV-301 on FT Reactor R-301' : model.plantId === 'DAC_TSA' ? 'PSV-401 on CO₂ Compression Train K-401 (plus SIL-2 Sorbent Oxidation N₂ Purge V-601)' : 'PSV-103 on Stripper C-103'} → **API 526 Orifice "${kNom.psvOrificeLetter}"** (Peak ${allCases.SAFETY_BLOCKED_OUTLET.kpis.psvReliefLoad_tph} t/h).`,
+    `- **Governing Relief Valve**: ${model.plantId === 'NANO_CU' ? 'PSV-201 on Nano-Cu Reduction Reactor R-201 (plus H₂ Oxidizer V-501 & Class I Div 1 Argon Inerting V-601)' : model.plantId === 'BIOGAS_SAF' ? 'PSV-301 on FT Reactor R-301' : model.plantId === 'DAC_TSA' ? 'PSV-401 on CO₂ Compression Train K-401 (plus SIL-2 Sorbent Oxidation N₂ Purge V-601)' : 'PSV-103 on Stripper C-103'} → **API 526 Orifice "${kNom.psvOrificeLetter}"** (Peak ${allCases.SAFETY_BLOCKED_OUTLET.kpis.psvReliefLoad_tph} t/h).`,
     ``,
     `## 8. Cost Estimation — AACE Class 3 vs Class 2`,
     `| WBS | Cost Category | AACE Class 3 (FEED, $k) | AACE Class 2 (MTO, $k) |`,
@@ -944,7 +1133,7 @@ export function buildMasterDocumentationMarkdown(
     ...cost.lines.map((l) => `| ${l.wbs} | ${l.category} | $${l.class3_kUSD.toLocaleString()} | $${l.class2_kUSD.toLocaleString()} |`),
     `| **TOTAL** | **Total Installed Cost (TIC)** | **$${cost.totalCapex_c3_MUSD}M ($${cost.c3Low_MUSD}M–$${cost.c3High_MUSD}M)** | **$${cost.totalCapex_c2_MUSD}M ($${cost.c2Low_MUSD}M–$${cost.c2High_MUSD}M)** |`,
     ``,
-    `**Annual OPEX**: $${cost.annualOpex_MUSD}M/yr · **${model.plantId === 'BIOGAS_SAF' ? 'Minimum SAF Selling Price (MESP)' : model.plantId === 'DAC_TSA' ? 'Levelized Cost of DAC (LCOD)' : 'Levelized Cost of Capture (LCOC)'}**: **$${cost.lcoc_USD_per_tCO2}${model.plantId === 'BIOGAS_SAF' ? '/gal SAF' : '/tCO₂'}**`,
+    `**Annual OPEX**: $${cost.annualOpex_MUSD}M/yr · **${model.plantId === 'NANO_CU' ? 'Levelized Cost of Nano-Cu' : model.plantId === 'BIOGAS_SAF' ? 'Minimum SAF Selling Price (MESP)' : model.plantId === 'DAC_TSA' ? 'Levelized Cost of DAC (LCOD)' : 'Levelized Cost of Capture (LCOC)'}**: **$${cost.lcoc_USD_per_tCO2}${model.plantId === 'NANO_CU' ? '/kg Cu NP' : model.plantId === 'BIOGAS_SAF' ? '/gal SAF' : '/tCO₂'}**`,
     ``,
     `## 9. Open Points Register (${openPoints.length} Items)`,
     ...openPoints.map((o) => `- **[${o.id} | ${o.priority} | ${o.status} | Gate: ${o.targetGate}]** (${o.discipline}) ${o.title} — ${o.detail}`),
@@ -953,7 +1142,9 @@ export function buildMasterDocumentationMarkdown(
     ...gaps.map((g) => `- **[${g.id} | ${g.readinessPct}% Ready]** ${g.area}: ${g.currentState} → *Class 2 Target*: ${g.targetForClass2}`),
     ``,
     `## 11. Operations SOPs`,
-    model.plantId === 'DAC_TSA'
+    model.plantId === 'NANO_CU'
+      ? `- **SOP-01 Inertization & Cold Start-Up**: Purge **V-101/V-102/R-201/CF-301..303/TK-301** with 99.999% Argon from **V-601** until **AT-201** reads <20 ppmv O₂; verify moisture <30 ppmw H₂O on **AT-404**; start -20 °C Brine Chiller **CH-501**, CW **CT-501**, and H₂ Oxidizer **V-501**; dissolve CuCl₂·2H₂O/DBEDA/nonylamine in **V-101** (45 °C, 2 h) and dry 2.0 M NaBH₄ in **V-102** (45 °C, 1 h); pre-charge **R-201** with NaBH₄ before initiating rapid **P-101** Cu(II) injection (<5 min).\n- **SOP-02 Normal Steady-State Operation**: Maintain **R-201** at **${basis.nanoCuReactionTemp_C ?? 40} °C** (color progression: dark purple → cloudy white → yellow-brown → dark brown), quench to **${basis.nanoCuQuenchTemp_C ?? -10} °C** in **E-201/V-202**, run 1,000 RPM centrifugation & 20 kHz sonication (**CF-301/M-301/CF-302/M-302/CF-303**), and confirm pure metallic Cu(0) by inline/lab XRD before -5 °C storage in **TK-301**.\n- **SOP-03 Turndown (50%) / Peak Campaign (120%)**: Maintain **P-101** rapid-addition velocity (<5 min) at 50% specialty batch size; verify **CH-501** brine capacity and **V-501** Argon dilution (<1% H₂) at 120% peak campaign.\n- **SOP-04 Planned Shutdown**: Stop **P-101** first, allow complete 20-min reaction & -10 °C quench, flush **M-301/M-302** with degassed solvent, hold **TK-301** at -5 °C under positive Argon, and cool vacuum column **C-401** under Argon.\n- **SOP-05 Emergency ESD (H₂ / Chiller / O₂ Ingress)**: On **TAHH-201** (>52 °C), **PAHH-201** (>4.8 bara), **AT-501** (≥25% LEL), or **AT-201** (>50 ppmv O₂), immediately trip **P-101/P-102**, maximize -20 °C brine to **R-201/E-201**, open emergency Argon purge **XV-601**, isolate **ESDV-301**, and verify **PSV-201** relief to **V-501**.`
+      : model.plantId === 'DAC_TSA'
       ? `- **SOP-01 Cold Start-Up**: Verify **SWG-601**, N₂ Guard **V-601** (8.5 bara), and Cooling Water **CT-501/P-501**; charge TES **TK-301** to 105 °C via **HP-301/BLR-301**; start axial air fans **B-101** across Adsorption Bank **A-101**; pull vacuum to **${basis.desorptionVac_bara ?? 0.2} bara** on **VP-201**; align **K-401/D-401** and open CO₂ export **V-402**.\n- **SOP-02 Normal Steady-State Cycling**: Hold ${basis.sorbentCycle_min ?? 60}-min staggered TVSA cycle, ${basis.desorptionTemp_C ?? 95} °C desorption (<115 °C oxidation limit), <30 ppmv H₂O at **D-401**, and route distilled atmospheric water from **V-201** to **TK-601**.\n- **SOP-03 Renewable Curtailment (50%) / Humid Summer (120%)**: Shed modular contactor banks cleanly during 50% wind/solar curtailment; monitor **E-201** condensate load and **VP-201** capacity during high-RH summer peaks.\n- **SOP-04 Planned Shutdown**: Finish active desorption cycle, cool solid-amine beds to <45 °C under vacuum/N₂ blanket before opening air dampers, unload **K-401**, close **ESDV-402**.\n- **SOP-05 Emergency ESD**: On vacuum loss/O₂ ingress (**AT-103** >0.5% O₂) or bed high temp (**TAHH-103** >115 °C), immediately cut **HP-301/BLR-301**, inject N₂ purge via **XV-601** from **V-601**, trip **K-401**, and verify **PSV-401** integrity.`
       : model.plantId === 'BIOGAS_SAF'
       ? `- **SOP-01 Cold Start-Up**: Establish CW (**CT-501/P-501**), purge **R-201/R-301** with N₂, heat Reformer **R-201** to 880 °C, align biogas via **B-101/V-101/K-101**, initiate FT boiling-water steam drum on **R-301**, start **ST-501**, bring **R-401/C-401** on spec.\n- **SOP-02 Normal Operation**: Hold H₂/CO=2.05, FT bed 225 °C, sulfur <0.1 ppmv, SAF freeze point <-47 °C.\n- **SOP-03 Turndown (50%) / Turn-Up (120%)**: Ramp biogas ≤2%/min; maintain **K-101** anti-surge and **R-301** cooling stability.\n- **SOP-04 Shutdown**: Isolate biogas feed, steam-purge **R-201**, flush hot wax lines from **V-301/P-301**.\n- **SOP-05 Emergency ESD**: On FT runaway (**PAH-301**) or CW loss (**PAL-503**), trip **K-101/EL-601**, isolate syngas feed, relieve via **PSV-301** to flare.`

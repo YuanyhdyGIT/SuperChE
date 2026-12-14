@@ -1,4 +1,4 @@
-export type PlantId = 'AMINE_CO2CCS' | 'BIOGAS_SAF' | 'DAC_TSA';
+export type PlantId = 'AMINE_CO2CCS' | 'BIOGAS_SAF' | 'DAC_TSA' | 'NANO_CU';
 
 export type OperatingCaseId =
   | 'NOMINAL'
@@ -13,6 +13,8 @@ export type SubPackageId = string;
 
 export type CO2ExportMode = 'PIPELINE_150BAR' | 'LIQUEFACTION_MINUS28C';
 export type SAFProductMode = 'MAX_SAF' | 'MAX_DIESEL_SAF';
+
+export type NanoCuProductMode = 'ORGANIC_INK' | 'DRY_POWDER';
 
 export type MaturityGate = 'WIP' | 'IFR' | 'IFA' | 'IFC';
 
@@ -307,6 +309,16 @@ export interface DesignBasis {
   dacThermalEnergy_GJpt?: number;    // Specific low-grade desorption heat duty, default 8.0 GJth/tCO2
   dacElecEnergy_kWhpt?: number;      // Base electric consumption (fans+vac+comp), default 450 kWhe/tCO2
   dacHeatPumpEnabled?: boolean;      // High-temp Heat Pump (COP 2.8) for 100% electrified DAC
+
+  // --- Nano-Cu (US 9,378,861 B2: CuCl2·2H2O + NaBH4 in Triglyme w/ DBEDA + n-Nonylamine) Drivers ---
+  nanoCuTarget_kgd?: number;         // Nominal Cu nanoparticle production capacity, default 100 kg/day (33 t/yr)
+  nabh4ToCuRatio?: number;           // Molar ratio NaBH4 / CuCl2·2H2O, default 3.4 mol/mol (Patent Ex. I)
+  nanoCuReactionTemp_C?: number;     // Separate preheat & reduction temp (30-50 C; 30-45 C -> 1-5 nm), default 40 C
+  nanoCuQuenchTemp_C?: number;       // Rapid quench temp to stop Ostwald ripening, default -10 C
+  nanoCuYield_pct?: number;          // Overall Cu(II) -> isolated metallic Cu(0) NP yield, default 92%
+  nanoCuSolventRecycle_pct?: number; // Triglyme / Hexane / Toluene vacuum distillation recovery, default 92%
+  nanoCuLigandRatio?: number;        // Vol ratio N,N'-di-t-butylethylenediamine : n-Nonylamine (1:1 to 2:1), default 1.25
+  nanoCuProductMode?: NanoCuProductMode; // ORGANIC_INK (toluene/DCHA dispersion @ -5C) vs DRY_POWDER (Ar sealed)
 }
 
 export interface CaseDefinition {

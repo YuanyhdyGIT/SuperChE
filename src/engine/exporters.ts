@@ -315,7 +315,7 @@ export function exportVendorRFQMarkdown(model: SolvedPlantModel, pkgId: SubPacka
     `- **Nominal (100%)**: Continuous steady-state efficiency.`,
     `- **Turndown (50%)**: Stable operation without surge, weeping, or pump cavitation.`,
     `- **Turn-up (120%)**: Hydraulic & thermal peak design margin.`,
-    `- **Safety / Upset Events**: ${model.plantId === 'DAC_TSA' ? 'Blocked CO₂ Discharge, Cooling Water Failure, API 521 Fire on V-402, and Vacuum Loss / Sorbent Oxidation Protection (N₂ Purge).' : model.plantId === 'BIOGAS_SAF' ? 'FT Reactor Blocked Outlet, Cooling Water Failure, API 521 Pool Fire, and Syngas Compressor Trip.' : 'Blocked Stripper Outlet, Cooling Water Failure, and API 521 Fire Case.'}`,
+    `- **Safety / Upset Events**: ${model.plantId === 'NANO_CU' ? 'Reactor H₂ Vent Blocked Overpressure (PSV-201), Cryo Brine Chiller Loss (>50 °C Runaway), API 521 Hexane/Toluene Pool Fire, and Argon Blanketing Loss / O₂ Ingress.' : model.plantId === 'DAC_TSA' ? 'Blocked CO₂ Discharge, Cooling Water Failure, API 521 Fire on V-402, and Vacuum Loss / Sorbent Oxidation Protection (N₂ Purge).' : model.plantId === 'BIOGAS_SAF' ? 'FT Reactor Blocked Outlet, Cooling Water Failure, API 521 Pool Fire, and Syngas Compressor Trip.' : 'Blocked Stripper Outlet, Cooling Water Failure, and API 521 Fire Case.'}`,
   ].join('\n');
 
   downloadBlob(`SuperChE_RFQ_${pkg.id}.md`, md, 'text/markdown;charset=utf-8');

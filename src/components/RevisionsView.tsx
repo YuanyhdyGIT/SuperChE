@@ -49,6 +49,7 @@ export const RevisionsView: React.FC<RevisionsViewProps> = ({
   const branchB = branches.find((b) => b.id === compareBId) ?? branches[1] ?? branches[0];
   const isSaf = plantId === 'BIOGAS_SAF';
   const isDac = plantId === 'DAC_TSA';
+  const isNanoCu = plantId === 'NANO_CU';
 
   const solvedA = useMemo(
     () =>
@@ -163,7 +164,19 @@ export const RevisionsView: React.FC<RevisionsViewProps> = ({
                 </div>
                 <p className="text-[11px] text-slate-400 mt-2 leading-relaxed">{b.description}</p>
                 <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] font-mono">
-                  {isDac ? (
+                  {isNanoCu ? (
+                    <>
+                      <span className="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 text-pink-300">
+                        {(b.basis.nanoCuProductMode ?? 'ORGANIC_INK') === 'DRY_POWDER' ? 'Dry Powder (94% Cu)' : 'Organic Ink (-5°C)'}
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 text-amber-300">
+                        {b.basis.nanoCuReactionTemp_C ?? 40}°C Rxn · {b.basis.nanoCuQuenchTemp_C ?? -10}°C Quench
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 text-orange-300">
+                        {b.basis.nanoCuTarget_kgd ?? 100} kg/d Cu NP
+                      </span>
+                    </>
+                  ) : isDac ? (
                     <>
                       <span className="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 text-pink-300">
                         {b.basis.co2ExportMode === 'PIPELINE_150BAR' ? `Pipeline ${b.basis.pipelineExportP_bara}b` : 'Liquefaction -28°C'}
@@ -314,31 +327,31 @@ export const RevisionsView: React.FC<RevisionsViewProps> = ({
                 <td className="px-4 py-2 text-right">{fmtDelta(kA.totalCapex_MUSD, kB.totalCapex_MUSD, '$M', true)}</td>
               </tr>
               <tr>
-                <td className="px-4 py-2 font-sans text-slate-200">{isSaf ? 'SAF (Jet-A1) Product Output' : 'CO₂ Captured & Exported'}</td>
-                <td className="px-4 py-2 text-right">{kA.co2Captured_tpd} TPD</td>
-                <td className="px-4 py-2 text-right">{kB.co2Captured_tpd} TPD</td>
-                <td className="px-4 py-2 text-right">{fmtDelta(kA.co2Captured_tpd, kB.co2Captured_tpd, 'TPD', false)}</td>
+                <td className="px-4 py-2 font-sans text-slate-200">{isNanoCu ? 'Nano-Cu Particle Output' : isSaf ? 'SAF (Jet-A1) Product Output' : 'CO₂ Captured & Exported'}</td>
+                <td className="px-4 py-2 text-right">{kA.co2Captured_tpd} {isNanoCu ? 'kg/d' : 'TPD'}</td>
+                <td className="px-4 py-2 text-right">{kB.co2Captured_tpd} {isNanoCu ? 'kg/d' : 'TPD'}</td>
+                <td className="px-4 py-2 text-right">{fmtDelta(kA.co2Captured_tpd, kB.co2Captured_tpd, isNanoCu ? 'kg/d' : 'TPD', false)}</td>
               </tr>
               <tr>
-                <td className="px-4 py-2 font-sans text-slate-200">{isSaf ? 'Internal Heat-Recovery Steam Gen' : isDac ? 'Aux Trim Steam Demand (BLR-301)' : 'Net LP Steam Demand (BLR-201)'}</td>
+                <td className="px-4 py-2 font-sans text-slate-200">{isNanoCu ? 'Solvent Recovery Heating Steam' : isSaf ? 'Internal Heat-Recovery Steam Gen' : isDac ? 'Aux Trim Steam Demand (BLR-301)' : 'Net LP Steam Demand (BLR-201)'}</td>
                 <td className="px-4 py-2 text-right">{kA.lpSteamFlow_tph} t/h</td>
                 <td className="px-4 py-2 text-right">{kB.lpSteamFlow_tph} t/h</td>
                 <td className="px-4 py-2 text-right">{fmtDelta(kA.lpSteamFlow_tph, kB.lpSteamFlow_tph, 't/h', !isSaf)}</td>
               </tr>
               <tr>
-                <td className="px-4 py-2 font-sans text-slate-200">{isSaf ? 'Net Plant Electrical Import' : 'Total Electrical Power (incl. CO₂ Train)'}</td>
+                <td className="px-4 py-2 font-sans text-slate-200">{isNanoCu ? 'Total Electrical Power (Chiller+Centrifuges)' : isSaf ? 'Net Plant Electrical Import' : 'Total Electrical Power (incl. CO₂ Train)'}</td>
                 <td className="px-4 py-2 text-right">{kA.totalPower_MW} MWe</td>
                 <td className="px-4 py-2 text-right">{kB.totalPower_MW} MWe</td>
                 <td className="px-4 py-2 text-right">{fmtDelta(kA.totalPower_MW, kB.totalPower_MW, 'MW', true)}</td>
               </tr>
               <tr>
-                <td className="px-4 py-2 font-sans text-slate-200">{isSaf ? 'Green H₂ Electrolyzer Load (EL-601)' : isDac ? 'CO₂ Export Train Power (CO2_PURIFY)' : 'CO₂ Conditioning Power (PKG 6)'}</td>
+                <td className="px-4 py-2 font-sans text-slate-200">{isNanoCu ? 'Cryo Brine Chiller Power (CH-501)' : isSaf ? 'Green H₂ Electrolyzer Load (EL-601)' : isDac ? 'CO₂ Export Train Power (CO2_PURIFY)' : 'CO₂ Conditioning Power (PKG 6)'}</td>
                 <td className="px-4 py-2 text-right">{kA.co2CondPower_MW} MWe</td>
                 <td className="px-4 py-2 text-right">{kB.co2CondPower_MW} MWe</td>
                 <td className="px-4 py-2 text-right">{fmtDelta(kA.co2CondPower_MW, kB.co2CondPower_MW, 'MW', true)}</td>
               </tr>
               <tr>
-                <td className="px-4 py-2 font-sans text-slate-200">{isDac || isSaf ? 'Total Cooling Duty (CT-501)' : 'Total Cooling Duty (CT-401)'}</td>
+                <td className="px-4 py-2 font-sans text-slate-200">{isDac || isSaf || isNanoCu ? 'Total Cooling Duty (CT-501)' : 'Total Cooling Duty (CT-401)'}</td>
                 <td className="px-4 py-2 text-right">{kA.coolingDuty_MW} MWth</td>
                 <td className="px-4 py-2 text-right">{kB.coolingDuty_MW} MWth</td>
                 <td className="px-4 py-2 text-right">{fmtDelta(kA.coolingDuty_MW, kB.coolingDuty_MW, 'MW', true)}</td>

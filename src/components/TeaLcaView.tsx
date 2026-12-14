@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   DEFAULT_TEA_LCA_BASIS_CO2,
   DEFAULT_TEA_LCA_BASIS_DAC,
+  DEFAULT_TEA_LCA_BASIS_NANOCU,
   DEFAULT_TEA_LCA_BASIS_SAF,
   exportTeaLcaCSV,
   TeaLcaBasis,
@@ -87,6 +88,7 @@ export const TeaLcaView: React.FC<TeaLcaViewProps> = ({
 }) => {
   const isSaf = model.plantId === 'BIOGAS_SAF';
   const isDac = model.plantId === 'DAC_TSA';
+  const isNanoCu = model.plantId === 'NANO_CU';
   const [showAssumptions, setShowAssumptions] = useState(true);
 
   // Positive cost items for stacked bar percentages
@@ -140,14 +142,55 @@ export const TeaLcaView: React.FC<TeaLcaViewProps> = ({
             Live coupling to SuperChE Design Basis ({model.feedLabel}) &amp; AACE Class 3 CAPEX.
             Primary TEA metrics:{' '}
             <span className="text-emerald-300 font-mono font-semibold">
-              {isSaf ? '$/gal Jet-A1 SAF (MFSP)' : '$/tCO₂ Captured & Avoided (LCOC)'}
+              {isNanoCu ? '$/kg & $/g Cu NP (vs. $1,000/g Ag/Au)' : isSaf ? '$/gal Jet-A1 SAF (MFSP)' : isDac ? '$/tCO₂ Removed (LCOD)' : '$/tCO₂ Captured & Avoided (LCOC)'}
             </span>{' '}
             + full cradle-to-gate / well-to-wake carbon accounting.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          {isDac ? (
+          {isNanoCu ? (
+            <>
+              <button
+                onClick={() =>
+                  onChangeTeaBasis({
+                    ...DEFAULT_TEA_LCA_BASIS_NANOCU,
+                    nanoCuSellingPrice_USD_kg: 350,
+                    nabh4Price_USD_kg: 48,
+                  })
+                }
+                className="px-2.5 py-1 rounded text-[11px] font-mono bg-orange-600/20 hover:bg-orange-600/30 border border-orange-500/40 text-orange-300"
+              >
+                Lead-Free Solder ($350/kg)
+              </button>
+              <button
+                onClick={() =>
+                  onChangeTeaBasis({
+                    ...DEFAULT_TEA_LCA_BASIS_NANOCU,
+                    nanoCuSellingPrice_USD_kg: 550,
+                    nabh4Price_USD_kg: 48,
+                  })
+                }
+                className="px-2.5 py-1 rounded text-[11px] font-mono bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300"
+              >
+                Conductive Inkjet ($550/kg)
+              </button>
+              <button
+                onClick={() =>
+                  onChangeTeaBasis({
+                    ...DEFAULT_TEA_LCA_BASIS_NANOCU,
+                    nanoCuSellingPrice_USD_kg: 260,
+                    nabh4Price_USD_kg: 36,
+                    electricityPrice_USD_MWh: 50,
+                    gridCI_gCO2e_kWh: 40,
+                  })
+                }
+                className="px-2.5 py-1 rounded text-[11px] font-mono bg-cyan-600/20 hover:bg-cyan-600/30 border border-cyan-500/40 text-cyan-300"
+              >
+                EV Busbar Scale (Bulk NaBH₄)
+              </button>
+            </>
+          ) : isDac ? (
             <>
               <button
                 onClick={() =>
@@ -323,7 +366,7 @@ export const TeaLcaView: React.FC<TeaLcaViewProps> = ({
           </div>
           <div className="text-[11px] font-mono text-slate-300">
             Net @ WACC (after credits):{' '}
-            <span className={result.primaryMetricNet <= (isSaf ? teaBasis.safMarketPrice_USD_gal : 0) ? 'text-emerald-400 font-bold' : 'text-amber-300 font-bold'}>
+            <span className={result.primaryMetricNet <= (isNanoCu ? (teaBasis.nanoCuSellingPrice_USD_kg ?? 350) : isSaf ? teaBasis.safMarketPrice_USD_gal : 0) ? 'text-emerald-400 font-bold' : 'text-amber-300 font-bold'}>
               ${result.primaryMetricNet.toFixed(2)} {result.primaryMetricUnit}
             </span>
           </div>
@@ -387,7 +430,7 @@ export const TeaLcaView: React.FC<TeaLcaViewProps> = ({
             <span className="text-xs font-mono text-teal-300">{result.lcaMetricUnit}</span>
           </div>
           <div className="text-[11px] font-mono text-slate-300">
-            {isSaf ? 'GHG Cut vs Fossil Jet (89.0): ' : 'Net Capture Efficiency: '}
+            {isNanoCu ? 'GHG Cut vs Ag Nanopaste (195): ' : isSaf ? 'GHG Cut vs Fossil Jet (89.0): ' : 'Net Capture Efficiency: '}
             <span className="text-emerald-300 font-bold">{result.ghgReduction_pct}%</span>
           </div>
           <div className="flex items-center gap-1 text-[10px] font-medium">
@@ -492,7 +535,46 @@ export const TeaLcaView: React.FC<TeaLcaViewProps> = ({
               max={300}
               onChange={(v) => onChangeTeaBasis({ electricityPrice_USD_MWh: v })}
             />
-            {isSaf ? (
+            {isNanoCu ? (
+              <>
+                <NumField
+                  label="Nano-Cu Selling Price (NPV)"
+                  value={teaBasis.nanoCuSellingPrice_USD_kg ?? 350}
+                  unit="$/kg"
+                  step={10}
+                  min={50}
+                  max={5000}
+                  onChange={(v) => onChangeTeaBasis({ nanoCuSellingPrice_USD_kg: v })}
+                />
+                <NumField
+                  label="Anhydrous NaBH₄ Price"
+                  value={teaBasis.nabh4Price_USD_kg ?? 48}
+                  unit="$/kg"
+                  step={2}
+                  min={10}
+                  max={250}
+                  onChange={(v) => onChangeTeaBasis({ nabh4Price_USD_kg: v })}
+                />
+                <NumField
+                  label="CuCl₂·2H₂O Precursor"
+                  value={teaBasis.cucl2Price_USD_kg ?? 6.5}
+                  unit="$/kg"
+                  step={0.5}
+                  min={1}
+                  max={50}
+                  onChange={(v) => onChangeTeaBasis({ cucl2Price_USD_kg: v })}
+                />
+                <NumField
+                  label="Natural Gas (Aux Steam)"
+                  value={teaBasis.naturalGasPrice_USD_MMBtu}
+                  unit="$/MMBtu"
+                  step={0.25}
+                  min={0}
+                  max={30}
+                  onChange={(v) => onChangeTeaBasis({ naturalGasPrice_USD_MMBtu: v })}
+                />
+              </>
+            ) : isSaf ? (
               <>
                 <NumField
                   label="Biogas Feedstock Price"
@@ -587,7 +669,46 @@ export const TeaLcaView: React.FC<TeaLcaViewProps> = ({
               max={1000}
               onChange={(v) => onChangeTeaBasis({ gridCI_gCO2e_kWh: v })}
             />
-            {isSaf ? (
+            {isNanoCu ? (
+              <>
+                <NumField
+                  label="Nano-Cu Selling Price (NPV)"
+                  value={teaBasis.nanoCuSellingPrice_USD_kg ?? 350}
+                  unit="$/kg"
+                  step={10}
+                  min={50}
+                  max={5000}
+                  onChange={(v) => onChangeTeaBasis({ nanoCuSellingPrice_USD_kg: v })}
+                />
+                <NumField
+                  label="Anhydrous NaBH₄ Price"
+                  value={teaBasis.nabh4Price_USD_kg ?? 48}
+                  unit="$/kg"
+                  step={2}
+                  min={10}
+                  max={250}
+                  onChange={(v) => onChangeTeaBasis({ nabh4Price_USD_kg: v })}
+                />
+                <NumField
+                  label="CuCl₂·2H₂O Precursor"
+                  value={teaBasis.cucl2Price_USD_kg ?? 6.5}
+                  unit="$/kg"
+                  step={0.5}
+                  min={1}
+                  max={50}
+                  onChange={(v) => onChangeTeaBasis({ cucl2Price_USD_kg: v })}
+                />
+                <NumField
+                  label="Natural Gas (Aux Steam)"
+                  value={teaBasis.naturalGasPrice_USD_MMBtu}
+                  unit="$/MMBtu"
+                  step={0.25}
+                  min={0}
+                  max={30}
+                  onChange={(v) => onChangeTeaBasis({ naturalGasPrice_USD_MMBtu: v })}
+                />
+              </>
+            ) : isSaf ? (
               <NumField
                 label="Biogas Upstream CI"
                 value={teaBasis.biogasFeedstockCI_gCO2e_MJ}
@@ -618,9 +739,11 @@ export const TeaLcaView: React.FC<TeaLcaViewProps> = ({
               onChange={(v) => onChangeTeaBasis({ embodiedCapexCI_kgCO2e_kUSD: v })}
             />
             <div className="pt-1 text-[10px] text-slate-500 leading-snug">
-              {isSaf
+              {isNanoCu
+                ? 'Tip: Maximizing closed-loop triglyme/DBEDA solvent recycle (≥92%) and bulk NaBH₄ procurement drive Nano-Cu cost down to ~$0.25/g vs. $1,000/g Ag/Au inks.'
+                : isSaf
                 ? 'Tip: Dairy manure RNG carries negative upstream CI (-100 to -200 gCO₂e/MJ) due to avoided methane venting; Wind/Solar PPA (~15–25 g/kWh) keeps PEM H₂ CORSIA-compliant.'
-                : 'Tip: Enabling the MVR Heat Pump cuts Scope 1 boiler steam CO₂; switching to Renewable PPA (20 g/kWh) raises net capture efficiency above 90%.'}
+                : 'Tip: Enabling the Heat Pump cuts Scope 1 boiler steam CO₂; switching to Renewable PPA (20 g/kWh) raises net capture efficiency above 90%.'}
             </div>
           </div>
         </div>
@@ -706,7 +829,46 @@ export const TeaLcaView: React.FC<TeaLcaViewProps> = ({
 
           {/* Visual Benchmark Comparison */}
           <div className="space-y-2.5 bg-slate-950/70 rounded-lg p-3 border border-slate-800">
-            {isSaf ? (
+            {isNanoCu ? (
+              <>
+                <NumField
+                  label="Nano-Cu Selling Price (NPV)"
+                  value={teaBasis.nanoCuSellingPrice_USD_kg ?? 350}
+                  unit="$/kg"
+                  step={10}
+                  min={50}
+                  max={5000}
+                  onChange={(v) => onChangeTeaBasis({ nanoCuSellingPrice_USD_kg: v })}
+                />
+                <NumField
+                  label="Anhydrous NaBH₄ Price"
+                  value={teaBasis.nabh4Price_USD_kg ?? 48}
+                  unit="$/kg"
+                  step={2}
+                  min={10}
+                  max={250}
+                  onChange={(v) => onChangeTeaBasis({ nabh4Price_USD_kg: v })}
+                />
+                <NumField
+                  label="CuCl₂·2H₂O Precursor"
+                  value={teaBasis.cucl2Price_USD_kg ?? 6.5}
+                  unit="$/kg"
+                  step={0.5}
+                  min={1}
+                  max={50}
+                  onChange={(v) => onChangeTeaBasis({ cucl2Price_USD_kg: v })}
+                />
+                <NumField
+                  label="Natural Gas (Aux Steam)"
+                  value={teaBasis.naturalGasPrice_USD_MMBtu}
+                  unit="$/MMBtu"
+                  step={0.25}
+                  min={0}
+                  max={30}
+                  onChange={(v) => onChangeTeaBasis({ naturalGasPrice_USD_MMBtu: v })}
+                />
+              </>
+            ) : isSaf ? (
               <>
                 <div className="space-y-1">
                   <div className="flex justify-between text-[11px] font-mono">
@@ -959,7 +1121,15 @@ export const TeaLcaView: React.FC<TeaLcaViewProps> = ({
         <div className="text-[10px] font-mono uppercase tracking-wider text-slate-300 font-bold flex items-center gap-1.5">
           <BookOpen className="w-3.5 h-3.5 text-cyan-400" /> TEA &amp; LCA Methodology &amp; Literature Benchmarks
         </div>
-        {isDac ? (
+        {isNanoCu ? (
+          <p className="leading-relaxed">
+            <strong>Nano-Cu Economic Benchmark:</strong> U.S. Patent 9,378,861 B2 (Col. 5) notes commercial silver/gold nano-inks cost{' '}
+            <span className="text-slate-200 font-mono">~$1,000/g</span> ($1,000,000/kg) and require 200–300+ °C sintering, whereas dual-ligand Nano-Cu achieves{' '}
+            <span className="text-slate-200 font-mono">$0.20–$0.35/g</span> ($200–$350/kg) with 100–150 °C low-temperature fusion.{' '}
+            <strong>LCA Method:</strong> Cradle-to-gate comparison of CuCl₂/NaBH₄ synthesis, makeup ligands/solvents, and cryo/centrifuge power against Silver Nanopaste baseline (
+            <span className="text-slate-200 font-mono">195 kgCO₂e/kg</span>, Pourzahedi &amp; Eckelman 2015).
+          </p>
+        ) : isDac ? (
           <p className="leading-relaxed">
             <strong>LCOD Benchmark:</strong> NETL (2022) Solid-Sorbent DAC &amp; Fasihi et al. (2019) report{' '}
             <span className="text-slate-200 font-mono">$250–$500/tCO₂</span> for modular FOAK→NOAK solid-amine TVSA plants (100–500 TPD) driven by contactor CAPEX, sorbent replacement (~$38/tCO₂), and low-carbon electricity/heat.{' '}
