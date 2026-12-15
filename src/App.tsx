@@ -51,6 +51,7 @@ import { IfcDeliverablesView } from './components/IfcDeliverablesView';
 import { ParametricInspector } from './components/ParametricInspector';
 import { Plant3DViewer } from './components/Plant3DViewer';
 import { RevisionsView } from './components/RevisionsView';
+import { ScheduleHoursView } from './components/ScheduleHoursView';
 import { SchematicView } from './components/SchematicView';
 import { SubPackagesView } from './components/SubPackagesView';
 import { TeaLcaView } from './components/TeaLcaView';
@@ -59,6 +60,7 @@ import {
   Activity,
   AlertTriangle,
   Box,
+  CalendarClock,
   CheckCircle2,
   ClipboardCheck,
   Cpu,
@@ -77,7 +79,7 @@ import {
   Workflow,
 } from 'lucide-react';
 
-type WorkspaceView = '3D' | 'PFD' | 'PID' | '2D' | 'PACKAGES' | 'HMB' | 'TEALCA' | 'IFC' | 'DOCS' | 'REVIEWS' | 'COMPUTE' | 'REVISIONS';
+type WorkspaceView = '3D' | 'PFD' | 'PID' | '2D' | 'PACKAGES' | 'HMB' | 'TEALCA' | 'IFC' | 'DOCS' | 'SCHEDULE' | 'REVIEWS' | 'COMPUTE' | 'REVISIONS';
 
 export function App() {
   const [plantId, setPlantId] = useState<PlantId>('BIOGAS_SAF');
@@ -203,6 +205,7 @@ export function App() {
   const viewToReviewStepIdx: Record<Exclude<WorkspaceView, 'REVIEWS'>, number> = {
     PFD: 0,
     DOCS: 0,
+    SCHEDULE: 0,
     HMB: 1,
     COMPUTE: 1,
     TEALCA: 0,
@@ -328,6 +331,7 @@ export function App() {
     { id: 'TEALCA', label: 'TEA / LCA', icon: <DollarSign className="w-3.5 h-3.5" /> },
     { id: 'IFC', label: 'IFC Pack', icon: <HardHat className="w-3.5 h-3.5" /> },
     { id: 'DOCS', label: 'Docs & FEED', icon: <FileText className="w-3.5 h-3.5" /> },
+    { id: 'SCHEDULE', label: 'Schedule & Hrs', icon: <CalendarClock className="w-3.5 h-3.5" /> },
     { id: 'REVIEWS', label: 'Final Reviews', icon: <ClipboardCheck className="w-3.5 h-3.5" /> },
     { id: 'COMPUTE', label: 'Compute & CAD', icon: <Server className="w-3.5 h-3.5" /> },
     { id: 'REVISIONS', label: 'Revisions', icon: <GitCompare className="w-3.5 h-3.5" /> },
@@ -440,7 +444,7 @@ export function App() {
                   }}
                   className="w-full px-3 py-2 text-left hover:bg-slate-800 flex items-center gap-2 text-emerald-300 font-bold border-b border-slate-800 bg-emerald-950/30"
                 >
-                  <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" /> Master Plant Excel (14-Sheet .XLSX)
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" /> Master Plant Excel (15-Sheet .XLSX)
                 </button>
                 <button
                   onClick={() => {
@@ -799,6 +803,12 @@ export function App() {
               model={model}
               activeBranch={activeBranch}
               onSelectEquipment={selectEquipment}
+            />
+          )}
+          {activeView === 'SCHEDULE' && (
+            <ScheduleHoursView
+              model={model}
+              onSwitchPlant={handleSwitchPlant}
             />
           )}
           {activeView === 'REVIEWS' && (

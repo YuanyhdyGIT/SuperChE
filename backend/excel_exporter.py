@@ -193,6 +193,7 @@ def generate_master_excel_workbook(payload: Dict[str, Any]) -> bytes:
     references: List[Dict[str, Any]] = payload.get("references", [])
     open_points: List[Dict[str, Any]] = payload.get("openPoints", [])
     final_review: Dict[str, Any] = payload.get("finalReview", {})
+    epc_schedule: Dict[str, Any] = payload.get("epcSchedule", {})
     branch: Dict[str, Any] = payload.get("branch", {})
 
     is_saf = plant_id == "BIOGAS_SAF"
@@ -625,15 +626,16 @@ def generate_master_excel_workbook(payload: Dict[str, Any]) -> bytes:
         ]
         r = _write_table(ws1, r, ["TEA / LCA Metric", "Result", "TEA / LCA Metric", "Result", "TEA / LCA Metric", "Result"], tea_sum_rows)
 
-    r = _section_header(ws1, r, "3. Workbook Navigation Index (14 Integrated Engineering Sheets — See 'Key Parameters' Tab #1)", 6)
+    r = _section_header(ws1, r, "3. Workbook Navigation Index (15 Integrated Engineering Sheets — See 'Key Parameters' Tab #1)", 6)
     toc_rows = [
         ["Key Parameters", "Consolidated Process Conditions, Kinetics, CAPEX, OPEX, NPV & MSP @ 10% IRR", "08_Relief_PSV_CE_SIL", f"Full-plant API 520/521 Relief Register ({len(reliefs)} PSVs) & IEC 61511 C&E Matrix"],
         ["01_Executive_Summary", "Executive KPIs, TEA/LCA headline results & Workbook TOC", "09_Electrical_SLD_MCC", f"Electrical SLD sizing & NEC/IEC MCC Load List ({len(sld.get('loads', []))} feeders)"],
         ["02_Design_Basis_Refs", f"Editable Design Basis parameters & {len(references)} peer-reviewed literature refs", "10_Piping_Spool_BOM", f"3D Piping Spool Fabrication BOM, welds, supports & B31.3 stress ({len(spool_bom)} lines)"],
         ["03_HMB_Active_Case", f"Detailed Heat & Material Balance ({len(streams)} streams) for {case_id}", "11_Instruments_Valves", f"Instrument, Control Valve & Analyzer Index ({len(instruments)} tags + Open Points)"],
         ["04_HMB_7Case_Matrix", "7-Case Design Envelope (50%, 100%, 120% & 4 Safety Relief cases)", "12_TEA_LCA_Economics", "Full Cost Breakdown, LCA Waterfall, ±25% Tornado, 20-yr Cash Flow & Class 3/2 Cost"],
-        ["05_Equipment_List", f"Master Mechanical Equipment Schedule ({len(equipment)} units + CAPEX totals)", "13_Final_Reviews_Perrys", f"Perry's Handbook Final Reviews: Equipment Sizing, LMTD ≥ 5°C & Piping ΔP < 20% P_op"],
-        ["06_SubPackages_Vendors", f"{len(packages)} Smart Vendor Sub-Packages & {len(tie_points)} Battery-Limit Tie-Points", "07_ASME_VIII_Vessels", f"ASME Sec. VIII Div. 1 shell/head thickness, MAWP & MDMT ({len(vessels)} vessels)"],
+        ["05_Equipment_List", f"Master Mechanical Equipment Schedule ({len(equipment)} units + CAPEX totals)", "13_Final_Reviews_Perrys", "Perry's Handbook Final Reviews: HMB Closure, Equipment Sizing, LMTD ≥ 5°C & ΔP < 20%"],
+        ["06_SubPackages_Vendors", f"{len(packages)} Smart Vendor Sub-Packages & {len(tie_points)} Battery-Limit Tie-Points", "14_Schedule_Eng_Hours", "FEL-2 / FEL-3 (FEED) / Detail Eng Master Schedule, Milestones & 8-Discipline Hours"],
+        ["07_ASME_VIII_Vessels", f"ASME Sec. VIII Div. 1 shell/head thickness, MAWP & MDMT ({len(vessels)} vessels)", "", ""],
     ]
     _write_table(ws1, r, ["Sheet Tab", "Contents", "Sheet Tab", "Contents"], toc_rows)
     _autofit(ws1)
@@ -1143,6 +1145,172 @@ def generate_master_excel_workbook(payload: Dict[str, Any]) -> bytes:
             num_formats={5: "0", 6: "0", 7: "0.00", 8: "0.0", 9: "#,##0", 10: "0.0000", 11: "0.00", 12: "0.000", 13: "0.00"},
         )
     _autofit(ws13, max_w=48)
+
+    # =========================================================================
+    # SHEET 14: EPC MASTER SCHEDULE & DISCIPLINE ENGINEERING MAN-HOURS (EPCScheduleEngine2)
+    # =========================================================================
+    ws14 = wb.create_sheet("14_Schedule_Eng_Hours")
+    sch_dur = epc_schedule.get("totalDurationToStartupMonths", 0)
+    sch_hrs = epc_schedule.get("totalEngineeringHours", 0)
+    sch_sc_hrs = epc_schedule.get("superCheAssistedHours", 0)
+    sch_cost = epc_schedule.get("totalEngineeringCost_MUSD", 0)
+    sch_pct = epc_schedule.get("engCostPctOfTic", 0)
+    sch_eng_ver = epc_schedule.get("engineVersion", "EPCScheduleEngine2")
+    sch_haz = epc_schedule.get("hazAreaClass", "")
+    r = _banner(
+        ws14,
+        f"EPC Master Schedule & Bottom-Up Norm Engineering Hours ({sch_eng_ver}) — {plant_code}",
+        f"{banner_sub} · Startup: {sch_dur} mo | Total Eng: {sch_hrs:,} hrs (SuperChE: {sch_sc_hrs:,} hrs) | Cost: ${sch_cost}M ({sch_pct}% TIC) | {sch_haz}",
+        12,
+    )
+
+    sch_stages = epc_schedule.get("stages", [])
+    if sch_stages:
+        r = _section_header(ws14, r, "1. EPC Stage-Gate Schedule & Man-Hour Summary (FEL-2 → FEL-3 / FEED → Detail Engineering)", 12)
+        stg_headers = [
+            "Stage", "Cost Estimate Class", "Start (Mo)", "End (Mo)", "Duration (Mo)",
+            "Traditional Hours", "SuperChE Hours", "% Eng Share", "Avg FTE", "Cost ($M)",
+        ]
+        stg_rows = [
+            [
+                s.get("title", ""), s.get("costEstimateClass", ""), s.get("startMonth", 0), s.get("endMonth", 0),
+                s.get("durationMonths", 0), s.get("totalHours", 0), s.get("superCheHours", 0),
+                s.get("pctOfEngHours", 0), s.get("avgFte", 0), s.get("cost_MUSD", 0),
+            ]
+            for s in sch_stages
+        ]
+        r = _write_table(
+            ws14, r, stg_headers, stg_rows,
+            num_formats={3: "0.0", 4: "0.0", 5: "0.0", 6: "#,##0", 7: "#,##0", 8: "0.0", 9: "0.0", 10: "$#,##0.00"},
+            sum_cols=[5, 6, 7, 10],
+            total_label="TOTAL HOME-OFFICE ENG.",
+        )
+
+    sch_discs = epc_schedule.get("disciplines", [])
+    if sch_discs:
+        r = _section_header(ws14, r, "2. Engineering Man-Hours by Discipline (FEL-2, FEL-3 / FEED & Detail Engineering)", 12)
+        disc_headers = [
+            "Discipline", "Code", "FEL-2 (hrs)", "FEL-3 / FEED (hrs)", "Detail Eng (hrs)",
+            "Total Hours", "SuperChE Hrs", "% Share", "Peak FTE", "Cost ($kUSD)",
+        ]
+        disc_rows = [
+            [
+                d.get("discipline", ""), d.get("code", ""), d.get("fel2_hrs", 0), d.get("fel3_hrs", 0),
+                d.get("detail_hrs", 0), d.get("total_hrs", 0), d.get("superCheAssisted_hrs", 0),
+                d.get("pctOfTotal", 0), d.get("peakFte", 0), d.get("cost_kUSD", 0),
+            ]
+            for d in sch_discs
+        ]
+        r = _write_table(
+            ws14, r, disc_headers, disc_rows,
+            num_formats={3: "#,##0", 4: "#,##0", 5: "#,##0", 6: "#,##0", 7: "#,##0", 8: "0.0", 9: "0.0", 10: "$#,##0"},
+            sum_cols=[3, 4, 5, 6, 7, 10],
+            total_label="TOTAL DISCIPLINE HOURS",
+            freeze=True,
+        )
+
+    sch_acts = epc_schedule.get("activities", [])
+    if sch_acts:
+        r = _section_header(ws14, r, "3. Integrated EPC Master Schedule Activities & Critical-Path Milestones (Months)", 12)
+        act_headers = ["ID", "EPC Phase", "Activity Description", "Start (Mo)", "End (Mo)", "Duration (Mo)", "Critical Path", "Key Deliverables"]
+        act_rows = [
+            [
+                a.get("id", ""), a.get("phase", ""), a.get("name", ""), a.get("startMonth", 0),
+                a.get("endMonth", 0), a.get("durationMonths", 0), "YES" if a.get("isCriticalPath") else "NO",
+                a.get("deliverableSummary", ""),
+            ]
+            for a in sch_acts
+        ]
+        r = _write_table(ws14, r, act_headers, act_rows, num_formats={4: "0.0", 5: "0.0", 6: "0.0"})
+
+    sch_guide = epc_schedule.get("guidelineMatrix", [])
+    if sch_guide:
+        r = _section_header(ws14, r, "4. Stage-Gate Deliverable Guideline Matrix (FEL-2 vs. FEL-3 / FEED vs. Detail Engineering)", 12)
+        gd_headers = ["Attribute", "FEL-2 (Select / Preliminary Design)", "FEL-3 / FEED (Define / Basic Engineering)", "Detail Engineering (Execute / EPC)", f"Live {plant_code} SSOT Scope"]
+        gd_rows = [
+            [g.get("attribute", ""), g.get("fel2", ""), g.get("fel3", ""), g.get("detail", ""), g.get("plantLiveScope", "")]
+            for g in sch_guide
+        ]
+        r = _write_table(ws14, r, gd_headers, gd_rows)
+
+    eq_norms = epc_schedule.get("equipmentNorms", [])
+    if eq_norms:
+        r = _section_header(ws14, r, f"5. EPCScheduleEngine2 — Equipment-Type, Size-Tier & Metallurgy Norm Table ({len(eq_norms)} Tagged Units)", 12)
+        eqn_headers = [
+            "Tag", "Equipment Name", "Sub-Package", "Norm Category", "Base Hrs",
+            "Size Tier", "Size Metric", "Size Mult", "Metallurgy / Envelope",
+            "Met/Env Mult", "FEL-2 / FEED / Detail", "Total Equip Hrs",
+        ]
+        eqn_rows = [
+            [
+                e.get("tag", ""), e.get("name", ""), e.get("subPackage", ""), e.get("normCategory", ""),
+                e.get("baseNorm_hrs", 0), e.get("sizeTier", "M"), e.get("sizeMetric", ""),
+                e.get("sizeMult", 1.0), f"{e.get('metallurgyClass', '')} ({e.get('envFlags', '')})",
+                e.get("metEnvMult", 1.0),
+                f"{e.get('fel2_hrs', 0)} / {e.get('fel3_hrs', 0)} / {e.get('detail_hrs', 0)}",
+                e.get("totalEquip_hrs", 0),
+            ]
+            for e in eq_norms
+        ]
+        r = _write_table(
+            ws14, r, eqn_headers, eqn_rows,
+            num_formats={5: "#,##0", 8: "0.00", 10: "0.00", 12: "#,##0"},
+            sum_cols=[5, 12],
+            total_label="TOTAL EQUIPMENT NORM HOURS",
+        )
+
+    inst_norms = epc_schedule.get("instrumentNorms", [])
+    if inst_norms:
+        r = _section_header(ws14, r, "6. EPCScheduleEngine2 — SIL- & Category-Weighted Instrument & PSV Norm Table", 12)
+        in_headers = [
+            "Instrument / Safety Category", "SIL / Class", "Count", "Unit Norm (hrs)",
+            "FEL-2 (hrs)", "FEL-3 / FEED (hrs)", "Detail Eng (hrs)", "Total Loop Hrs", "Engineering Scope",
+        ]
+        in_rows = [
+            [
+                i.get("category", ""), i.get("silClass", ""), i.get("count", 0), i.get("unitNorm_hrs", 0),
+                i.get("fel2_hrs", 0), i.get("fel3_hrs", 0), i.get("detail_hrs", 0),
+                i.get("total_hrs", 0), i.get("scopeNote", ""),
+            ]
+            for i in inst_norms
+        ]
+        r = _write_table(
+            ws14, r, in_headers, in_rows,
+            num_formats={3: "#,##0", 4: "#,##0", 5: "#,##0", 6: "#,##0", 7: "#,##0", 8: "#,##0"},
+            sum_cols=[3, 5, 6, 7, 8],
+            total_label="TOTAL INSTRUMENT & SIL NORM HOURS",
+        )
+
+    pipe_norms = epc_schedule.get("pipingNorms", [])
+    if pipe_norms:
+        r = _section_header(ws14, r, "7. EPCScheduleEngine2 — Piping NPS-Tier & Sub-Package Interface Norm Summary", 12)
+        pn_headers = ["Piping NPS Size Tier", "Line Count", "3D Length (m)", "Avg NPS (in)", "Base/Line (hrs)", "Total Piping Norm Hrs"]
+        pn_rows = [
+            [p.get("tierLabel", ""), p.get("lineCount", 0), p.get("totalLength_m", 0), p.get("avgNps_in", 0), p.get("baseLineNorm_hrs", 0), p.get("total_hrs", 0)]
+            for p in pipe_norms
+        ]
+        r = _write_table(
+            ws14, r, pn_headers, pn_rows,
+            num_formats={2: "#,##0", 3: "#,##0.0", 4: "0.0", 5: "#,##0", 6: "#,##0"},
+            sum_cols=[2, 3, 6],
+            total_label="TOTAL PIPING LINE NORMS",
+        )
+
+    pkg_norms = epc_schedule.get("packageNorms", [])
+    if pkg_norms:
+        pk_headers = ["Package ID", "Sub-Package Name", "Equipment Units", "Tie-Points", "Equip Norm Hrs", "Pkg Interface & Coord Hrs", "Total Direct Pkg Hrs"]
+        pk_rows = [
+            [pk.get("pkgId", ""), pk.get("shortName", ""), pk.get("equipCount", 0), pk.get("tiePointCount", 0), pk.get("equipNorm_hrs", 0), pk.get("pkgCoord_hrs", 0), pk.get("totalPkgDirect_hrs", 0)]
+            for pk in pkg_norms
+        ]
+        _write_table(
+            ws14, r, pk_headers, pk_rows,
+            num_formats={3: "#,##0", 4: "#,##0", 5: "#,##0", 6: "#,##0", 7: "#,##0"},
+            sum_cols=[3, 4, 5, 6, 7],
+            total_label="TOTAL SUB-PACKAGE NORMS",
+        )
+
+    _autofit(ws14, max_w=52)
 
     buf = io.BytesIO()
     wb.save(buf)

@@ -14,6 +14,7 @@ import {
   buildSpoolBom,
   computeAsmeVessels,
 } from './ifcEngineeringEngine';
+import { buildEpcScheduleReport2 } from './epcScheduleEngine2';
 import { buildFinalReviewReport } from './perrysReviewEngine';
 import { TeaLcaBasis, TeaLcaResult } from './teaLcaEngine';
 import { EngineeringBranch, SolvedPlantModel, SubPackageId } from './types';
@@ -411,6 +412,7 @@ export async function exportMasterExcelXLSX(
   const references = buildDesignBasisReferences(model);
   const openPoints = buildDefaultOpenPoints(model);
   const finalReview = buildFinalReviewReport(model);
+  const epcSchedule = buildEpcScheduleReport2(model);
 
   const payload = {
     model,
@@ -427,6 +429,7 @@ export async function exportMasterExcelXLSX(
     references,
     openPoints,
     finalReview,
+    epcSchedule,
   };
 
   const res = await fetch('/api/export/excel', {
