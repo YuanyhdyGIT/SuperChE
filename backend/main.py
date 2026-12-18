@@ -4,6 +4,9 @@ Runs on http://127.0.0.1:8000 (proxied via Vite /api/*)
 """
 from __future__ import annotations
 
+import json
+import re
+from pathlib import Path
 from typing import Any, Dict
 
 import CoolProp.CoolProp as CP
@@ -178,3 +181,42 @@ async def import_aspen_csv(file: UploadFile = File(...)) -> Dict[str, Any]:
 @app.post("/api/import/aspen-csv-text")
 def import_aspen_csv_text(body: Dict[str, str] = Body(...)) -> Dict[str, Any]:
     return parse_aspen_hysys_csv(body.get("csvText", ""))
+
+
+# =============================================================================
+# Bluebeam-Style PFD / P&ID Redline & Markup Persistence (Disk JSON)
+# =============================================================================
+MARKUPS_DIR = Path(__file__).resolve().parent.parent / "exports" / "markups"
+
+
+ALLOWED_MARKUP_MODES = {"PFD", "PID", "PLOT_PLAN", "ELEVATION", "ISOMETRIC"}
+
+
+def _markup_file_path(plant_code: str, mode: str) -> Path:
+    safe_plant = re.sub(r"[^A-Za-z0-9_-]", "_", plant_code)[:48] or "SuperChE"
+    m_up = mode.upper()
+    safe_mode = m_up if m_up in ALLOWED_MARKUP_MODES else "PFD"
+    MARKUPS_DIR.mkdir(parents=True, exist_ok=True)
+    return MARKUPS_DIR / f"SuperChE_{safe_plant}_{safe_mode}_Markups.json"
+
+
+@app.post("/api/markups/{plant_code}/{mode}")
+def save_drawing_markups(plant_code: str, mode: str, payload: Dict[str, Any] = Body(...)) -> Dict[str, Any]:
+    target = _markup_file_path(plant_code, mode)
+    target.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    return {
+        "status": "saved",
+        "path": str(target),
+        "markupCount": len(payload.get("markups", [])),
+    }
+
+
+@app.get("/api/markups/{plant_code}/{mode}")
+def load_drawing_markups(plant_code: str, mode: str) -> Dict[str, Any]:
+    target = _markup_file_path(plant_code, mode)
+    if not target.exists():
+        return {"status": "empty", "markups": [], "eqPosOverrides": {}}
+    try:
+        return json.loads(target.read_text(encoding="utf-8"))
+    except Exception:
+        return {"status": "error", "markups": [], "eqPosOverrides": {}}
