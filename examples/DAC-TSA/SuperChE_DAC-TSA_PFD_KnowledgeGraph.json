@@ -1,0 +1,4494 @@
+{
+  "schema": "superche-pfd-kg/v1",
+  "plantId": "DAC_TSA",
+  "plantCode": "DAC-TSA",
+  "plantTitle": "Direct Air Capture — Solid-Sorbent TVSA Plant",
+  "activeCaseId": "NOMINAL",
+  "subsystemId": "ALL",
+  "subsystemName": "Full Plant (DAC-TSA)",
+  "subsystemSummary": null,
+  "generatedAt": "2026-12-19T17:43:34.355Z",
+  "equipment": [
+    {
+      "id": "F-101",
+      "tag": "F-101",
+      "name": "Ambient Air Intake Prefilter Bank",
+      "kind": "vessel",
+      "subPackage": "AIR_CONTACT",
+      "position": {
+        "x": -23,
+        "y": 0,
+        "z": -6
+      },
+      "pfdPos": {
+        "x": 70,
+        "y": 220
+      },
+      "material": "Galv. Steel / HEPA",
+      "designPressure_bara": 1.5,
+      "designTemp_C": 60,
+      "operatingPressure_bara": 1.01,
+      "operatingTemp_C": 15,
+      "duty_MW": 0,
+      "power_kW": 0,
+      "capex_kUSD": 340,
+      "geometry": {
+        "diameter_m": 2.2,
+        "height_m": 4.5,
+        "length_m": 3.2,
+        "width_m": 3.6,
+        "boundingBox": {
+          "width": 3.2,
+          "height": 4.5,
+          "depth": 3.6
+        }
+      },
+      "governingCase": "TURNUP_120",
+      "governingReason": "Sized on TURNUP_120 with +15% mechanical design margin.",
+      "parameters": {
+        "Air Flow": "7,859,465 Nm³/h",
+        "ΔP": "45 Pa (PM2.5 Guard)"
+      },
+      "formulas": [
+        {
+          "name": "TVSA Design Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "0 kWe",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "f1",
+          "label": "Filter Face Velocity",
+          "value": "2.1 m/s",
+          "limit": "≤ 2.8 m/s",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Low-ΔP pleated intake prefilters"
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "PDI-101",
+        "TI-101",
+        "AT-101 (CO₂ ppm)"
+      ],
+      "nozzleCount": 2,
+      "status": "ok"
+    },
+    {
+      "id": "B-101",
+      "tag": "B-101",
+      "name": "Air Contactor Axial Fan Array",
+      "kind": "blower",
+      "subPackage": "AIR_CONTACT",
+      "position": {
+        "x": -17,
+        "y": 0,
+        "z": -6
+      },
+      "pfdPos": {
+        "x": 170,
+        "y": 220
+      },
+      "material": "FRP / Al-Mg Alloy",
+      "designPressure_bara": 1.5,
+      "designTemp_C": 60,
+      "operatingPressure_bara": 1.015,
+      "operatingTemp_C": 16,
+      "duty_MW": 0,
+      "power_kW": 545.8,
+      "capex_kUSD": 920,
+      "geometry": {
+        "diameter_m": 2.4,
+        "height_m": 3.6,
+        "length_m": 3.5,
+        "width_m": 3.6,
+        "boundingBox": {
+          "width": 3.5,
+          "height": 3.6,
+          "depth": 3.6
+        }
+      },
+      "governingCase": "TURNUP_120",
+      "governingReason": "Sized on TURNUP_120 with +15% mechanical design margin.",
+      "parameters": {
+        "Fan Array Power": "545.8 kWe",
+        "Static Head": "180 Pa"
+      },
+      "formulas": [
+        {
+          "name": "TVSA Design Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "545.8 kWe",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "b1",
+          "label": "Fan Turndown",
+          "value": "100%",
+          "limit": "≥ 40%",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "VFD axial fan banks"
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "ZI-101",
+        "PI-102",
+        "XI-101"
+      ],
+      "nozzleCount": 2,
+      "status": "ok"
+    },
+    {
+      "id": "A-101",
+      "tag": "A-101",
+      "name": "TVSA Contactor Bank A (Adsorption)",
+      "kind": "column",
+      "subPackage": "AIR_CONTACT",
+      "position": {
+        "x": -10,
+        "y": 0,
+        "z": -9
+      },
+      "pfdPos": {
+        "x": 290,
+        "y": 145
+      },
+      "material": "SS304L / Solid Amine",
+      "designPressure_bara": 2,
+      "designTemp_C": 130,
+      "operatingPressure_bara": 1.01,
+      "operatingTemp_C": 18,
+      "duty_MW": 0,
+      "power_kW": 0,
+      "capex_kUSD": 4850,
+      "geometry": {
+        "diameter_m": 3.6,
+        "height_m": 6.8,
+        "length_m": 5.5,
+        "width_m": 4.4,
+        "boundingBox": {
+          "width": 5.5,
+          "height": 6.8,
+          "depth": 4.4
+        }
+      },
+      "governingCase": "NOMINAL",
+      "governingReason": "Sized on NOMINAL with +15% mechanical design margin.",
+      "parameters": {
+        "Mode": "ADSORPTION",
+        "Modules": "25 units",
+        "Capture Eff": "60%",
+        "Sorbent Load": "31.6 t"
+      },
+      "formulas": [
+        {
+          "name": "TVSA Design Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "0 kWe",
+          "governingCase": "NOMINAL"
+        }
+      ],
+      "checks": [
+        {
+          "id": "a1",
+          "label": "Bed ΔP",
+          "value": "180 Pa",
+          "limit": "≤ 250 Pa",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Structured solid-amine monolith array"
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "AT-102 (CO₂ Out)",
+        "TI-102",
+        "PDI-102"
+      ],
+      "nozzleCount": 5,
+      "status": "ok"
+    },
+    {
+      "id": "A-102",
+      "tag": "A-102",
+      "name": "TVSA Contactor Bank B (Desorption)",
+      "kind": "column",
+      "subPackage": "AIR_CONTACT",
+      "position": {
+        "x": -10,
+        "y": 0,
+        "z": -2
+      },
+      "pfdPos": {
+        "x": 290,
+        "y": 255
+      },
+      "material": "SS316L / Solid Amine",
+      "designPressure_bara": 2.5,
+      "designTemp_C": 135,
+      "operatingPressure_bara": 0.2,
+      "operatingTemp_C": 95,
+      "duty_MW": 9.26,
+      "power_kW": 0,
+      "capex_kUSD": 4850,
+      "geometry": {
+        "diameter_m": 3.6,
+        "height_m": 6.8,
+        "length_m": 5.5,
+        "width_m": 4.4,
+        "boundingBox": {
+          "width": 5.5,
+          "height": 6.8,
+          "depth": 4.4
+        }
+      },
+      "governingCase": "TURNUP_120",
+      "governingReason": "Sized on TURNUP_120 with +15% mechanical design margin.",
+      "parameters": {
+        "Mode": "DESORPTION (TVSA)",
+        "Regen T / P": "95 °C / 0.2 bara",
+        "Heat Duty": "9.26 MWth",
+        "Working Cap": "1.2 mol/kg"
+      },
+      "formulas": [
+        {
+          "name": "TVSA Design Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "9.26 MWth",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "a2",
+          "label": "Sorbent Oxidation Limit",
+          "value": "95 °C @ 0.2b",
+          "limit": "≤ 115 °C & O₂ < 0.5%",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Safe anoxic TVSA desorption window"
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "TIC-103",
+        "PIC-103",
+        "TAHH-103 (SIL-2)",
+        "AT-103 (O₂)"
+      ],
+      "nozzleCount": 5,
+      "status": "ok"
+    },
+    {
+      "id": "A-103",
+      "tag": "A-103",
+      "name": "TVSA Contactor Bank C (Cool/Purge)",
+      "kind": "column",
+      "subPackage": "AIR_CONTACT",
+      "position": {
+        "x": -10,
+        "y": 0,
+        "z": 5
+      },
+      "pfdPos": {
+        "x": 290,
+        "y": 365
+      },
+      "material": "SS304L / Solid Amine",
+      "designPressure_bara": 2,
+      "designTemp_C": 130,
+      "operatingPressure_bara": 0.95,
+      "operatingTemp_C": 42,
+      "duty_MW": 2.31,
+      "power_kW": 0,
+      "capex_kUSD": 4850,
+      "geometry": {
+        "diameter_m": 3.6,
+        "height_m": 6.8,
+        "length_m": 5.5,
+        "width_m": 4.4,
+        "boundingBox": {
+          "width": 5.5,
+          "height": 6.8,
+          "depth": 4.4
+        }
+      },
+      "governingCase": "TURNUP_120",
+      "governingReason": "Sized on TURNUP_120 with +15% mechanical design margin.",
+      "parameters": {
+        "Mode": "COOLING / HEAT RECOVERY",
+        "Cycle Time": "60 min",
+        "Total Sorbent": "94.7 t"
+      },
+      "formulas": [
+        {
+          "name": "TVSA Design Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "2.31 MWth",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "a3",
+          "label": "Cycle Sync",
+          "value": "60 min",
+          "limit": "30–90 min",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "3-bank continuous staggered TVSA"
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "TI-104",
+        "PI-104",
+        "XV-104"
+      ],
+      "nozzleCount": 5,
+      "status": "ok"
+    },
+    {
+      "id": "E-201",
+      "tag": "E-201",
+      "name": "Desorption Overhead Steam Condenser",
+      "kind": "exchanger",
+      "subPackage": "VACUUM_DESORB",
+      "position": {
+        "x": -1,
+        "y": 0,
+        "z": -2
+      },
+      "pfdPos": {
+        "x": 430,
+        "y": 255
+      },
+      "material": "SS316L Plate/Tube",
+      "designPressure_bara": 3.5,
+      "designTemp_C": 130,
+      "operatingPressure_bara": 0.2,
+      "operatingTemp_C": 35,
+      "duty_MW": 5.09,
+      "power_kW": 0,
+      "capex_kUSD": 680,
+      "geometry": {
+        "diameter_m": 1.2,
+        "height_m": 2.4,
+        "length_m": 3.4,
+        "width_m": 2.2,
+        "boundingBox": {
+          "width": 3.4,
+          "height": 2.4,
+          "depth": 2.2
+        }
+      },
+      "governingCase": "TURNUP_120",
+      "governingReason": "Sized on TURNUP_120 with +15% mechanical design margin.",
+      "parameters": {
+        "Condensing Duty": "5.09 MWth",
+        "H₂O Harvest": "9.06 t/h"
+      },
+      "formulas": [
+        {
+          "name": "TVSA Design Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "5.09 MWth",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "e21",
+          "label": "Condenser Outlet T",
+          "value": "35 °C",
+          "limit": "≤ 45 °C",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Condenses desorption steam & atmospheric moisture"
+        }
+      ],
+      "hasBypassValve": true,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "TIC-201",
+        "TI-201"
+      ],
+      "nozzleCount": 4,
+      "status": "ok"
+    },
+    {
+      "id": "V-201",
+      "tag": "V-201",
+      "name": "Atmospheric Water / CO₂ KO Drum",
+      "kind": "vessel",
+      "subPackage": "VACUUM_DESORB",
+      "position": {
+        "x": 5,
+        "y": 0,
+        "z": -2
+      },
+      "pfdPos": {
+        "x": 535,
+        "y": 255
+      },
+      "material": "SS316L",
+      "designPressure_bara": 3.5,
+      "designTemp_C": 120,
+      "operatingPressure_bara": 0.2,
+      "operatingTemp_C": 35,
+      "duty_MW": 0,
+      "power_kW": 0,
+      "capex_kUSD": 310,
+      "geometry": {
+        "diameter_m": 1.5,
+        "height_m": 4.2,
+        "length_m": 2.2,
+        "width_m": 2.2,
+        "boundingBox": {
+          "width": 2.2,
+          "height": 4.2,
+          "depth": 2.2
+        }
+      },
+      "governingCase": "TURNUP_120",
+      "governingReason": "Sized on TURNUP_120 with +15% mechanical design margin.",
+      "parameters": {
+        "Water Knock-Out": "9.06 t/h",
+        "Wet CO₂ Gas": "4.17 t/h"
+      },
+      "formulas": [
+        {
+          "name": "TVSA Design Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "0 kWe",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "v21",
+          "label": "Mist Carryover",
+          "value": "OK",
+          "limit": "< 0.1 wt% H₂O",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Mesh demister protects vacuum pump VP-201"
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "LIC-201",
+        "LAHH-201 (SIL-2)",
+        "PI-201"
+      ],
+      "nozzleCount": 2,
+      "status": "ok"
+    },
+    {
+      "id": "VP-201",
+      "tag": "VP-201",
+      "name": "Dry Screw Vacuum Pump Skid (0.20b)",
+      "kind": "compressor",
+      "subPackage": "VACUUM_DESORB",
+      "position": {
+        "x": 11,
+        "y": 0,
+        "z": -2
+      },
+      "pfdPos": {
+        "x": 645,
+        "y": 255
+      },
+      "material": "SS316L / PTFE Coat",
+      "designPressure_bara": 5,
+      "designTemp_C": 130,
+      "operatingPressure_bara": 1.15,
+      "operatingTemp_C": 72,
+      "duty_MW": 0,
+      "power_kW": 525,
+      "capex_kUSD": 1650,
+      "geometry": {
+        "diameter_m": 1.6,
+        "height_m": 2.6,
+        "length_m": 3.8,
+        "width_m": 2.8,
+        "boundingBox": {
+          "width": 3.8,
+          "height": 2.6,
+          "depth": 2.8
+        }
+      },
+      "governingCase": "TURNUP_120",
+      "governingReason": "Sized on TURNUP_120 with +15% mechanical design margin.",
+      "parameters": {
+        "Suction / Disch": "0.2 → 1.15 bara",
+        "Shaft Power": "525 kWe"
+      },
+      "formulas": [
+        {
+          "name": "TVSA Design Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "525 kWe",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "vp1",
+          "label": "Vacuum Integrity",
+          "value": "0.2 bara",
+          "limit": "≤ 0.35 bara",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Oil-free dry screw vacuum skid"
+        }
+      ],
+      "hasBypassValve": true,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "PIC-202",
+        "TI-202",
+        "VI-201"
+      ],
+      "nozzleCount": 2,
+      "status": "ok"
+    },
+    {
+      "id": "E-202",
+      "tag": "E-202",
+      "name": "Vacuum Discharge Aftercooler",
+      "kind": "exchanger",
+      "subPackage": "VACUUM_DESORB",
+      "position": {
+        "x": 16,
+        "y": 0,
+        "z": -2
+      },
+      "pfdPos": {
+        "x": 745,
+        "y": 255
+      },
+      "material": "SS316L",
+      "designPressure_bara": 5,
+      "designTemp_C": 130,
+      "operatingPressure_bara": 1.12,
+      "operatingTemp_C": 38,
+      "duty_MW": 0.39,
+      "power_kW": 0,
+      "capex_kUSD": 240,
+      "geometry": {
+        "diameter_m": 0.9,
+        "height_m": 1.8,
+        "length_m": 2.8,
+        "width_m": 1.8,
+        "boundingBox": {
+          "width": 2.8,
+          "height": 1.8,
+          "depth": 1.8
+        }
+      },
+      "governingCase": "TURNUP_120",
+      "governingReason": "Sized on TURNUP_120 with +15% mechanical design margin.",
+      "parameters": {
+        "Aftercooler Duty": "0.39 MWth",
+        "CO₂ Out T": "38 °C"
+      },
+      "formulas": [
+        {
+          "name": "TVSA Design Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "0.39 MWth",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "e22",
+          "label": "CO₂ Comp Suction T",
+          "value": "38 °C",
+          "limit": "≤ 45 °C",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Cools raw CO₂ upstream of K-401"
+        }
+      ],
+      "hasBypassValve": true,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "TI-203"
+      ],
+      "nozzleCount": 4,
+      "status": "ok"
+    },
+    {
+      "id": "HP-301",
+      "tag": "HP-301",
+      "name": "High-Temp Heat Pump (105 °C, COP 2.8)",
+      "kind": "heatpump",
+      "subPackage": "THERMAL_HP",
+      "position": {
+        "x": -1,
+        "y": 0,
+        "z": -12
+      },
+      "pfdPos": {
+        "x": 430,
+        "y": 95
+      },
+      "material": "Duplex SS / CS",
+      "designPressure_bara": 12,
+      "designTemp_C": 145,
+      "operatingPressure_bara": 1.4,
+      "operatingTemp_C": 105,
+      "duty_MW": 8.33,
+      "power_kW": 2976.2,
+      "capex_kUSD": 2450,
+      "geometry": {
+        "diameter_m": 1.8,
+        "height_m": 3.4,
+        "length_m": 5.2,
+        "width_m": 3.2,
+        "boundingBox": {
+          "width": 5.2,
+          "height": 3.4,
+          "depth": 3.2
+        }
+      },
+      "governingCase": "TURNUP_120",
+      "governingReason": "Sized on TURNUP_120 with +15% mechanical design margin.",
+      "parameters": {
+        "Status": "ONLINE (Electrified)",
+        "Heat Output": "8.33 MWth",
+        "Power": "2.98 MWe"
+      },
+      "formulas": [
+        {
+          "name": "TVSA Design Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "8.33 MWth",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "hp1",
+          "label": "Heat Pump Lift",
+          "value": "35°C → 105°C",
+          "limit": "ΔT ≤ 75 K",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Upgrades condenser waste heat for 95°C desorption"
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "TIC-301",
+        "PI-301",
+        "JI-301"
+      ],
+      "nozzleCount": 2,
+      "status": "ok"
+    },
+    {
+      "id": "BLR-301",
+      "tag": "BLR-301",
+      "name": "Auxiliary LP Steam / Trim Boiler",
+      "kind": "boiler",
+      "subPackage": "THERMAL_HP",
+      "position": {
+        "x": 6,
+        "y": 0,
+        "z": -12
+      },
+      "pfdPos": {
+        "x": 560,
+        "y": 95
+      },
+      "material": "SA-516 Gr.70 CS",
+      "designPressure_bara": 6,
+      "designTemp_C": 165,
+      "operatingPressure_bara": 2.5,
+      "operatingTemp_C": 127,
+      "duty_MW": 0.93,
+      "power_kW": 0,
+      "capex_kUSD": 620,
+      "geometry": {
+        "diameter_m": 1.8,
+        "height_m": 3.5,
+        "length_m": 4,
+        "width_m": 2.8,
+        "boundingBox": {
+          "width": 4,
+          "height": 3.5,
+          "depth": 2.8
+        }
+      },
+      "governingCase": "TURNUP_120",
+      "governingReason": "Sized on TURNUP_120 with +15% mechanical design margin.",
+      "parameters": {
+        "Trim Duty": "0.93 MWth",
+        "Steam Flow": "1.48 t/h"
+      },
+      "formulas": [
+        {
+          "name": "TVSA Design Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "0.93 MWth",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "blr1",
+          "label": "Thermal Backup",
+          "value": "0.93 MW",
+          "limit": "100% Trim Capable",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Provides startup & trim LP steam"
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "PIC-302",
+        "FIC-302",
+        "LALL-302"
+      ],
+      "nozzleCount": 2,
+      "status": "ok"
+    },
+    {
+      "id": "TK-301",
+      "tag": "TK-301",
+      "name": "Hot Water Thermal Storage (TES)",
+      "kind": "tank",
+      "subPackage": "THERMAL_HP",
+      "position": {
+        "x": 12.5,
+        "y": 0,
+        "z": -12
+      },
+      "pfdPos": {
+        "x": 685,
+        "y": 95
+      },
+      "material": "SS304L Insulated",
+      "designPressure_bara": 3,
+      "designTemp_C": 120,
+      "operatingPressure_bara": 1.8,
+      "operatingTemp_C": 102,
+      "duty_MW": 0,
+      "power_kW": 0,
+      "capex_kUSD": 380,
+      "geometry": {
+        "diameter_m": 3.2,
+        "height_m": 5.2,
+        "length_m": 3.4,
+        "width_m": 3.4,
+        "boundingBox": {
+          "width": 3.4,
+          "height": 5.2,
+          "depth": 3.4
+        }
+      },
+      "governingCase": "NOMINAL",
+      "governingReason": "Sized on NOMINAL with +15% mechanical design margin.",
+      "parameters": {
+        "TES Holdup": "2.0 hr cyclic buffer",
+        "Temp": "102 °C Hot Water/Steam"
+      },
+      "formulas": [
+        {
+          "name": "TVSA Design Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "0 kWe",
+          "governingCase": "NOMINAL"
+        }
+      ],
+      "checks": [
+        {
+          "id": "tk3",
+          "label": "Cyclic Peak Shaving",
+          "value": "2.0 hr",
+          "limit": "≥ 1.0 hr",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Dampens batch TVSA thermal swings"
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "LT-301",
+        "TI-303"
+      ],
+      "nozzleCount": 2,
+      "status": "ok"
+    },
+    {
+      "id": "E-301",
+      "tag": "E-301",
+      "name": "Sorbent Bed Thermal Manifold HX",
+      "kind": "reboiler",
+      "subPackage": "THERMAL_HP",
+      "position": {
+        "x": -1,
+        "y": 0,
+        "z": -7
+      },
+      "pfdPos": {
+        "x": 430,
+        "y": 170
+      },
+      "material": "SS316L",
+      "designPressure_bara": 6,
+      "designTemp_C": 145,
+      "operatingPressure_bara": 2,
+      "operatingTemp_C": 103,
+      "duty_MW": 9.26,
+      "power_kW": 0,
+      "capex_kUSD": 520,
+      "geometry": {
+        "diameter_m": 1.3,
+        "height_m": 2.2,
+        "length_m": 3.6,
+        "width_m": 2.2,
+        "boundingBox": {
+          "width": 3.6,
+          "height": 2.2,
+          "depth": 2.2
+        }
+      },
+      "governingCase": "TURNUP_120",
+      "governingReason": "Sized on TURNUP_120 with +15% mechanical design margin.",
+      "parameters": {
+        "Desorption Heat": "9.26 MWth",
+        "Supply T": "103 °C"
+      },
+      "formulas": [
+        {
+          "name": "TVSA Design Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "9.26 MWth",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "e31",
+          "label": "Manifold Approach ΔT",
+          "value": "8 °C",
+          "limit": "≥ 5 °C",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Distributes desorption heat to TVSA bank"
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "TIC-304",
+        "FI-304"
+      ],
+      "nozzleCount": 2,
+      "status": "ok"
+    },
+    {
+      "id": "K-401",
+      "tag": "K-401",
+      "name": "Multi-Stage CO₂ Compressor",
+      "kind": "compressor",
+      "subPackage": "CO2_PURIFY",
+      "position": {
+        "x": 21,
+        "y": 0,
+        "z": -2
+      },
+      "pfdPos": {
+        "x": 855,
+        "y": 255
+      },
+      "material": "SS316L / 17-4PH",
+      "designPressure_bara": 98,
+      "designTemp_C": 155,
+      "operatingPressure_bara": 85,
+      "operatingTemp_C": 118,
+      "duty_MW": 0,
+      "power_kW": 450,
+      "capex_kUSD": 1850,
+      "geometry": {
+        "diameter_m": 1.6,
+        "height_m": 3,
+        "length_m": 4.2,
+        "width_m": 3,
+        "boundingBox": {
+          "width": 4.2,
+          "height": 3,
+          "depth": 3
+        }
+      },
+      "governingCase": "TURNUP_120",
+      "governingReason": "Sized on TURNUP_120 with +15% mechanical design margin.",
+      "parameters": {
+        "Discharge P": "85 bara",
+        "Shaft Power": "450 kWe"
+      },
+      "formulas": [
+        {
+          "name": "TVSA Design Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "450 kWe",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "k41",
+          "label": "Discharge Pressure",
+          "value": "85 bara",
+          "limit": "≤ 95 bara",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Integrally geared CO₂ compressor w/ intercoolers"
+        }
+      ],
+      "hasBypassValve": true,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "PIC-401",
+        "PAHH-401 (SIL-2)",
+        "ASV-401"
+      ],
+      "nozzleCount": 2,
+      "status": "ok"
+    },
+    {
+      "id": "D-401",
+      "tag": "D-401",
+      "name": "Mol-Sieve CO₂ Dryer (<30 ppmv H₂O)",
+      "kind": "dryer",
+      "subPackage": "CO2_PURIFY",
+      "position": {
+        "x": 21,
+        "y": 0,
+        "z": 5
+      },
+      "pfdPos": {
+        "x": 965,
+        "y": 255
+      },
+      "material": "SA-516 Gr.70 / 3A",
+      "designPressure_bara": 98,
+      "designTemp_C": 65,
+      "operatingPressure_bara": 84,
+      "operatingTemp_C": 38,
+      "duty_MW": 0,
+      "power_kW": 0,
+      "capex_kUSD": 460,
+      "geometry": {
+        "diameter_m": 1.1,
+        "height_m": 4.8,
+        "length_m": 2.2,
+        "width_m": 2.2,
+        "boundingBox": {
+          "width": 2.2,
+          "height": 4.8,
+          "depth": 2.2
+        }
+      },
+      "governingCase": "TURNUP_120",
+      "governingReason": "Sized on TURNUP_120 with +15% mechanical design margin.",
+      "parameters": {
+        "Outlet H₂O": "< 30 ppmv",
+        "Adsorbent": "3A Molecular Sieve"
+      },
+      "formulas": [
+        {
+          "name": "TVSA Design Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "0 kWe",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "d41",
+          "label": "Moisture Dewpoint",
+          "value": "< -55 °C",
+          "limit": "< 30 ppmv H₂O",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Prevents carbonic acid & hydrate formation"
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "AT-401 (H₂O)",
+        "PDI-401"
+      ],
+      "nozzleCount": 2,
+      "status": "ok"
+    },
+    {
+      "id": "U-401",
+      "tag": "P-401",
+      "name": "Dense-Phase CO₂ Export Pump (150b)",
+      "kind": "pump",
+      "subPackage": "CO2_PURIFY",
+      "position": {
+        "x": 21,
+        "y": 0,
+        "z": 11
+      },
+      "pfdPos": {
+        "x": 1065,
+        "y": 255
+      },
+      "material": "Duplex 2205",
+      "designPressure_bara": 173,
+      "designTemp_C": 75,
+      "operatingPressure_bara": 150,
+      "operatingTemp_C": 38,
+      "duty_MW": 0,
+      "power_kW": 66.7,
+      "capex_kUSD": 540,
+      "geometry": {
+        "diameter_m": 1.1,
+        "height_m": 2.4,
+        "length_m": 3.2,
+        "width_m": 2.4,
+        "boundingBox": {
+          "width": 3.2,
+          "height": 2.4,
+          "depth": 2.4
+        }
+      },
+      "governingCase": "TURNUP_120",
+      "governingReason": "Sized on TURNUP_120 with +15% mechanical design margin.",
+      "parameters": {
+        "Export State": "150 bara / 38 °C",
+        "Power": "66.7 kWe"
+      },
+      "formulas": [
+        {
+          "name": "TVSA Design Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "66.7 kWe",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "u41",
+          "label": "Export Spec",
+          "value": "150b / 38°C",
+          "limit": "On-Spec",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Dense-phase Class VI pipeline"
+        }
+      ],
+      "hasBypassValve": true,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "PIC-402",
+        "TI-402",
+        "TALL-402 (SIL-2)"
+      ],
+      "nozzleCount": 2,
+      "status": "ok"
+    },
+    {
+      "id": "V-402",
+      "tag": "V-402",
+      "name": "CO₂ Export Surge Drum / Bullets",
+      "kind": "vessel",
+      "subPackage": "CO2_PURIFY",
+      "position": {
+        "x": 25.5,
+        "y": 0,
+        "z": 11
+      },
+      "pfdPos": {
+        "x": 1150,
+        "y": 255
+      },
+      "material": "LTCS SA-333 Gr.6",
+      "designPressure_bara": 173,
+      "designTemp_C": 50,
+      "operatingPressure_bara": 150,
+      "operatingTemp_C": 38,
+      "duty_MW": 0,
+      "power_kW": 0,
+      "capex_kUSD": 320,
+      "geometry": {
+        "diameter_m": 1.2,
+        "height_m": 2.8,
+        "length_m": 2.4,
+        "width_m": 2.6,
+        "boundingBox": {
+          "width": 2.4,
+          "height": 2.8,
+          "depth": 2.6
+        }
+      },
+      "governingCase": "SAFETY_FIRE",
+      "governingReason": "Sized on SAFETY_FIRE with +15% mechanical design margin.",
+      "parameters": {
+        "Export CO₂": "100 TPD",
+        "Purity": "99.8+ mol% CO₂"
+      },
+      "formulas": [
+        {
+          "name": "TVSA Design Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "0 kWe",
+          "governingCase": "SAFETY_FIRE"
+        }
+      ],
+      "checks": [
+        {
+          "id": "v42",
+          "label": "MDMT Envelope",
+          "value": "38 °C",
+          "limit": "LTCS / SS316L",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Protected against JT dry-ice embrittlement"
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "LT-402",
+        "PI-403",
+        "FT-402 (Custody)"
+      ],
+      "nozzleCount": 2,
+      "status": "ok"
+    },
+    {
+      "id": "PSV-401",
+      "tag": "PSV-401",
+      "name": "CO₂ Train Safety Relief Valve",
+      "kind": "psv",
+      "subPackage": "CO2_PURIFY",
+      "position": {
+        "x": 21,
+        "y": 8,
+        "z": -2
+      },
+      "pfdPos": {
+        "x": 855,
+        "y": 160
+      },
+      "material": "SS316L / Inconel",
+      "designPressure_bara": 165,
+      "designTemp_C": 140,
+      "operatingPressure_bara": 181.50000000000003,
+      "operatingTemp_C": 65,
+      "duty_MW": 0,
+      "power_kW": 0,
+      "capex_kUSD": 55,
+      "geometry": {
+        "diameter_m": 0.65,
+        "height_m": 1.4,
+        "length_m": 0.8,
+        "width_m": 0.8,
+        "boundingBox": {
+          "width": 0.8,
+          "height": 1.4,
+          "depth": 0.8
+        }
+      },
+      "governingCase": "SAFETY_FIRE",
+      "governingReason": "Sized on SAFETY_FIRE with +15% mechanical design margin.",
+      "parameters": {
+        "API 526 Orifice": "E",
+        "Relief Load": "0 t/h"
+      },
+      "formulas": [
+        {
+          "name": "TVSA Design Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "0 kWe",
+          "governingCase": "SAFETY_FIRE"
+        }
+      ],
+      "checks": [
+        {
+          "id": "psv4",
+          "label": "Relief State",
+          "value": "Seated",
+          "limit": "Orifice E",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Safe elevated CO₂ atmospheric vent"
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "ZS-401",
+        "PI-404"
+      ],
+      "nozzleCount": 2,
+      "status": "ok"
+    },
+    {
+      "id": "CT-501",
+      "tag": "CT-501",
+      "name": "Induced-Draft Cooling Tower",
+      "kind": "coolingtower",
+      "subPackage": "COOLING_WATER",
+      "position": {
+        "x": -16,
+        "y": 0,
+        "z": 14
+      },
+      "pfdPos": {
+        "x": 150,
+        "y": 520
+      },
+      "material": "FRP Structural",
+      "designPressure_bara": 1.5,
+      "designTemp_C": 55,
+      "operatingPressure_bara": 1.01,
+      "operatingTemp_C": 28,
+      "duty_MW": 6.26,
+      "power_kW": 90.7,
+      "capex_kUSD": 560,
+      "geometry": {
+        "height_m": 5.5,
+        "length_m": 6.5,
+        "width_m": 4.5,
+        "cells": 2,
+        "boundingBox": {
+          "width": 6.5,
+          "height": 5.5,
+          "depth": 4.5
+        }
+      },
+      "governingCase": "TURNUP_120",
+      "governingReason": "Sized on TURNUP_120 with +15% mechanical design margin.",
+      "parameters": {
+        "Heat Rejection": "6.26 MWth",
+        "CW Circ": "538 m³/h"
+      },
+      "formulas": [
+        {
+          "name": "TVSA Design Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "6.26 MWth",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "ct5",
+          "label": "CW Availability",
+          "value": "ONLINE",
+          "limit": "100% Supply",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Can use water harvested in TK-601 as make-up!"
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "TI-501",
+        "LT-501",
+        "AT-501"
+      ],
+      "nozzleCount": 2,
+      "status": "ok"
+    },
+    {
+      "id": "P-501",
+      "tag": "P-501",
+      "name": "CW Circulation Pump Skid",
+      "kind": "pump",
+      "subPackage": "COOLING_WATER",
+      "position": {
+        "x": -8,
+        "y": 0,
+        "z": 14
+      },
+      "pfdPos": {
+        "x": 290,
+        "y": 520
+      },
+      "material": "Cast Iron / SS Imp.",
+      "designPressure_bara": 6.5,
+      "designTemp_C": 55,
+      "operatingPressure_bara": 4.2,
+      "operatingTemp_C": 28,
+      "duty_MW": 0,
+      "power_kW": 56.4,
+      "capex_kUSD": 145,
+      "geometry": {
+        "diameter_m": 0.9,
+        "height_m": 1.5,
+        "length_m": 2.2,
+        "width_m": 1.6,
+        "boundingBox": {
+          "width": 2.2,
+          "height": 1.5,
+          "depth": 1.6
+        }
+      },
+      "governingCase": "TURNUP_120",
+      "governingReason": "Sized on TURNUP_120 with +15% mechanical design margin.",
+      "parameters": {
+        "CW Flow": "538 m³/h",
+        "Head": "30 m"
+      },
+      "formulas": [
+        {
+          "name": "TVSA Design Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "56.4 kWe",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "p51",
+          "label": "Header Pressure",
+          "value": "4.2 bara",
+          "limit": "≥ 2.5 bara",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "2×100% spared CW pumps"
+        }
+      ],
+      "hasBypassValve": true,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "PI-501",
+        "PALL-501 (SIL-1)"
+      ],
+      "nozzleCount": 2,
+      "status": "ok"
+    },
+    {
+      "id": "TK-601",
+      "tag": "TK-601",
+      "name": "Atmospheric Water Harvest Tank",
+      "kind": "tank",
+      "subPackage": "UTILITIES_DAC",
+      "position": {
+        "x": 4,
+        "y": 0,
+        "z": 13.5
+      },
+      "pfdPos": {
+        "x": 535,
+        "y": 495
+      },
+      "material": "SS304L",
+      "designPressure_bara": 1.5,
+      "designTemp_C": 60,
+      "operatingPressure_bara": 1.05,
+      "operatingTemp_C": 35,
+      "duty_MW": 0,
+      "power_kW": 0,
+      "capex_kUSD": 220,
+      "geometry": {
+        "diameter_m": 3.2,
+        "height_m": 4.8,
+        "length_m": 3.4,
+        "width_m": 3.4,
+        "boundingBox": {
+          "width": 3.4,
+          "height": 4.8,
+          "depth": 3.4
+        }
+      },
+      "governingCase": "TURNUP_120",
+      "governingReason": "Sized on TURNUP_120 with +15% mechanical design margin.",
+      "parameters": {
+        "Water Harvested": "9.06 t/h (217.5 m³/d)",
+        "Net Water Balance": "NET WATER PRODUCER"
+      },
+      "formulas": [
+        {
+          "name": "TVSA Design Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "0 kWe",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "tk6",
+          "label": "Water Quality",
+          "value": "Distilled-grade",
+          "limit": "CW Make-up / Export",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Condensed atmospheric moisture offsets CT make-up"
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "LT-601",
+        "AT-601 (pH/Cond)"
+      ],
+      "nozzleCount": 2,
+      "status": "ok"
+    },
+    {
+      "id": "V-601",
+      "tag": "V-601",
+      "name": "N₂ Purge & Oxidation Guard Skid",
+      "kind": "vessel",
+      "subPackage": "UTILITIES_DAC",
+      "position": {
+        "x": 12,
+        "y": 0,
+        "z": 13.5
+      },
+      "pfdPos": {
+        "x": 745,
+        "y": 495
+      },
+      "material": "SA-516 Gr.70 CS",
+      "designPressure_bara": 12,
+      "designTemp_C": 50,
+      "operatingPressure_bara": 8.5,
+      "operatingTemp_C": 25,
+      "duty_MW": 0,
+      "power_kW": 12,
+      "capex_kUSD": 210,
+      "geometry": {
+        "diameter_m": 1.4,
+        "height_m": 3.8,
+        "length_m": 2,
+        "width_m": 2,
+        "boundingBox": {
+          "width": 2,
+          "height": 3.8,
+          "depth": 2
+        }
+      },
+      "governingCase": "SAFETY_COMP_TRIP",
+      "governingReason": "Sized on SAFETY_COMP_TRIP with +15% mechanical design margin.",
+      "parameters": {
+        "N₂ Purge": "Standby (99.9% N₂)",
+        "Role": "Sorbent Oxidation Guard"
+      },
+      "formulas": [
+        {
+          "name": "TVSA Design Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "12 kWe",
+          "governingCase": "SAFETY_COMP_TRIP"
+        }
+      ],
+      "checks": [
+        {
+          "id": "v61",
+          "label": "Inerting Readiness",
+          "value": "Pressurized 8.5b",
+          "limit": "≥ 7.0 bara",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Protects amine sorbent from hot O₂ degradation"
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "PI-601",
+        "XV-601"
+      ],
+      "nozzleCount": 2,
+      "status": "ok"
+    },
+    {
+      "id": "SWG-601",
+      "tag": "SWG-601",
+      "name": "MV/LV Renewable Substation E-House",
+      "kind": "substation",
+      "subPackage": "UTILITIES_DAC",
+      "position": {
+        "x": 19,
+        "y": 0,
+        "z": 15.5
+      },
+      "pfdPos": {
+        "x": 980,
+        "y": 515
+      },
+      "material": "NEMA 3R E-House",
+      "designPressure_bara": 1,
+      "designTemp_C": 45,
+      "operatingPressure_bara": 1,
+      "operatingTemp_C": 25,
+      "duty_MW": 0,
+      "power_kW": 4710.8,
+      "capex_kUSD": 680,
+      "geometry": {
+        "height_m": 3.6,
+        "length_m": 5.5,
+        "width_m": 3.4,
+        "boundingBox": {
+          "width": 5.5,
+          "height": 3.6,
+          "depth": 3.4
+        }
+      },
+      "governingCase": "TURNUP_120",
+      "governingReason": "Sized on TURNUP_120 with +15% mechanical design margin.",
+      "parameters": {
+        "Total Plant Load": "4.71 MWe",
+        "Heat Pump Share": "2.98 MWe"
+      },
+      "formulas": [
+        {
+          "name": "TVSA Design Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "4710.8 kWe",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "swg6",
+          "label": "Transformer Loading",
+          "value": "4.71 MWe",
+          "limit": "125% Peak Rated",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Renewable PPA 13.8/34.5 kV switchgear"
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "JI-601",
+        "EI-601"
+      ],
+      "nozzleCount": 2,
+      "status": "ok"
+    }
+  ],
+  "internalStreams": [
+    {
+      "id": "S-01",
+      "lineNumber": "300-AIR-600\"-CS150",
+      "name": "Ambient Air Intake Duct (450 ppmv, 75% RH)",
+      "fromId": "F-101",
+      "toId": "B-101",
+      "phase": "Gas",
+      "pipeSpec": "CS150",
+      "nominalSize_in": 600,
+      "nominalDN": 15000,
+      "insulation_mm": 0,
+      "massFlow_tph": 10110.57,
+      "volFlow_m3h": 8287356,
+      "temp_C": 15,
+      "pressure_bara": 1.01,
+      "velocity_ms": 14.28,
+      "pressureDrop_bar": 0,
+      "length_m": 8.2,
+      "elbowCount": 3,
+      "waypoints": [
+        {
+          "x": -23,
+          "y": 2.2,
+          "z": -6
+        },
+        {
+          "x": -23,
+          "y": 3.28,
+          "z": -6
+        },
+        {
+          "x": -20,
+          "y": 3.28,
+          "z": -6
+        },
+        {
+          "x": -17,
+          "y": 3.28,
+          "z": -6
+        },
+        {
+          "x": -17,
+          "y": 2.2,
+          "z": -6
+        }
+      ],
+      "supports": [],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-01",
+        "thermalGrowth_mm": -0.6,
+        "sustainedStress_MPa": 0.2,
+        "allowableHot_MPa": 138,
+        "sustainedRatio": 0,
+        "expansionStress_MPa": 46.8,
+        "allowableExpansion_MPa": 207,
+        "expansionRatio": 0.23,
+        "nozzleLoadRatio": 0.25,
+        "maxSpan_m": 3,
+        "allowableSpan_m": 10.5,
+        "governingRatio": 0.25,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 0.0687,
+      "h2o_wtPct": 0.787,
+      "amine_wtPct": 0,
+      "other_wtPct": 99.14,
+      "enthalpy_MW": 0,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "ok"
+    },
+    {
+      "id": "S-02",
+      "lineNumber": "300-AIR-600\"-CS150",
+      "name": "Fan Discharge Air Duct to TVSA Bank A",
+      "fromId": "B-101",
+      "toId": "A-101",
+      "phase": "Gas",
+      "pipeSpec": "CS150",
+      "nominalSize_in": 600,
+      "nominalDN": 15000,
+      "insulation_mm": 0,
+      "massFlow_tph": 10110.57,
+      "volFlow_m3h": 8287356,
+      "temp_C": 16,
+      "pressure_bara": 1.01,
+      "velocity_ms": 14.28,
+      "pressureDrop_bar": 0,
+      "length_m": 12.2,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": -17,
+          "y": 2.2,
+          "z": -6
+        },
+        {
+          "x": -17,
+          "y": 3.86,
+          "z": -6
+        },
+        {
+          "x": -12.75,
+          "y": 3.86,
+          "z": -6
+        },
+        {
+          "x": -12.75,
+          "y": 3.86,
+          "z": -9
+        },
+        {
+          "x": -10,
+          "y": 3.86,
+          "z": -9
+        },
+        {
+          "x": -10,
+          "y": 4.42,
+          "z": -9
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-02-SUP-1",
+          "streamId": "S-02",
+          "type": "SHOE",
+          "position": {
+            "x": -14.87,
+            "y": 3.86,
+            "z": -6
+          },
+          "segmentIndex": 1,
+          "t": 0.5,
+          "load_kN": 178.5
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-02",
+        "thermalGrowth_mm": -0.7,
+        "sustainedStress_MPa": 0.2,
+        "allowableHot_MPa": 138,
+        "sustainedRatio": 0,
+        "expansionStress_MPa": 36.7,
+        "allowableExpansion_MPa": 207,
+        "expansionRatio": 0.18,
+        "nozzleLoadRatio": 0.21,
+        "maxSpan_m": 3,
+        "allowableSpan_m": 10.5,
+        "governingRatio": 0.21,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 0.0687,
+      "h2o_wtPct": 0.787,
+      "amine_wtPct": 0,
+      "other_wtPct": 99.14,
+      "enthalpy_MW": 0.55,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "ok"
+    },
+    {
+      "id": "S-03",
+      "lineNumber": "300-CYC-24\"-SS316L-150",
+      "name": "Loaded Sorbent Bank Switch (A → B)",
+      "fromId": "A-101",
+      "toId": "A-102",
+      "phase": "Gas",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 24,
+      "nominalDN": 600,
+      "insulation_mm": 0,
+      "massFlow_tph": 13.23,
+      "volFlow_m3h": 8819,
+      "temp_C": 22,
+      "pressure_bara": 1.01,
+      "velocity_ms": 9.5,
+      "pressureDrop_bar": 0,
+      "length_m": 9.2,
+      "elbowCount": 3,
+      "waypoints": [
+        {
+          "x": -10,
+          "y": 3.74,
+          "z": -9
+        },
+        {
+          "x": -10,
+          "y": 4.44,
+          "z": -9
+        },
+        {
+          "x": -10.75,
+          "y": 4.44,
+          "z": -9
+        },
+        {
+          "x": -10.75,
+          "y": 4.44,
+          "z": -2
+        },
+        {
+          "x": -10,
+          "y": 4.44,
+          "z": -2
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-03-SUP-1",
+          "streamId": "S-03",
+          "type": "SHOE",
+          "position": {
+            "x": -10.75,
+            "y": 4.44,
+            "z": -5.5
+          },
+          "segmentIndex": 2,
+          "t": 0.5,
+          "load_kN": 11.8
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-03",
+        "thermalGrowth_mm": 0.2,
+        "sustainedStress_MPa": 1.4,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.01,
+        "expansionStress_MPa": 12,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.06,
+        "nozzleLoadRatio": 0.1,
+        "maxSpan_m": 3.5,
+        "allowableSpan_m": 9.8,
+        "governingRatio": 0.1,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 40,
+      "h2o_wtPct": 58,
+      "amine_wtPct": 0,
+      "other_wtPct": 2,
+      "enthalpy_MW": 0.1,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "ok"
+    },
+    {
+      "id": "S-04",
+      "lineNumber": "300-CYC-14\"-SS316L-150",
+      "name": "Regenerated Sorbent Cooling (B → C)",
+      "fromId": "A-102",
+      "toId": "A-103",
+      "phase": "Gas",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 14,
+      "nominalDN": 350,
+      "insulation_mm": 50,
+      "massFlow_tph": 2.96,
+      "volFlow_m3h": 3704,
+      "temp_C": 95,
+      "pressure_bara": 0.5,
+      "velocity_ms": 11.72,
+      "pressureDrop_bar": 0,
+      "length_m": 8.9,
+      "elbowCount": 2,
+      "waypoints": [
+        {
+          "x": -10,
+          "y": 3.74,
+          "z": -2
+        },
+        {
+          "x": -10,
+          "y": 5.02,
+          "z": -2
+        },
+        {
+          "x": -10,
+          "y": 5.02,
+          "z": 5
+        },
+        {
+          "x": -10,
+          "y": 4.42,
+          "z": 5
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-04-SUP-1",
+          "streamId": "S-04",
+          "type": "SPRING",
+          "position": {
+            "x": -10,
+            "y": 5.02,
+            "z": 1.5
+          },
+          "segmentIndex": 1,
+          "t": 0.5,
+          "load_kN": 6.9
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-04",
+        "thermalGrowth_mm": 10.9,
+        "sustainedStress_MPa": 4.1,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.03,
+        "expansionStress_MPa": 305,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 1.48,
+        "nozzleLoadRatio": 1.35,
+        "maxSpan_m": 3.5,
+        "allowableSpan_m": 8.3,
+        "governingRatio": 1.48,
+        "status": "critical",
+        "recommendation": "Overstressed thermally (305 MPa > 206.3 MPa). Insert Thermal Expansion U-Loop or add Spring Hanger."
+      },
+      "co2_wtPct": 5,
+      "h2o_wtPct": 95,
+      "amine_wtPct": 0,
+      "other_wtPct": 0,
+      "enthalpy_MW": 1.39,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "critical"
+    },
+    {
+      "id": "S-05",
+      "lineNumber": "300-DES-42\"-SS316L-150",
+      "name": "Vacuum Desorption Wet CO₂ (0.20 bara)",
+      "fromId": "A-102",
+      "toId": "E-201",
+      "phase": "Gas",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 42,
+      "nominalDN": 1050,
+      "insulation_mm": 50,
+      "massFlow_tph": 13.23,
+      "volFlow_m3h": 47247,
+      "temp_C": 95,
+      "pressure_bara": 0.2,
+      "velocity_ms": 16.62,
+      "pressureDrop_bar": 0,
+      "length_m": 11.2,
+      "elbowCount": 3,
+      "waypoints": [
+        {
+          "x": -10,
+          "y": 3.74,
+          "z": -2
+        },
+        {
+          "x": -10,
+          "y": 2.7,
+          "z": -2
+        },
+        {
+          "x": -4.75,
+          "y": 2.7,
+          "z": -2
+        },
+        {
+          "x": -1,
+          "y": 2.7,
+          "z": -2
+        },
+        {
+          "x": -1,
+          "y": 1.56,
+          "z": -2
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-05-SUP-1",
+          "streamId": "S-05",
+          "type": "SPRING",
+          "position": {
+            "x": -7.37,
+            "y": 2.7,
+            "z": -2
+          },
+          "segmentIndex": 1,
+          "t": 0.5,
+          "load_kN": 15.4
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-05",
+        "thermalGrowth_mm": 13.7,
+        "sustainedStress_MPa": 0.5,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0,
+        "expansionStress_MPa": 340,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 1.65,
+        "nozzleLoadRatio": 1.5,
+        "maxSpan_m": 3.8,
+        "allowableSpan_m": 10.5,
+        "governingRatio": 1.65,
+        "status": "critical",
+        "recommendation": "Overstressed thermally (340 MPa > 206.3 MPa). Insert Thermal Expansion U-Loop or add Spring Hanger."
+      },
+      "co2_wtPct": 40,
+      "h2o_wtPct": 59,
+      "amine_wtPct": 0,
+      "other_wtPct": 1,
+      "enthalpy_MW": 6.02,
+      "isTiePoint": true,
+      "activeInCase": true,
+      "status": "critical",
+      "tiePointId": "TP-01"
+    },
+    {
+      "id": "S-06",
+      "lineNumber": "300-DES-12\"-SS316L-150",
+      "name": "Condensed Two-Phase CO₂/H₂O to KO Drum",
+      "fromId": "E-201",
+      "toId": "V-201",
+      "phase": "Two-Phase",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 12,
+      "nominalDN": 300,
+      "insulation_mm": 0,
+      "massFlow_tph": 13.23,
+      "volFlow_m3h": 1556,
+      "temp_C": 35,
+      "pressure_bara": 0.2,
+      "velocity_ms": 6.71,
+      "pressureDrop_bar": 0.001,
+      "length_m": 8.8,
+      "elbowCount": 3,
+      "waypoints": [
+        {
+          "x": -1,
+          "y": 1.56,
+          "z": -2
+        },
+        {
+          "x": -1,
+          "y": 3.28,
+          "z": -2
+        },
+        {
+          "x": 1.25,
+          "y": 3.28,
+          "z": -2
+        },
+        {
+          "x": 5,
+          "y": 3.28,
+          "z": -2
+        },
+        {
+          "x": 5,
+          "y": 2.2,
+          "z": -2
+        }
+      ],
+      "supports": [],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-06",
+        "thermalGrowth_mm": 2,
+        "sustainedStress_MPa": 5.9,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.04,
+        "expansionStress_MPa": 62.5,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.3,
+        "nozzleLoadRatio": 0.31,
+        "maxSpan_m": 3.8,
+        "allowableSpan_m": 7.9,
+        "governingRatio": 0.31,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 40,
+      "h2o_wtPct": 59,
+      "amine_wtPct": 0,
+      "other_wtPct": 1,
+      "enthalpy_MW": 0.3,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "ok"
+    },
+    {
+      "id": "S-07",
+      "lineNumber": "300-CO2-24\"-SS316L-150",
+      "name": "Saturated CO₂ Gas to Vacuum Pump VP-201",
+      "fromId": "V-201",
+      "toId": "VP-201",
+      "phase": "Gas",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 24,
+      "nominalDN": 600,
+      "insulation_mm": 0,
+      "massFlow_tph": 4.33,
+      "volFlow_m3h": 12745,
+      "temp_C": 35,
+      "pressure_bara": 0.2,
+      "velocity_ms": 13.73,
+      "pressureDrop_bar": 0,
+      "length_m": 9.8,
+      "elbowCount": 3,
+      "waypoints": [
+        {
+          "x": 5,
+          "y": 2.2,
+          "z": -2
+        },
+        {
+          "x": 5,
+          "y": 3.86,
+          "z": -2
+        },
+        {
+          "x": 8,
+          "y": 3.86,
+          "z": -2
+        },
+        {
+          "x": 11,
+          "y": 3.86,
+          "z": -2
+        },
+        {
+          "x": 11,
+          "y": 1.69,
+          "z": -2
+        }
+      ],
+      "supports": [],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-07",
+        "thermalGrowth_mm": 2.3,
+        "sustainedStress_MPa": 1,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.01,
+        "expansionStress_MPa": 138.4,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.67,
+        "nozzleLoadRatio": 0.64,
+        "maxSpan_m": 3,
+        "allowableSpan_m": 9.8,
+        "governingRatio": 0.67,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 95,
+      "h2o_wtPct": 4,
+      "amine_wtPct": 0,
+      "other_wtPct": 1,
+      "enthalpy_MW": 0.2,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "ok",
+      "controlValveTag": "PIC-202"
+    },
+    {
+      "id": "S-08",
+      "lineNumber": "300-H2O-3\"-SS304L-150",
+      "name": "Harvested Atmospheric Water to TK-601",
+      "fromId": "V-201",
+      "toId": "TK-601",
+      "phase": "Liquid",
+      "pipeSpec": "SS304L-150",
+      "nominalSize_in": 3,
+      "nominalDN": 80,
+      "insulation_mm": 0,
+      "massFlow_tph": 9.06,
+      "volFlow_m3h": 9,
+      "temp_C": 35,
+      "pressure_bara": 1.5,
+      "velocity_ms": 0.63,
+      "pressureDrop_bar": 0.014,
+      "length_m": 21.5,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": 5,
+          "y": 2.2,
+          "z": -2
+        },
+        {
+          "x": 5,
+          "y": 4.44,
+          "z": -2
+        },
+        {
+          "x": 5.25,
+          "y": 4.44,
+          "z": -2
+        },
+        {
+          "x": 5.25,
+          "y": 4.44,
+          "z": 13.5
+        },
+        {
+          "x": 4,
+          "y": 4.44,
+          "z": 13.5
+        },
+        {
+          "x": 4,
+          "y": 2.2,
+          "z": 13.5
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-08-SUP-1",
+          "streamId": "S-08",
+          "type": "SHOE",
+          "position": {
+            "x": 5.25,
+            "y": 4.44,
+            "z": 3.17
+          },
+          "segmentIndex": 2,
+          "t": 0.3333333333333333,
+          "load_kN": 2.2
+        },
+        {
+          "id": "S-08-SUP-2",
+          "streamId": "S-08",
+          "type": "GUIDE",
+          "position": {
+            "x": 5.25,
+            "y": 4.44,
+            "z": 8.33
+          },
+          "segmentIndex": 2,
+          "t": 0.6666666666666666,
+          "load_kN": 2.2
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-08",
+        "thermalGrowth_mm": 5,
+        "sustainedStress_MPa": 48.4,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.36,
+        "expansionStress_MPa": 9.4,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.05,
+        "nozzleLoadRatio": 0.09,
+        "maxSpan_m": 5.2,
+        "allowableSpan_m": 5.5,
+        "governingRatio": 0.36,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 0.1,
+      "h2o_wtPct": 99.9,
+      "amine_wtPct": 0,
+      "other_wtPct": 0,
+      "enthalpy_MW": 0.05,
+      "isTiePoint": true,
+      "activeInCase": true,
+      "status": "ok",
+      "controlValveTag": "LCV-201",
+      "tiePointId": "TP-02"
+    },
+    {
+      "id": "S-09",
+      "lineNumber": "300-CO2-10\"-SS316L-150",
+      "name": "Vacuum Discharge CO₂ to Aftercooler",
+      "fromId": "VP-201",
+      "toId": "E-202",
+      "phase": "Gas",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 10,
+      "nominalDN": 250,
+      "insulation_mm": 0,
+      "massFlow_tph": 4.33,
+      "volFlow_m3h": 2342,
+      "temp_C": 72,
+      "pressure_bara": 1.15,
+      "velocity_ms": 14.53,
+      "pressureDrop_bar": 0.002,
+      "length_m": 12.2,
+      "elbowCount": 3,
+      "waypoints": [
+        {
+          "x": 11,
+          "y": 1.69,
+          "z": -2
+        },
+        {
+          "x": 11,
+          "y": 5.02,
+          "z": -2
+        },
+        {
+          "x": 12.75,
+          "y": 5.02,
+          "z": -2
+        },
+        {
+          "x": 16,
+          "y": 5.02,
+          "z": -2
+        },
+        {
+          "x": 16,
+          "y": 1.17,
+          "z": -2
+        }
+      ],
+      "supports": [],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-09",
+        "thermalGrowth_mm": 10.3,
+        "sustainedStress_MPa": 6.5,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.05,
+        "expansionStress_MPa": 181.7,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.88,
+        "nozzleLoadRatio": 0.82,
+        "maxSpan_m": 3.3,
+        "allowableSpan_m": 7.5,
+        "governingRatio": 0.88,
+        "status": "warning",
+        "recommendation": "Nozzle thermal reaction approaching WRC-107 limit — consider adding a Thermal U-Loop or Spring Hanger."
+      },
+      "co2_wtPct": 95,
+      "h2o_wtPct": 4,
+      "amine_wtPct": 0,
+      "other_wtPct": 1,
+      "enthalpy_MW": 0.53,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "warning"
+    },
+    {
+      "id": "S-10",
+      "lineNumber": "300-CO2-10\"-SS316L-150",
+      "name": "Cooled Raw CO₂ to Compressor K-401",
+      "fromId": "E-202",
+      "toId": "K-401",
+      "phase": "Gas",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 10,
+      "nominalDN": 250,
+      "insulation_mm": 0,
+      "massFlow_tph": 4.25,
+      "volFlow_m3h": 2146,
+      "temp_C": 38,
+      "pressure_bara": 1.12,
+      "velocity_ms": 13.32,
+      "pressureDrop_bar": 0.001,
+      "length_m": 7.3,
+      "elbowCount": 3,
+      "waypoints": [
+        {
+          "x": 16,
+          "y": 1.17,
+          "z": -2
+        },
+        {
+          "x": 16,
+          "y": 2.7,
+          "z": -2
+        },
+        {
+          "x": 18.5,
+          "y": 2.7,
+          "z": -2
+        },
+        {
+          "x": 21,
+          "y": 2.7,
+          "z": -2
+        },
+        {
+          "x": 21,
+          "y": 1.95,
+          "z": -2
+        }
+      ],
+      "supports": [],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-10",
+        "thermalGrowth_mm": 2,
+        "sustainedStress_MPa": 5.5,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.04,
+        "expansionStress_MPa": 52.5,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.25,
+        "nozzleLoadRatio": 0.27,
+        "maxSpan_m": 3,
+        "allowableSpan_m": 7.5,
+        "governingRatio": 0.27,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 97,
+      "h2o_wtPct": 2,
+      "amine_wtPct": 0,
+      "other_wtPct": 1,
+      "enthalpy_MW": 0.2,
+      "isTiePoint": true,
+      "activeInCase": true,
+      "status": "ok",
+      "tiePointId": "TP-03"
+    },
+    {
+      "id": "S-11",
+      "lineNumber": "300-CO2-2\"-SS316L-600",
+      "name": "Compressed CO₂ (85b) to Dryer D-401",
+      "fromId": "K-401",
+      "toId": "D-401",
+      "phase": "Dense-Phase",
+      "pipeSpec": "SS316L-600",
+      "nominalSize_in": 2,
+      "nominalDN": 50,
+      "insulation_mm": 0,
+      "massFlow_tph": 4.21,
+      "volFlow_m3h": 7,
+      "temp_C": 38,
+      "pressure_bara": 85,
+      "velocity_ms": 1.13,
+      "pressureDrop_bar": 0.02,
+      "length_m": 10.9,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": 21,
+          "y": 1.95,
+          "z": -2
+        },
+        {
+          "x": 21,
+          "y": 3.28,
+          "z": -2
+        },
+        {
+          "x": 21.75,
+          "y": 3.28,
+          "z": -2
+        },
+        {
+          "x": 21.75,
+          "y": 3.28,
+          "z": 5
+        },
+        {
+          "x": 21,
+          "y": 3.28,
+          "z": 5
+        },
+        {
+          "x": 21,
+          "y": 2.2,
+          "z": 5
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-11-SUP-1",
+          "streamId": "S-11",
+          "type": "SHOE",
+          "position": {
+            "x": 21.75,
+            "y": 3.28,
+            "z": 1.5
+          },
+          "segmentIndex": 2,
+          "t": 0.5,
+          "load_kN": 1
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-11",
+        "thermalGrowth_mm": 3.1,
+        "sustainedStress_MPa": 60.3,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.45,
+        "expansionStress_MPa": 16.2,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.08,
+        "nozzleLoadRatio": 0.22,
+        "maxSpan_m": 3.5,
+        "allowableSpan_m": 5.1,
+        "governingRatio": 0.45,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 98.5,
+      "h2o_wtPct": 0.5,
+      "amine_wtPct": 0,
+      "other_wtPct": 1,
+      "enthalpy_MW": 0.45,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "ok"
+    },
+    {
+      "id": "S-12",
+      "lineNumber": "300-CO2-2\"-SS316L-600",
+      "name": "Dry CO₂ to Dense-Phase Pump P-401",
+      "fromId": "D-401",
+      "toId": "U-401",
+      "phase": "Dense-Phase",
+      "pipeSpec": "SS316L-600",
+      "nominalSize_in": 2,
+      "nominalDN": 50,
+      "insulation_mm": 0,
+      "massFlow_tph": 4.17,
+      "volFlow_m3h": 7,
+      "temp_C": 38,
+      "pressure_bara": 84,
+      "velocity_ms": 1.1,
+      "pressureDrop_bar": 0.02,
+      "length_m": 11.5,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": 21,
+          "y": 2.2,
+          "z": 5
+        },
+        {
+          "x": 21,
+          "y": 3.86,
+          "z": 5
+        },
+        {
+          "x": 20.25,
+          "y": 3.86,
+          "z": 5
+        },
+        {
+          "x": 20.25,
+          "y": 3.86,
+          "z": 11
+        },
+        {
+          "x": 21,
+          "y": 3.86,
+          "z": 11
+        },
+        {
+          "x": 21,
+          "y": 1.56,
+          "z": 11
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-12-SUP-1",
+          "streamId": "S-12",
+          "type": "SHOE",
+          "position": {
+            "x": 20.25,
+            "y": 3.86,
+            "z": 8
+          },
+          "segmentIndex": 2,
+          "t": 0.5,
+          "load_kN": 0.8
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-12",
+        "thermalGrowth_mm": 3.2,
+        "sustainedStress_MPa": 51.7,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.38,
+        "expansionStress_MPa": 15,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.07,
+        "nozzleLoadRatio": 0.21,
+        "maxSpan_m": 3,
+        "allowableSpan_m": 5.1,
+        "governingRatio": 0.38,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 99.8,
+      "h2o_wtPct": 0,
+      "amine_wtPct": 0,
+      "other_wtPct": 0.2,
+      "enthalpy_MW": 0.2,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "ok"
+    },
+    {
+      "id": "S-13",
+      "lineNumber": "300-CO2-2\"-SS316L-900",
+      "name": "Dense-Phase CO₂ (150b) Export",
+      "fromId": "U-401",
+      "toId": "V-402",
+      "phase": "Dense-Phase",
+      "pipeSpec": "SS316L-900",
+      "nominalSize_in": 2,
+      "nominalDN": 50,
+      "insulation_mm": 0,
+      "massFlow_tph": 4.17,
+      "volFlow_m3h": 5,
+      "temp_C": 38,
+      "pressure_bara": 150,
+      "velocity_ms": 0.79,
+      "pressureDrop_bar": 0.012,
+      "length_m": 10,
+      "elbowCount": 3,
+      "waypoints": [
+        {
+          "x": 21,
+          "y": 1.56,
+          "z": 11
+        },
+        {
+          "x": 21,
+          "y": 4.44,
+          "z": 11
+        },
+        {
+          "x": 23.25,
+          "y": 4.44,
+          "z": 11
+        },
+        {
+          "x": 25.5,
+          "y": 4.44,
+          "z": 11
+        },
+        {
+          "x": 25.5,
+          "y": 1.82,
+          "z": 11
+        }
+      ],
+      "supports": [],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-13",
+        "thermalGrowth_mm": 2.8,
+        "sustainedStress_MPa": 38.4,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.28,
+        "expansionStress_MPa": 17.4,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.08,
+        "nozzleLoadRatio": 0.22,
+        "maxSpan_m": 3,
+        "allowableSpan_m": 5.1,
+        "governingRatio": 0.28,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 99.8,
+      "h2o_wtPct": 0,
+      "amine_wtPct": 0,
+      "other_wtPct": 0.2,
+      "enthalpy_MW": 0.2,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "ok",
+      "controlValveTag": "ESDV-402"
+    },
+    {
+      "id": "S-14",
+      "lineNumber": "300-RV-2\"-SS316L-600",
+      "name": "CO₂ Compression Relief to PSV-401",
+      "fromId": "K-401",
+      "toId": "PSV-401",
+      "phase": "Gas",
+      "pipeSpec": "SS316L-600",
+      "nominalSize_in": 2,
+      "nominalDN": 50,
+      "insulation_mm": 0,
+      "massFlow_tph": 0,
+      "volFlow_m3h": 0,
+      "temp_C": 65,
+      "pressure_bara": 181.5,
+      "velocity_ms": 0,
+      "pressureDrop_bar": 0,
+      "length_m": 7.9,
+      "elbowCount": 2,
+      "waypoints": [
+        {
+          "x": 21,
+          "y": 1.95,
+          "z": -2
+        },
+        {
+          "x": 21,
+          "y": 8.3,
+          "z": -2
+        },
+        {
+          "x": 21.75,
+          "y": 8.3,
+          "z": -2
+        },
+        {
+          "x": 21,
+          "y": 8.3,
+          "z": -2
+        }
+      ],
+      "supports": [],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-14",
+        "thermalGrowth_mm": 5.7,
+        "sustainedStress_MPa": 85.7,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.63,
+        "expansionStress_MPa": 35.3,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.17,
+        "nozzleLoadRatio": 0.3,
+        "maxSpan_m": 3,
+        "allowableSpan_m": 5.1,
+        "governingRatio": 0.63,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 99,
+      "h2o_wtPct": 0.5,
+      "amine_wtPct": 0,
+      "other_wtPct": 0.5,
+      "enthalpy_MW": 0.5,
+      "isTiePoint": false,
+      "isReliefLine": true,
+      "activeInCase": false,
+      "status": "ok"
+    },
+    {
+      "id": "S-15",
+      "lineNumber": "300-STM-24\"-CS150",
+      "name": "Heat Pump Upgraded 105°C Steam to TES",
+      "fromId": "HP-301",
+      "toId": "TK-301",
+      "phase": "Steam",
+      "pipeSpec": "CS150",
+      "nominalSize_in": 24,
+      "nominalDN": 600,
+      "insulation_mm": 50,
+      "massFlow_tph": 13.33,
+      "volFlow_m3h": 15686,
+      "temp_C": 105,
+      "pressure_bara": 1.25,
+      "velocity_ms": 16.9,
+      "pressureDrop_bar": 0.001,
+      "length_m": 14.5,
+      "elbowCount": 3,
+      "waypoints": [
+        {
+          "x": -1,
+          "y": 2.2,
+          "z": -12
+        },
+        {
+          "x": -1,
+          "y": 2.7,
+          "z": -12
+        },
+        {
+          "x": 5,
+          "y": 2.7,
+          "z": -12
+        },
+        {
+          "x": 12.5,
+          "y": 2.7,
+          "z": -12
+        },
+        {
+          "x": 12.5,
+          "y": 2.2,
+          "z": -12
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-15-SUP-1",
+          "streamId": "S-15",
+          "type": "SPRING",
+          "position": {
+            "x": 2,
+            "y": 2.7,
+            "z": -12
+          },
+          "segmentIndex": 1,
+          "t": 0.5,
+          "load_kN": 10.1
+        },
+        {
+          "id": "S-15-SUP-2",
+          "streamId": "S-15",
+          "type": "SPRING",
+          "position": {
+            "x": 8.75,
+            "y": 2.7,
+            "z": -12
+          },
+          "segmentIndex": 2,
+          "t": 0.5,
+          "load_kN": 12.6
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-15",
+        "thermalGrowth_mm": 14.3,
+        "sustainedStress_MPa": 1.9,
+        "allowableHot_MPa": 138,
+        "sustainedRatio": 0.01,
+        "expansionStress_MPa": 275.8,
+        "allowableExpansion_MPa": 207,
+        "expansionRatio": 1.33,
+        "nozzleLoadRatio": 1.22,
+        "maxSpan_m": 3.8,
+        "allowableSpan_m": 9.8,
+        "governingRatio": 1.33,
+        "status": "critical",
+        "recommendation": "Overstressed thermally (275.8 MPa > 207 MPa). Insert Thermal Expansion U-Loop or add Spring Hanger."
+      },
+      "co2_wtPct": 0,
+      "h2o_wtPct": 100,
+      "amine_wtPct": 0,
+      "other_wtPct": 0,
+      "enthalpy_MW": 8.33,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "critical"
+    },
+    {
+      "id": "S-16",
+      "lineNumber": "300-STM-6\"-CS150",
+      "name": "Auxiliary Trim Boiler LP Steam to TES",
+      "fromId": "BLR-301",
+      "toId": "TK-301",
+      "phase": "Steam",
+      "pipeSpec": "CS150",
+      "nominalSize_in": 6,
+      "nominalDN": 150,
+      "insulation_mm": 50,
+      "massFlow_tph": 1.48,
+      "volFlow_m3h": 1058,
+      "temp_C": 127,
+      "pressure_bara": 2.5,
+      "velocity_ms": 18.24,
+      "pressureDrop_bar": 0.003,
+      "length_m": 8.7,
+      "elbowCount": 3,
+      "waypoints": [
+        {
+          "x": 6,
+          "y": 2.2,
+          "z": -12
+        },
+        {
+          "x": 6,
+          "y": 3.28,
+          "z": -12
+        },
+        {
+          "x": 9.25,
+          "y": 3.28,
+          "z": -12
+        },
+        {
+          "x": 12.5,
+          "y": 3.28,
+          "z": -12
+        },
+        {
+          "x": 12.5,
+          "y": 2.2,
+          "z": -12
+        }
+      ],
+      "supports": [],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-16",
+        "thermalGrowth_mm": 10.8,
+        "sustainedStress_MPa": 11.6,
+        "allowableHot_MPa": 126,
+        "sustainedRatio": 0.09,
+        "expansionStress_MPa": 181.6,
+        "allowableExpansion_MPa": 204,
+        "expansionRatio": 0.89,
+        "nozzleLoadRatio": 0.83,
+        "maxSpan_m": 3.3,
+        "allowableSpan_m": 6.5,
+        "governingRatio": 0.89,
+        "status": "warning",
+        "recommendation": "Nozzle thermal reaction approaching WRC-107 limit — consider adding a Thermal U-Loop or Spring Hanger."
+      },
+      "co2_wtPct": 0,
+      "h2o_wtPct": 100,
+      "amine_wtPct": 0,
+      "other_wtPct": 0,
+      "enthalpy_MW": 0.93,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "warning"
+    },
+    {
+      "id": "S-17",
+      "lineNumber": "300-HTF-24\"-CS150",
+      "name": "TES Hot Thermal Supply to Manifold E-301",
+      "fromId": "TK-301",
+      "toId": "E-301",
+      "phase": "Steam",
+      "pipeSpec": "CS150",
+      "nominalSize_in": 24,
+      "nominalDN": 600,
+      "insulation_mm": 50,
+      "massFlow_tph": 14.81,
+      "volFlow_m3h": 13468,
+      "temp_C": 103,
+      "pressure_bara": 1.8,
+      "velocity_ms": 14.51,
+      "pressureDrop_bar": 0.001,
+      "length_m": 22.6,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": 12.5,
+          "y": 2.2,
+          "z": -12
+        },
+        {
+          "x": 12.5,
+          "y": 3.86,
+          "z": -12
+        },
+        {
+          "x": 6.5,
+          "y": 3.86,
+          "z": -12
+        },
+        {
+          "x": 6.5,
+          "y": 3.86,
+          "z": -7
+        },
+        {
+          "x": -1,
+          "y": 3.86,
+          "z": -7
+        },
+        {
+          "x": -1,
+          "y": 1.43,
+          "z": -7
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-17-SUP-1",
+          "streamId": "S-17",
+          "type": "SPRING",
+          "position": {
+            "x": 9.5,
+            "y": 3.86,
+            "z": -12
+          },
+          "segmentIndex": 1,
+          "t": 0.5,
+          "load_kN": 10.1
+        },
+        {
+          "id": "S-17-SUP-2",
+          "streamId": "S-17",
+          "type": "SPRING",
+          "position": {
+            "x": 6.5,
+            "y": 3.86,
+            "z": -9.5
+          },
+          "segmentIndex": 2,
+          "t": 0.5,
+          "load_kN": 8.4
+        },
+        {
+          "id": "S-17-SUP-3",
+          "streamId": "S-17",
+          "type": "SPRING",
+          "position": {
+            "x": 2.75,
+            "y": 3.86,
+            "z": -7
+          },
+          "segmentIndex": 3,
+          "t": 0.5,
+          "load_kN": 12.6
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-17",
+        "thermalGrowth_mm": 21.7,
+        "sustainedStress_MPa": 2.7,
+        "allowableHot_MPa": 138,
+        "sustainedRatio": 0.02,
+        "expansionStress_MPa": 143.2,
+        "allowableExpansion_MPa": 207,
+        "expansionRatio": 0.69,
+        "nozzleLoadRatio": 0.66,
+        "maxSpan_m": 3.8,
+        "allowableSpan_m": 9.8,
+        "governingRatio": 0.69,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 0,
+      "h2o_wtPct": 100,
+      "amine_wtPct": 0,
+      "other_wtPct": 0,
+      "enthalpy_MW": 9.26,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "ok",
+      "controlValveTag": "TCV-301"
+    },
+    {
+      "id": "S-18",
+      "lineNumber": "300-HTF-24\"-SS316L-150",
+      "name": "95°C Desorption Heating to TVSA Bank B",
+      "fromId": "E-301",
+      "toId": "A-102",
+      "phase": "Steam",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 24,
+      "nominalDN": 600,
+      "insulation_mm": 50,
+      "massFlow_tph": 14.81,
+      "volFlow_m3h": 13468,
+      "temp_C": 103,
+      "pressure_bara": 1.6,
+      "velocity_ms": 14.51,
+      "pressureDrop_bar": 0.001,
+      "length_m": 17,
+      "elbowCount": 3,
+      "waypoints": [
+        {
+          "x": -1,
+          "y": 1.43,
+          "z": -7
+        },
+        {
+          "x": -1,
+          "y": 4.44,
+          "z": -7
+        },
+        {
+          "x": -6.25,
+          "y": 4.44,
+          "z": -7
+        },
+        {
+          "x": -6.25,
+          "y": 4.44,
+          "z": -2
+        },
+        {
+          "x": -10,
+          "y": 4.44,
+          "z": -2
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-18-SUP-1",
+          "streamId": "S-18",
+          "type": "SPRING",
+          "position": {
+            "x": -3.62,
+            "y": 4.44,
+            "z": -7
+          },
+          "segmentIndex": 1,
+          "t": 0.5,
+          "load_kN": 8.8
+        },
+        {
+          "id": "S-18-SUP-2",
+          "streamId": "S-18",
+          "type": "SPRING",
+          "position": {
+            "x": -6.25,
+            "y": 4.44,
+            "z": -4.5
+          },
+          "segmentIndex": 2,
+          "t": 0.5,
+          "load_kN": 8.4
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-18",
+        "thermalGrowth_mm": 23,
+        "sustainedStress_MPa": 2.4,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.02,
+        "expansionStress_MPa": 311.4,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 1.51,
+        "nozzleLoadRatio": 1.38,
+        "maxSpan_m": 3.8,
+        "allowableSpan_m": 9.8,
+        "governingRatio": 1.51,
+        "status": "critical",
+        "recommendation": "Overstressed thermally (311.4 MPa > 206.3 MPa). Insert Thermal Expansion U-Loop or add Spring Hanger."
+      },
+      "co2_wtPct": 0,
+      "h2o_wtPct": 100,
+      "amine_wtPct": 0,
+      "other_wtPct": 0,
+      "enthalpy_MW": 9.26,
+      "isTiePoint": true,
+      "activeInCase": true,
+      "status": "critical",
+      "tiePointId": "TP-04"
+    },
+    {
+      "id": "S-19",
+      "lineNumber": "300-WHR-10\"-CS150",
+      "name": "Condenser Waste Heat to Heat Pump HP-301",
+      "fromId": "E-201",
+      "toId": "HP-301",
+      "phase": "Utility",
+      "pipeSpec": "CS150",
+      "nominalSize_in": 10,
+      "nominalDN": 250,
+      "insulation_mm": 0,
+      "massFlow_tph": 242.22,
+      "volFlow_m3h": 244,
+      "temp_C": 45,
+      "pressure_bara": 3,
+      "velocity_ms": 1.51,
+      "pressureDrop_bar": 0.016,
+      "length_m": 16.3,
+      "elbowCount": 2,
+      "waypoints": [
+        {
+          "x": -1,
+          "y": 1.56,
+          "z": -2
+        },
+        {
+          "x": -1,
+          "y": 5.02,
+          "z": -2
+        },
+        {
+          "x": -1,
+          "y": 5.02,
+          "z": -12
+        },
+        {
+          "x": -1,
+          "y": 2.2,
+          "z": -12
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-19-SUP-1",
+          "streamId": "S-19",
+          "type": "SHOE",
+          "position": {
+            "x": -1,
+            "y": 5.02,
+            "z": -7
+          },
+          "segmentIndex": 1,
+          "t": 0.5,
+          "load_kN": 7
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-19",
+        "thermalGrowth_mm": 4.6,
+        "sustainedStress_MPa": 17.8,
+        "allowableHot_MPa": 138,
+        "sustainedRatio": 0.13,
+        "expansionStress_MPa": 47.1,
+        "allowableExpansion_MPa": 207,
+        "expansionRatio": 0.23,
+        "nozzleLoadRatio": 0.25,
+        "maxSpan_m": 5,
+        "allowableSpan_m": 7.5,
+        "governingRatio": 0.25,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 0,
+      "h2o_wtPct": 100,
+      "amine_wtPct": 0,
+      "other_wtPct": 0,
+      "enthalpy_MW": 5.42,
+      "isTiePoint": true,
+      "activeInCase": true,
+      "status": "ok",
+      "tiePointId": "TP-05"
+    },
+    {
+      "id": "S-20",
+      "lineNumber": "300-CWS-14\"-CS150-LINED",
+      "name": "Cooling Water Supply Header to Condensers",
+      "fromId": "P-501",
+      "toId": "E-201",
+      "phase": "Utility",
+      "pipeSpec": "CS150-LINED",
+      "nominalSize_in": 14,
+      "nominalDN": 350,
+      "insulation_mm": 0,
+      "massFlow_tph": 538.26,
+      "volFlow_m3h": 540,
+      "temp_C": 28,
+      "pressure_bara": 4.2,
+      "velocity_ms": 1.71,
+      "pressureDrop_bar": 0.027,
+      "length_m": 25.9,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": -8,
+          "y": 0.98,
+          "z": 14
+        },
+        {
+          "x": -8,
+          "y": 2.7,
+          "z": 14
+        },
+        {
+          "x": -3.75,
+          "y": 2.7,
+          "z": 14
+        },
+        {
+          "x": -3.75,
+          "y": 2.7,
+          "z": -2
+        },
+        {
+          "x": -1,
+          "y": 2.7,
+          "z": -2
+        },
+        {
+          "x": -1,
+          "y": 1.56,
+          "z": -2
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-20-SUP-1",
+          "streamId": "S-20",
+          "type": "SHOE",
+          "position": {
+            "x": -5.87,
+            "y": 2.7,
+            "z": 14
+          },
+          "segmentIndex": 1,
+          "t": 0.5,
+          "load_kN": 4.2
+        },
+        {
+          "id": "S-20-SUP-2",
+          "streamId": "S-20",
+          "type": "SHOE",
+          "position": {
+            "x": -3.75,
+            "y": 2.7,
+            "z": 8.67
+          },
+          "segmentIndex": 2,
+          "t": 0.3333333333333333,
+          "load_kN": 10.5
+        },
+        {
+          "id": "S-20-SUP-3",
+          "streamId": "S-20",
+          "type": "GUIDE",
+          "position": {
+            "x": -3.75,
+            "y": 2.7,
+            "z": 3.33
+          },
+          "segmentIndex": 2,
+          "t": 0.6666666666666666,
+          "load_kN": 10.5
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-20",
+        "thermalGrowth_mm": 2.1,
+        "sustainedStress_MPa": 14,
+        "allowableHot_MPa": 138,
+        "sustainedRatio": 0.1,
+        "expansionStress_MPa": 11.4,
+        "allowableExpansion_MPa": 207,
+        "expansionRatio": 0.06,
+        "nozzleLoadRatio": 0.1,
+        "maxSpan_m": 5.3,
+        "allowableSpan_m": 8.3,
+        "governingRatio": 0.1,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 0,
+      "h2o_wtPct": 100,
+      "amine_wtPct": 0,
+      "other_wtPct": 0,
+      "enthalpy_MW": 6.26,
+      "isTiePoint": true,
+      "activeInCase": true,
+      "status": "ok",
+      "tiePointId": "TP-06"
+    },
+    {
+      "id": "S-21",
+      "lineNumber": "300-CWR-14\"-CS150-LINED",
+      "name": "Cooling Water Return from E-202 to CT-501",
+      "fromId": "E-202",
+      "toId": "CT-501",
+      "phase": "Utility",
+      "pipeSpec": "CS150-LINED",
+      "nominalSize_in": 14,
+      "nominalDN": 350,
+      "insulation_mm": 0,
+      "massFlow_tph": 538.26,
+      "volFlow_m3h": 542,
+      "temp_C": 38,
+      "pressure_bara": 2.1,
+      "velocity_ms": 1.72,
+      "pressureDrop_bar": 0.053,
+      "length_m": 51.2,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": 16,
+          "y": 1.17,
+          "z": -2
+        },
+        {
+          "x": 16,
+          "y": 3.28,
+          "z": -2
+        },
+        {
+          "x": -0.75,
+          "y": 3.28,
+          "z": -2
+        },
+        {
+          "x": -0.75,
+          "y": 3.28,
+          "z": 14
+        },
+        {
+          "x": -16,
+          "y": 3.28,
+          "z": 14
+        },
+        {
+          "x": -16,
+          "y": 2.2,
+          "z": 14
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-21-SUP-1",
+          "streamId": "S-21",
+          "type": "SHOE",
+          "position": {
+            "x": 11.81,
+            "y": 3.28,
+            "z": -2
+          },
+          "segmentIndex": 1,
+          "t": 0.25,
+          "load_kN": 8.2
+        },
+        {
+          "id": "S-21-SUP-2",
+          "streamId": "S-21",
+          "type": "GUIDE",
+          "position": {
+            "x": 7.63,
+            "y": 3.28,
+            "z": -2
+          },
+          "segmentIndex": 1,
+          "t": 0.5,
+          "load_kN": 8.2
+        },
+        {
+          "id": "S-21-SUP-3",
+          "streamId": "S-21",
+          "type": "SHOE",
+          "position": {
+            "x": 3.44,
+            "y": 3.28,
+            "z": -2
+          },
+          "segmentIndex": 1,
+          "t": 0.75,
+          "load_kN": 8.2
+        },
+        {
+          "id": "S-21-SUP-4",
+          "streamId": "S-21",
+          "type": "SHOE",
+          "position": {
+            "x": -0.75,
+            "y": 3.28,
+            "z": 3.33
+          },
+          "segmentIndex": 2,
+          "t": 0.3333333333333333,
+          "load_kN": 10.5
+        },
+        {
+          "id": "S-21-SUP-5",
+          "streamId": "S-21",
+          "type": "GUIDE",
+          "position": {
+            "x": -0.75,
+            "y": 3.28,
+            "z": 8.67
+          },
+          "segmentIndex": 2,
+          "t": 0.6666666666666666,
+          "load_kN": 10.5
+        },
+        {
+          "id": "S-21-SUP-6",
+          "streamId": "S-21",
+          "type": "SHOE",
+          "position": {
+            "x": -5.83,
+            "y": 3.28,
+            "z": 14
+          },
+          "segmentIndex": 3,
+          "t": 0.3333333333333333,
+          "load_kN": 10
+        },
+        {
+          "id": "S-21-SUP-7",
+          "streamId": "S-21",
+          "type": "GUIDE",
+          "position": {
+            "x": -10.92,
+            "y": 3.28,
+            "z": 14
+          },
+          "segmentIndex": 3,
+          "t": 0.6666666666666666,
+          "load_kN": 10
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-21",
+        "thermalGrowth_mm": 10.2,
+        "sustainedStress_MPa": 11,
+        "allowableHot_MPa": 138,
+        "sustainedRatio": 0.08,
+        "expansionStress_MPa": 14.2,
+        "allowableExpansion_MPa": 207,
+        "expansionRatio": 0.07,
+        "nozzleLoadRatio": 0.11,
+        "maxSpan_m": 5.3,
+        "allowableSpan_m": 8.3,
+        "governingRatio": 0.11,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 0,
+      "h2o_wtPct": 100,
+      "amine_wtPct": 0,
+      "other_wtPct": 0,
+      "enthalpy_MW": 6.26,
+      "isTiePoint": true,
+      "activeInCase": true,
+      "status": "ok",
+      "tiePointId": "TP-07"
+    },
+    {
+      "id": "S-22",
+      "lineNumber": "300-N2-6\"-CS150",
+      "name": "N₂ Oxidation Protection Purge to Bank B",
+      "fromId": "V-601",
+      "toId": "A-102",
+      "phase": "Gas",
+      "pipeSpec": "CS150",
+      "nominalSize_in": 6,
+      "nominalDN": 150,
+      "insulation_mm": 0,
+      "massFlow_tph": 0.05,
+      "volFlow_m3h": 5,
+      "temp_C": 25,
+      "pressure_bara": 8,
+      "velocity_ms": 0.09,
+      "pressureDrop_bar": 0,
+      "length_m": 39.7,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": 12,
+          "y": 2.2,
+          "z": 13.5
+        },
+        {
+          "x": 12,
+          "y": 3.86,
+          "z": 13.5
+        },
+        {
+          "x": 1,
+          "y": 3.86,
+          "z": 13.5
+        },
+        {
+          "x": 1,
+          "y": 3.86,
+          "z": -2
+        },
+        {
+          "x": -10,
+          "y": 3.86,
+          "z": -2
+        },
+        {
+          "x": -10,
+          "y": 4.42,
+          "z": -2
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-22-SUP-1",
+          "streamId": "S-22",
+          "type": "SHOE",
+          "position": {
+            "x": 8.33,
+            "y": 3.86,
+            "z": 13.5
+          },
+          "segmentIndex": 1,
+          "t": 0.3333333333333333,
+          "load_kN": 3.1
+        },
+        {
+          "id": "S-22-SUP-2",
+          "streamId": "S-22",
+          "type": "GUIDE",
+          "position": {
+            "x": 4.67,
+            "y": 3.86,
+            "z": 13.5
+          },
+          "segmentIndex": 1,
+          "t": 0.6666666666666666,
+          "load_kN": 3.1
+        },
+        {
+          "id": "S-22-SUP-3",
+          "streamId": "S-22",
+          "type": "SHOE",
+          "position": {
+            "x": 1,
+            "y": 3.86,
+            "z": 8.33
+          },
+          "segmentIndex": 2,
+          "t": 0.3333333333333333,
+          "load_kN": 4.3
+        },
+        {
+          "id": "S-22-SUP-4",
+          "streamId": "S-22",
+          "type": "GUIDE",
+          "position": {
+            "x": 1,
+            "y": 3.86,
+            "z": 3.17
+          },
+          "segmentIndex": 2,
+          "t": 0.6666666666666666,
+          "load_kN": 4.3
+        },
+        {
+          "id": "S-22-SUP-5",
+          "streamId": "S-22",
+          "type": "SHOE",
+          "position": {
+            "x": -2.67,
+            "y": 3.86,
+            "z": -2
+          },
+          "segmentIndex": 3,
+          "t": 0.3333333333333333,
+          "load_kN": 3.1
+        },
+        {
+          "id": "S-22-SUP-6",
+          "streamId": "S-22",
+          "type": "GUIDE",
+          "position": {
+            "x": -6.33,
+            "y": 3.86,
+            "z": -2
+          },
+          "segmentIndex": 3,
+          "t": 0.6666666666666666,
+          "load_kN": 3.1
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-22",
+        "thermalGrowth_mm": 1.9,
+        "sustainedStress_MPa": 32.2,
+        "allowableHot_MPa": 138,
+        "sustainedRatio": 0.23,
+        "expansionStress_MPa": 2,
+        "allowableExpansion_MPa": 207,
+        "expansionRatio": 0.01,
+        "nozzleLoadRatio": 0.06,
+        "maxSpan_m": 5.2,
+        "allowableSpan_m": 6.5,
+        "governingRatio": 0.23,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 0,
+      "h2o_wtPct": 0,
+      "amine_wtPct": 0,
+      "other_wtPct": 100,
+      "enthalpy_MW": 0,
+      "isTiePoint": true,
+      "activeInCase": true,
+      "status": "ok",
+      "controlValveTag": "XV-601",
+      "tiePointId": "TP-08"
+    }
+  ],
+  "incomingOPCs": [],
+  "outgoingOPCs": [],
+  "nodes": [
+    {
+      "id": "F-101",
+      "tag": "F-101",
+      "label": "Ambient Air Intake Prefilter Bank",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "AIR_CONTACT",
+      "metadata": {
+        "kind": "vessel",
+        "temp_C": 15,
+        "press_bara": 1.01,
+        "duty_MW": 0,
+        "power_kW": 0
+      }
+    },
+    {
+      "id": "B-101",
+      "tag": "B-101",
+      "label": "Air Contactor Axial Fan Array",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "AIR_CONTACT",
+      "metadata": {
+        "kind": "blower",
+        "temp_C": 16,
+        "press_bara": 1.015,
+        "duty_MW": 0,
+        "power_kW": 545.8
+      }
+    },
+    {
+      "id": "UTIL-ELEC",
+      "tag": "ELEC BUS",
+      "label": "Plant Electrical Bus",
+      "nodeType": "UTILITY_SINK",
+      "layer": "ENERGY_DUTY",
+      "subPackage": "UTILITIES",
+      "metadata": {}
+    },
+    {
+      "id": "A-101",
+      "tag": "A-101",
+      "label": "TVSA Contactor Bank A (Adsorption)",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "AIR_CONTACT",
+      "metadata": {
+        "kind": "column",
+        "temp_C": 18,
+        "press_bara": 1.01,
+        "duty_MW": 0,
+        "power_kW": 0
+      }
+    },
+    {
+      "id": "A-102",
+      "tag": "A-102",
+      "label": "TVSA Contactor Bank B (Desorption)",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "AIR_CONTACT",
+      "metadata": {
+        "kind": "column",
+        "temp_C": 95,
+        "press_bara": 0.2,
+        "duty_MW": 9.26,
+        "power_kW": 0
+      }
+    },
+    {
+      "id": "UTIL-HEAT",
+      "tag": "STEAM / HEAT",
+      "label": "Thermal Energy Supply",
+      "nodeType": "UTILITY_SINK",
+      "layer": "ENERGY_DUTY",
+      "subPackage": "UTILITIES",
+      "metadata": {}
+    },
+    {
+      "id": "A-103",
+      "tag": "A-103",
+      "label": "TVSA Contactor Bank C (Cool/Purge)",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "AIR_CONTACT",
+      "metadata": {
+        "kind": "column",
+        "temp_C": 42,
+        "press_bara": 0.95,
+        "duty_MW": 2.31,
+        "power_kW": 0
+      }
+    },
+    {
+      "id": "UTIL-COOLING",
+      "tag": "CW / CHILL",
+      "label": "Cooling Utility Sink",
+      "nodeType": "UTILITY_SINK",
+      "layer": "ENERGY_DUTY",
+      "subPackage": "UTILITIES",
+      "metadata": {}
+    },
+    {
+      "id": "E-201",
+      "tag": "E-201",
+      "label": "Desorption Overhead Steam Condenser",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "VACUUM_DESORB",
+      "metadata": {
+        "kind": "exchanger",
+        "temp_C": 35,
+        "press_bara": 0.2,
+        "duty_MW": 5.09,
+        "power_kW": 0
+      }
+    },
+    {
+      "id": "V-201",
+      "tag": "V-201",
+      "label": "Atmospheric Water / CO₂ KO Drum",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "VACUUM_DESORB",
+      "metadata": {
+        "kind": "vessel",
+        "temp_C": 35,
+        "press_bara": 0.2,
+        "duty_MW": 0,
+        "power_kW": 0
+      }
+    },
+    {
+      "id": "VP-201",
+      "tag": "VP-201",
+      "label": "Dry Screw Vacuum Pump Skid (0.20b)",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "VACUUM_DESORB",
+      "metadata": {
+        "kind": "compressor",
+        "temp_C": 72,
+        "press_bara": 1.15,
+        "duty_MW": 0,
+        "power_kW": 525
+      }
+    },
+    {
+      "id": "E-202",
+      "tag": "E-202",
+      "label": "Vacuum Discharge Aftercooler",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "VACUUM_DESORB",
+      "metadata": {
+        "kind": "exchanger",
+        "temp_C": 38,
+        "press_bara": 1.12,
+        "duty_MW": 0.39,
+        "power_kW": 0
+      }
+    },
+    {
+      "id": "HP-301",
+      "tag": "HP-301",
+      "label": "High-Temp Heat Pump (105 °C, COP 2.8)",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "THERMAL_HP",
+      "metadata": {
+        "kind": "heatpump",
+        "temp_C": 105,
+        "press_bara": 1.4,
+        "duty_MW": 8.33,
+        "power_kW": 2976.2
+      }
+    },
+    {
+      "id": "BLR-301",
+      "tag": "BLR-301",
+      "label": "Auxiliary LP Steam / Trim Boiler",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "THERMAL_HP",
+      "metadata": {
+        "kind": "boiler",
+        "temp_C": 127,
+        "press_bara": 2.5,
+        "duty_MW": 0.93,
+        "power_kW": 0
+      }
+    },
+    {
+      "id": "TK-301",
+      "tag": "TK-301",
+      "label": "Hot Water Thermal Storage (TES)",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "THERMAL_HP",
+      "metadata": {
+        "kind": "tank",
+        "temp_C": 102,
+        "press_bara": 1.8,
+        "duty_MW": 0,
+        "power_kW": 0
+      }
+    },
+    {
+      "id": "E-301",
+      "tag": "E-301",
+      "label": "Sorbent Bed Thermal Manifold HX",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "THERMAL_HP",
+      "metadata": {
+        "kind": "reboiler",
+        "temp_C": 103,
+        "press_bara": 2,
+        "duty_MW": 9.26,
+        "power_kW": 0
+      }
+    },
+    {
+      "id": "K-401",
+      "tag": "K-401",
+      "label": "Multi-Stage CO₂ Compressor",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "CO2_PURIFY",
+      "metadata": {
+        "kind": "compressor",
+        "temp_C": 118,
+        "press_bara": 85,
+        "duty_MW": 0,
+        "power_kW": 450
+      }
+    },
+    {
+      "id": "D-401",
+      "tag": "D-401",
+      "label": "Mol-Sieve CO₂ Dryer (<30 ppmv H₂O)",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "CO2_PURIFY",
+      "metadata": {
+        "kind": "dryer",
+        "temp_C": 38,
+        "press_bara": 84,
+        "duty_MW": 0,
+        "power_kW": 0
+      }
+    },
+    {
+      "id": "U-401",
+      "tag": "P-401",
+      "label": "Dense-Phase CO₂ Export Pump (150b)",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "CO2_PURIFY",
+      "metadata": {
+        "kind": "pump",
+        "temp_C": 38,
+        "press_bara": 150,
+        "duty_MW": 0,
+        "power_kW": 66.7
+      }
+    },
+    {
+      "id": "V-402",
+      "tag": "V-402",
+      "label": "CO₂ Export Surge Drum / Bullets",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "CO2_PURIFY",
+      "metadata": {
+        "kind": "vessel",
+        "temp_C": 38,
+        "press_bara": 150,
+        "duty_MW": 0,
+        "power_kW": 0
+      }
+    },
+    {
+      "id": "PSV-401",
+      "tag": "PSV-401",
+      "label": "CO₂ Train Safety Relief Valve",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "CO2_PURIFY",
+      "metadata": {
+        "kind": "psv",
+        "temp_C": 65,
+        "press_bara": 181.50000000000003,
+        "duty_MW": 0,
+        "power_kW": 0
+      }
+    },
+    {
+      "id": "CT-501",
+      "tag": "CT-501",
+      "label": "Induced-Draft Cooling Tower",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "COOLING_WATER",
+      "metadata": {
+        "kind": "coolingtower",
+        "temp_C": 28,
+        "press_bara": 1.01,
+        "duty_MW": 6.26,
+        "power_kW": 90.7
+      }
+    },
+    {
+      "id": "P-501",
+      "tag": "P-501",
+      "label": "CW Circulation Pump Skid",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "COOLING_WATER",
+      "metadata": {
+        "kind": "pump",
+        "temp_C": 28,
+        "press_bara": 4.2,
+        "duty_MW": 0,
+        "power_kW": 56.4
+      }
+    },
+    {
+      "id": "TK-601",
+      "tag": "TK-601",
+      "label": "Atmospheric Water Harvest Tank",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "UTILITIES_DAC",
+      "metadata": {
+        "kind": "tank",
+        "temp_C": 35,
+        "press_bara": 1.05,
+        "duty_MW": 0,
+        "power_kW": 0
+      }
+    },
+    {
+      "id": "V-601",
+      "tag": "V-601",
+      "label": "N₂ Purge & Oxidation Guard Skid",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "UTILITIES_DAC",
+      "metadata": {
+        "kind": "vessel",
+        "temp_C": 25,
+        "press_bara": 8.5,
+        "duty_MW": 0,
+        "power_kW": 12
+      }
+    },
+    {
+      "id": "SWG-601",
+      "tag": "SWG-601",
+      "label": "MV/LV Renewable Substation E-House",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "UTILITIES_DAC",
+      "metadata": {
+        "kind": "substation",
+        "temp_C": 25,
+        "press_bara": 1,
+        "duty_MW": 0,
+        "power_kW": 4710.8
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "E-PWR-B-101",
+      "source": "UTIL-ELEC",
+      "target": "B-101",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "546 kWe",
+      "detail": "B-101 (Air Contactor Axial Fan Array) draws 546 kWe"
+    },
+    {
+      "id": "E-HEAT-A-102",
+      "source": "UTIL-HEAT",
+      "target": "A-102",
+      "relation": "HEAT_IN",
+      "layer": "ENERGY_DUTY",
+      "label": "9.26 MWth",
+      "detail": "A-102 (TVSA Contactor Bank B (Desorption)) exchanges 9.26 MWth thermal duty @ 95°C"
+    },
+    {
+      "id": "E-COOL-A-103",
+      "source": "A-103",
+      "target": "UTIL-COOLING",
+      "relation": "HEAT_OUT",
+      "layer": "ENERGY_DUTY",
+      "label": "2.31 MWth",
+      "detail": "A-103 (TVSA Contactor Bank C (Cool/Purge)) rejects 2.31 MWth heat @ 42°C"
+    },
+    {
+      "id": "E-COOL-E-201",
+      "source": "E-201",
+      "target": "UTIL-COOLING",
+      "relation": "HEAT_OUT",
+      "layer": "ENERGY_DUTY",
+      "label": "5.09 MWth",
+      "detail": "E-201 (Desorption Overhead Steam Condenser) rejects 5.09 MWth heat @ 35°C"
+    },
+    {
+      "id": "E-PWR-VP-201",
+      "source": "UTIL-ELEC",
+      "target": "VP-201",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "525 kWe",
+      "detail": "VP-201 (Dry Screw Vacuum Pump Skid (0.20b)) draws 525 kWe"
+    },
+    {
+      "id": "E-COOL-E-202",
+      "source": "E-202",
+      "target": "UTIL-COOLING",
+      "relation": "HEAT_OUT",
+      "layer": "ENERGY_DUTY",
+      "label": "0.39 MWth",
+      "detail": "E-202 (Vacuum Discharge Aftercooler) rejects 0.39 MWth heat @ 38°C"
+    },
+    {
+      "id": "E-HEAT-HP-301",
+      "source": "UTIL-HEAT",
+      "target": "HP-301",
+      "relation": "HEAT_IN",
+      "layer": "ENERGY_DUTY",
+      "label": "8.33 MWth",
+      "detail": "HP-301 (High-Temp Heat Pump (105 °C, COP 2.8)) exchanges 8.33 MWth thermal duty @ 105°C"
+    },
+    {
+      "id": "E-PWR-HP-301",
+      "source": "UTIL-ELEC",
+      "target": "HP-301",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "2976 kWe",
+      "detail": "HP-301 (High-Temp Heat Pump (105 °C, COP 2.8)) draws 2976 kWe"
+    },
+    {
+      "id": "E-HEAT-BLR-301",
+      "source": "UTIL-HEAT",
+      "target": "BLR-301",
+      "relation": "HEAT_IN",
+      "layer": "ENERGY_DUTY",
+      "label": "0.93 MWth",
+      "detail": "BLR-301 (Auxiliary LP Steam / Trim Boiler) exchanges 0.93 MWth thermal duty @ 127°C"
+    },
+    {
+      "id": "E-HEAT-E-301",
+      "source": "UTIL-HEAT",
+      "target": "E-301",
+      "relation": "HEAT_IN",
+      "layer": "ENERGY_DUTY",
+      "label": "9.26 MWth",
+      "detail": "E-301 (Sorbent Bed Thermal Manifold HX) exchanges 9.26 MWth thermal duty @ 103°C"
+    },
+    {
+      "id": "E-PWR-K-401",
+      "source": "UTIL-ELEC",
+      "target": "K-401",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "450 kWe",
+      "detail": "K-401 (Multi-Stage CO₂ Compressor) draws 450 kWe"
+    },
+    {
+      "id": "E-PWR-U-401",
+      "source": "UTIL-ELEC",
+      "target": "U-401",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "67 kWe",
+      "detail": "P-401 (Dense-Phase CO₂ Export Pump (150b)) draws 67 kWe"
+    },
+    {
+      "id": "E-COOL-CT-501",
+      "source": "CT-501",
+      "target": "UTIL-COOLING",
+      "relation": "HEAT_OUT",
+      "layer": "ENERGY_DUTY",
+      "label": "6.26 MWth",
+      "detail": "CT-501 (Induced-Draft Cooling Tower) rejects 6.26 MWth heat @ 28°C"
+    },
+    {
+      "id": "E-PWR-CT-501",
+      "source": "UTIL-ELEC",
+      "target": "CT-501",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "91 kWe",
+      "detail": "CT-501 (Induced-Draft Cooling Tower) draws 91 kWe"
+    },
+    {
+      "id": "E-PWR-P-501",
+      "source": "UTIL-ELEC",
+      "target": "P-501",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "56 kWe",
+      "detail": "P-501 (CW Circulation Pump Skid) draws 56 kWe"
+    },
+    {
+      "id": "E-PWR-V-601",
+      "source": "UTIL-ELEC",
+      "target": "V-601",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "12 kWe",
+      "detail": "V-601 (N₂ Purge & Oxidation Guard Skid) draws 12 kWe"
+    },
+    {
+      "id": "E-PWR-SWG-601",
+      "source": "UTIL-ELEC",
+      "target": "SWG-601",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "4711 kWe",
+      "detail": "SWG-601 (MV/LV Renewable Substation E-House) draws 4711 kWe"
+    },
+    {
+      "id": "E-MFLOW-S-01",
+      "source": "F-101",
+      "target": "B-101",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-01",
+      "label": "S-01 (10110.57 t/h)",
+      "detail": "Ambient Air Intake Duct (450 ppmv, 75% RH) · 10110.57 t/h @ 15°C, 1.01 bara (Gas, 14.28 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-02",
+      "source": "B-101",
+      "target": "A-101",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-02",
+      "label": "S-02 (10110.57 t/h)",
+      "detail": "Fan Discharge Air Duct to TVSA Bank A · 10110.57 t/h @ 16°C, 1.01 bara (Gas, 14.28 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-03",
+      "source": "A-101",
+      "target": "A-102",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-03",
+      "label": "S-03 (13.23 t/h)",
+      "detail": "Loaded Sorbent Bank Switch (A → B) · 13.23 t/h @ 22°C, 1.01 bara (Gas, 9.5 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-04",
+      "source": "A-102",
+      "target": "A-103",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-04",
+      "label": "S-04 (2.96 t/h)",
+      "detail": "Regenerated Sorbent Cooling (B → C) · 2.96 t/h @ 95°C, 0.5 bara (Gas, 11.72 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-05",
+      "source": "A-102",
+      "target": "E-201",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-05",
+      "label": "S-05 (13.23 t/h)",
+      "detail": "Vacuum Desorption Wet CO₂ (0.20 bara) · 13.23 t/h @ 95°C, 0.2 bara (Gas, 16.62 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-06",
+      "source": "E-201",
+      "target": "V-201",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-06",
+      "label": "S-06 (13.23 t/h)",
+      "detail": "Condensed Two-Phase CO₂/H₂O to KO Drum · 13.23 t/h @ 35°C, 0.2 bara (Two-Phase, 6.71 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-07",
+      "source": "V-201",
+      "target": "VP-201",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-07",
+      "label": "S-07 (4.33 t/h)",
+      "detail": "Saturated CO₂ Gas to Vacuum Pump VP-201 · 4.33 t/h @ 35°C, 0.2 bara (Gas, 13.73 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-08",
+      "source": "V-201",
+      "target": "TK-601",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-08",
+      "label": "S-08 (9.06 t/h)",
+      "detail": "Harvested Atmospheric Water to TK-601 · 9.06 t/h @ 35°C, 1.5 bara (Liquid, 0.63 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-09",
+      "source": "VP-201",
+      "target": "E-202",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-09",
+      "label": "S-09 (4.33 t/h)",
+      "detail": "Vacuum Discharge CO₂ to Aftercooler · 4.33 t/h @ 72°C, 1.15 bara (Gas, 14.53 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-10",
+      "source": "E-202",
+      "target": "K-401",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-10",
+      "label": "S-10 (4.25 t/h)",
+      "detail": "Cooled Raw CO₂ to Compressor K-401 · 4.25 t/h @ 38°C, 1.12 bara (Gas, 13.32 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-11",
+      "source": "K-401",
+      "target": "D-401",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-11",
+      "label": "S-11 (4.21 t/h)",
+      "detail": "Compressed CO₂ (85b) to Dryer D-401 · 4.21 t/h @ 38°C, 85 bara (Dense-Phase, 1.13 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-12",
+      "source": "D-401",
+      "target": "U-401",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-12",
+      "label": "S-12 (4.17 t/h)",
+      "detail": "Dry CO₂ to Dense-Phase Pump P-401 · 4.17 t/h @ 38°C, 84 bara (Dense-Phase, 1.1 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-13",
+      "source": "U-401",
+      "target": "V-402",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-13",
+      "label": "S-13 (4.17 t/h)",
+      "detail": "Dense-Phase CO₂ (150b) Export · 4.17 t/h @ 38°C, 150 bara (Dense-Phase, 0.79 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-14",
+      "source": "K-401",
+      "target": "PSV-401",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-14",
+      "label": "S-14 (0 t/h)",
+      "detail": "CO₂ Compression Relief to PSV-401 · 0 t/h @ 65°C, 181.5 bara (Gas, 0 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-15",
+      "source": "HP-301",
+      "target": "TK-301",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-15",
+      "label": "S-15 (13.33 t/h)",
+      "detail": "Heat Pump Upgraded 105°C Steam to TES · 13.33 t/h @ 105°C, 1.25 bara (Steam, 16.9 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-16",
+      "source": "BLR-301",
+      "target": "TK-301",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-16",
+      "label": "S-16 (1.48 t/h)",
+      "detail": "Auxiliary Trim Boiler LP Steam to TES · 1.48 t/h @ 127°C, 2.5 bara (Steam, 18.24 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-17",
+      "source": "TK-301",
+      "target": "E-301",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-17",
+      "label": "S-17 (14.81 t/h)",
+      "detail": "TES Hot Thermal Supply to Manifold E-301 · 14.81 t/h @ 103°C, 1.8 bara (Steam, 14.51 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-18",
+      "source": "E-301",
+      "target": "A-102",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-18",
+      "label": "S-18 (14.81 t/h)",
+      "detail": "95°C Desorption Heating to TVSA Bank B · 14.81 t/h @ 103°C, 1.6 bara (Steam, 14.51 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-19",
+      "source": "E-201",
+      "target": "HP-301",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-19",
+      "label": "S-19 (242.22 t/h)",
+      "detail": "Condenser Waste Heat to Heat Pump HP-301 · 242.22 t/h @ 45°C, 3 bara (Utility, 1.51 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-20",
+      "source": "P-501",
+      "target": "E-201",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-20",
+      "label": "S-20 (538.26 t/h)",
+      "detail": "Cooling Water Supply Header to Condensers · 538.26 t/h @ 28°C, 4.2 bara (Utility, 1.71 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-21",
+      "source": "E-202",
+      "target": "CT-501",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-21",
+      "label": "S-21 (538.26 t/h)",
+      "detail": "Cooling Water Return from E-202 to CT-501 · 538.26 t/h @ 38°C, 2.1 bara (Utility, 1.72 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-22",
+      "source": "V-601",
+      "target": "A-102",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-22",
+      "label": "S-22 (0.05 t/h)",
+      "detail": "N₂ Oxidation Protection Purge to Bank B · 0.05 t/h @ 25°C, 8 bara (Gas, 0.09 m/s)"
+    }
+  ],
+  "caseComparison": [
+    {
+      "caseId": "TURNDOWN_50",
+      "label": "50% Turndown",
+      "massIn_tph": 0,
+      "massOut_tph": 0,
+      "heating_MW": 13.89,
+      "cooling_MW": 7.04,
+      "power_kW": 4723,
+      "maxVel_ms": 9.1
+    },
+    {
+      "caseId": "NOMINAL",
+      "label": "100% Nominal",
+      "massIn_tph": 0,
+      "massOut_tph": 0,
+      "heating_MW": 27.78,
+      "cooling_MW": 14.05,
+      "power_kW": 9434,
+      "maxVel_ms": 18.2
+    },
+    {
+      "caseId": "TURNUP_120",
+      "label": "120% Turnup",
+      "massIn_tph": 0,
+      "massOut_tph": 0,
+      "heating_MW": 33.33,
+      "cooling_MW": 16.87,
+      "power_kW": 11318,
+      "maxVel_ms": 22.7
+    }
+  ],
+  "balance": {
+    "massIn_tph": 0,
+    "massOut_tph": 0,
+    "heating_MW": 27.78,
+    "cooling_MW": 14.05,
+    "netPower_kW": 9434,
+    "maxTemp_C": 127,
+    "maxPress_bara": 181.50000000000003
+  },
+  "stats": {
+    "equipmentCount": 23,
+    "internalStreamCount": 22,
+    "opcCount": 0,
+    "nodeCount": 26,
+    "edgeCount": 39
+  }
+}

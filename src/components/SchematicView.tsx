@@ -1,5 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getCaseDef, getPackageColor } from '../engine/plantRegistry';
+import { DrawingTheme, useDrawingTheme } from '../engine/drawingThemes';
+import {
+  computeCollisionFreeSchematicLayout,
+  FULL_SHEET_H,
+  FULL_SHEET_W,
+} from '../engine/schematicLayout';
+import { DrawingThemeSelector } from './DrawingThemeSelector';
 import { EquipmentNode, SolvedPlantModel, StreamEdge, SubPackageId } from '../engine/types';
 import {
   buildRevisionCloudPath,
@@ -66,27 +73,27 @@ interface SchematicViewProps {
   highlightPackage: SubPackageId | null;
 }
 
-const CANVAS_W = 1180;
-const CANVAS_H = 640;
+const CANVAS_W = FULL_SHEET_W;
+const CANVAS_H = FULL_SHEET_H;
 
-function getLineStroke(s: StreamEdge, isPID: boolean): string {
-  if (!s.activeInCase) return '#475569';
-  if (s.isReliefLine) return '#ef4444';
-  if (s.status === 'critical') return '#ef4444';
+function getLineStroke(s: StreamEdge, isPID: boolean, isLight = false): string {
+  if (!s.activeInCase) return isLight ? '#94a3b8' : '#475569';
+  if (s.isReliefLine) return '#dc2626';
+  if (s.status === 'critical') return '#dc2626';
   if (isPID) {
-    if (s.phase === 'Steam') return '#fb923c';
-    if (s.phase === 'Utility') return '#22d3ee';
-    if (s.phase === 'Gas') return '#cbd5e1';
-    return '#60a5fa';
+    if (s.phase === 'Steam') return isLight ? '#c2410c' : '#fb923c';
+    if (s.phase === 'Utility') return isLight ? '#0e7490' : '#22d3ee';
+    if (s.phase === 'Gas') return isLight ? '#334155' : '#cbd5e1';
+    return isLight ? '#1d4ed8' : '#60a5fa';
   }
-  if (s.phase === 'Hydrogen') return '#c084fc';
-  if (s.phase === 'Syngas') return '#f59e0b';
-  if (s.phase === 'Hydrocarbon') return '#ec4899';
-  if (s.phase === 'Steam') return s.id === 'S-15' ? '#c084fc' : '#f97316';
-  if (s.phase === 'Utility') return s.id === 'S-16' ? '#a855f7' : '#06b6d4';
-  if (s.lineNumber.includes('-RA-')) return '#14b8a6';
-  if (s.lineNumber.includes('-LA-')) return '#38bdf8';
-  return '#94a3b8';
+  if (s.phase === 'Hydrogen') return isLight ? '#7e22ce' : '#c084fc';
+  if (s.phase === 'Syngas') return isLight ? '#b45309' : '#f59e0b';
+  if (s.phase === 'Hydrocarbon') return isLight ? '#be185d' : '#ec4899';
+  if (s.phase === 'Steam') return s.id === 'S-15' ? (isLight ? '#7e22ce' : '#c084fc') : isLight ? '#c2410c' : '#f97316';
+  if (s.phase === 'Utility') return s.id === 'S-16' ? (isLight ? '#6d28d9' : '#a855f7') : isLight ? '#0e7490' : '#06b6d4';
+  if (s.lineNumber.includes('-RA-')) return isLight ? '#0f766e' : '#14b8a6';
+  if (s.lineNumber.includes('-LA-')) return isLight ? '#0369a1' : '#38bdf8';
+  return isLight ? '#334155' : '#94a3b8';
 }
 
 function renderEquipmentSymbol(
@@ -94,18 +101,19 @@ function renderEquipmentSymbol(
   pkgColor: string,
   isSelected: boolean,
   isPID: boolean,
-  isBypassed: boolean
+  isBypassed: boolean,
+  theme: DrawingTheme
 ) {
   const stroke = isSelected
-    ? '#fbbf24'
+    ? theme.selectedStroke
     : eq.status === 'critical'
-    ? '#ef4444'
+    ? '#dc2626'
     : eq.status === 'warning'
-    ? '#f59e0b'
+    ? '#d97706'
     : isPID
-    ? '#e2e8f0'
+    ? theme.equipStrokeDefault
     : pkgColor;
-  const fill = isBypassed ? '#1e293b' : isPID ? '#0f172a' : '#111827';
+  const fill = isBypassed ? (theme.isLight ? '#e2e8f0' : '#1e293b') : theme.equipFill;
   const sw = isSelected ? 2.8 : 1.8;
 
   switch (eq.kind) {
@@ -284,6 +292,7 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
   highlightPackage,
 }) => {
   const isPID = mode === 'PID';
+  const [theme, setThemeId] = useDrawingTheme();
   const svgRef = useRef<SVGSVGElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -363,14 +372,13 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
     };
   }, [model.plantId, model.plantCode, mode]);
 
-  // Effective equipment positions (base SSOT pfdPos + user drag overrides)
-  const effectiveEqPos = useMemo(() => {
-    const map: Record<string, Point2D> = {};
-    for (const eq of equipment) {
-      map[eq.id] = eqPosOverrides[eq.id] ?? eq.pfdPos;
-    }
-    return map;
-  }, [equipment, eqPosOverrides]);
+  // Collision-free wide-format (1800 x 980) full-plant layout + user drag overrides
+  const layoutResult = useMemo(
+    () => computeCollisionFreeSchematicLayout(equipment, streams, isPID, eqPosOverrides),
+    [equipment, streams, isPID, eqPosOverrides]
+  );
+  const effectiveEqPos = layoutResult.eqPos;
+  const streamPlacements = layoutResult.streamPlacements;
 
   const eqMap = useMemo(() => Object.fromEntries(equipment.map((e) => [e.id, e])), [equipment]);
 
@@ -1275,6 +1283,8 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
               <Maximize2 className="w-3.5 h-3.5" />
             </button>
           </div>
+
+          <DrawingThemeSelector activeThemeId={theme.id} onChange={setThemeId} />
         </div>
 
         {/* Layer toggles + Save + Export Menu */}
@@ -1345,7 +1355,12 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
                 <button
                   onClick={() => {
                     if (svgRef.current) {
-                      exportCleanRedlinedSVG(svgRef.current, `SuperChE_${model.plantCode}_${mode}_${model.activeCaseId}_Redlined.svg`);
+                      exportCleanRedlinedSVG(
+                        svgRef.current,
+                        `SuperChE_${model.plantCode}_${mode}_${model.activeCaseId}_Redlined.svg`,
+                        CANVAS_W,
+                        CANVAS_H
+                      );
                     }
                     setExportMenuOpen(false);
                   }}
@@ -1356,7 +1371,13 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
                 <button
                   onClick={() => {
                     if (svgRef.current) {
-                      exportCleanRedlinedPNG(svgRef.current, `SuperChE_${model.plantCode}_${mode}_${model.activeCaseId}_Redlined.png`);
+                      exportCleanRedlinedPNG(
+                        svgRef.current,
+                        `SuperChE_${model.plantCode}_${mode}_${model.activeCaseId}_Redlined.png`,
+                        CANVAS_W,
+                        CANVAS_H,
+                        theme.canvasBg
+                      );
                     }
                     setExportMenuOpen(false);
                   }}
@@ -1604,7 +1625,10 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
       )}
 
       {/* ================= MAIN INTERACTIVE ZOOM/PAN SVG CANVAS ================= */}
-      <div className="flex-1 min-h-0 relative overflow-hidden bg-[#050a14] flex items-center justify-center p-1.5">
+      <div
+        className="flex-1 min-h-0 relative overflow-hidden flex items-center justify-center p-1.5"
+        style={{ backgroundColor: theme.outerBg }}
+      >
         <svg
           ref={svgRef}
           id="superche-schematic-svg"
@@ -1613,14 +1637,15 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
-          className={`w-full h-full rounded-lg border border-slate-800 bg-[#070d19] shadow-2xl touch-none ${cursorClass}`}
+          style={{ backgroundColor: theme.canvasBg, borderColor: theme.borderColor }}
+          className={`w-full h-full rounded-lg border shadow-2xl touch-none ${cursorClass}`}
         >
           <defs>
             <pattern id="pid-grid" width="24" height="24" patternUnits="userSpaceOnUse">
-              <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#1e293b" strokeWidth="0.6" />
+              <path d="M 24 0 L 0 0 0 24" fill="none" stroke={theme.gridColor} strokeWidth="0.6" />
             </pattern>
             <marker id="arrow-std" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-              <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#94a3b8" />
+              <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill={theme.arrowFill} />
             </marker>
             <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
               <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#ef4444" />
@@ -1629,7 +1654,8 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
 
           {/* Zoom & Pan Viewport Group */}
           <g data-viewport-transform="true" transform={`translate(${pan.x}, ${pan.y}) scale(${zoom})`}>
-            <rect width={CANVAS_W} height={CANVAS_H} fill="url(#pid-grid)" stroke="#1e293b" strokeWidth={1.2} />
+            <rect width={CANVAS_W} height={CANVAS_H} fill={theme.canvasBg} />
+            <rect width={CANVAS_W} height={CANVAS_H} fill="url(#pid-grid)" stroke={theme.innerBorderColor} strokeWidth={1.2} />
 
             {/* Package Battery-Limit Zones */}
             {showPackages &&
@@ -1649,9 +1675,18 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
                       strokeWidth={isFocus ? 2 : 1.2}
                       strokeDasharray="6 4"
                     />
+                    <rect
+                      x={minX + 6}
+                      y={minY + 4}
+                      width={Math.max(120, (`PKG: ${pkg.shortName.toUpperCase()} [${pkg.id}]`).length * 6.4 + 12)}
+                      height={16}
+                      rx={3}
+                      fill={theme.pillBg}
+                      fillOpacity={0.92}
+                    />
                     <text
-                      x={minX + 8}
-                      y={minY + 14}
+                      x={minX + 11}
+                      y={minY + 15}
                       fill={pkg.color}
                       fontSize={10}
                       fontFamily="JetBrains Mono, monospace"
@@ -1663,23 +1698,17 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
                 );
               })}
 
-            {/* Streams / Pipes */}
+            {/* Streams / Pipes (Collision-Free Label & Valve Placements) */}
             {streams.map((s) => {
               const a = eqMap[s.fromId];
               const b = eqMap[s.toId];
               if (!a || !b) return null;
-              const posA = effectiveEqPos[a.id] ?? a.pfdPos;
-              const posB = effectiveEqPos[b.id] ?? b.pfdPos;
+              const pl = streamPlacements[s.id];
+              if (!pl) return null;
 
               const isSelected = selectedType === 'stream' && selectedId === s.id;
-              const stroke = isSelected ? '#fbbf24' : getLineStroke(s, isPID);
-              const midX = (posA.x + posB.x) / 2;
-              const midY = (posA.y + posB.y) / 2;
-
-              const pathD =
-                Math.abs(posA.y - posB.y) < 25
-                  ? `M ${posA.x} ${posA.y} L ${posB.x} ${posB.y}`
-                  : `M ${posA.x} ${posA.y} L ${midX} ${posA.y} L ${midX} ${posB.y} L ${posB.x} ${posB.y}`;
+              const stroke = isSelected ? theme.selectedStroke : getLineStroke(s, isPID, theme.isLight);
+              const labelDist = Math.hypot(pl.x - pl.valveX, pl.y - pl.valveY);
 
               return (
                 <g
@@ -1693,9 +1722,9 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
                   }}
                   opacity={!s.activeInCase ? 0.3 : 1}
                 >
-                  <path d={pathD} fill="none" stroke="transparent" strokeWidth={12} />
+                  <path d={pl.pathD} fill="none" stroke="transparent" strokeWidth={12} />
                   <path
-                    d={pathD}
+                    d={pl.pathD}
                     fill="none"
                     stroke={stroke}
                     strokeWidth={isSelected ? 3.5 : s.isReliefLine && s.activeInCase ? 3 : 2}
@@ -1704,25 +1733,27 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
                   />
 
                   {isPID && s.controlValveTag && (
-                    <g transform={`translate(${midX}, ${midY})`}>
+                    <g transform={`translate(${pl.valveX}, ${pl.valveY})`}>
                       <polygon points="-7,-5 0,0 -7,5" fill="#0f172a" stroke={stroke} strokeWidth={1.4} />
                       <polygon points="7,-5 0,0 7,5" fill="#0f172a" stroke={stroke} strokeWidth={1.4} />
                       <line x1={0} y1={0} x2={0} y2={-9} stroke={stroke} strokeWidth={1.3} />
                       <path d="M -6 -9 A 6 6 0 0 1 6 -9 Z" fill="#0f172a" stroke={stroke} strokeWidth={1.3} />
-                      <text y={14} textAnchor="middle" fill="#cbd5e1" fontSize={8} fontFamily="JetBrains Mono, monospace">
+                      <rect x={-24} y={7} width={48} height={11} rx={2} fill="#070d19" fillOpacity={0.9} />
+                      <text y={15} textAnchor="middle" fill="#fcd34d" fontSize={7.8} fontWeight="bold" fontFamily="JetBrains Mono, monospace">
                         {s.controlValveTag}
                       </text>
                     </g>
                   )}
 
                   {s.isTiePoint && s.tiePointId && (
-                    <g transform={`translate(${midX}, ${posA.y !== posB.y ? midY - 16 : midY})`}>
-                      <polygon points="0,-9 9,0 0,9 -9,0" fill="#f59e0b" stroke="#fef3c7" strokeWidth={1.2} />
+                    <g transform={`translate(${pl.tpX}, ${pl.tpY})`}>
+                      <polygon points="0,-8 8,0 0,8 -8,0" fill="#f59e0b" stroke="#fef3c7" strokeWidth={1.1} />
+                      <rect x={-18} y={-20} width={36} height={10} rx={2} fill="#070d19" fillOpacity={0.9} />
                       <text
                         y={-12}
                         textAnchor="middle"
                         fill="#fcd34d"
-                        fontSize={8.5}
+                        fontSize={8}
                         fontWeight="bold"
                         fontFamily="JetBrains Mono, monospace"
                       >
@@ -1731,14 +1762,28 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
                     </g>
                   )}
 
+                  {/* Subtle dashed leader if label was nudged to avoid collision */}
+                  {((isPID) || showCallouts) && labelDist > 18 && labelDist < 160 && (
+                    <line
+                      x1={pl.valveX}
+                      y1={pl.valveY}
+                      x2={pl.x}
+                      y2={pl.y}
+                      stroke={stroke}
+                      strokeOpacity={0.4}
+                      strokeWidth={0.8}
+                      strokeDasharray="2 2"
+                    />
+                  )}
+
                   {isPID ? (
-                    <g transform={`translate(${midX}, ${posA.y - 5})`}>
-                      <rect x={-46} y={-8} width={92} height={13} rx={2} fill="#0b1120" fillOpacity={0.85} />
+                    <g transform={`translate(${pl.x}, ${pl.y})`}>
+                      <rect x={-46} y={-6.5} width={92} height={13} rx={2} fill={theme.pillBg} fillOpacity={0.94} stroke={isSelected ? theme.selectedStroke : theme.pillStroke} strokeWidth={0.75} />
                       <text
                         textAnchor="middle"
-                        y={1}
-                        fill={isSelected ? '#fbbf24' : '#94a3b8'}
-                        fontSize={7.8}
+                        y={2}
+                        fill={isSelected ? theme.selectedStroke : theme.tagColor}
+                        fontSize={6.5}
                         fontFamily="JetBrains Mono, monospace"
                       >
                         {s.lineNumber}
@@ -1746,32 +1791,33 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
                     </g>
                   ) : (
                     showCallouts && (
-                      <g transform={`translate(${midX}, ${midY})`}>
+                      <g transform={`translate(${pl.x}, ${pl.y})`}>
                         <rect
-                          x={-34}
-                          y={-15}
-                          width={68}
-                          height={24}
-                          rx={3}
-                          fill="#0f172a"
-                          stroke={isSelected ? '#fbbf24' : stroke}
-                          strokeWidth={1}
+                          x={-33}
+                          y={-10}
+                          width={66}
+                          height={20}
+                          rx={2.5}
+                          fill={theme.pillBg}
+                          fillOpacity={0.95}
+                          stroke={isSelected ? theme.selectedStroke : stroke}
+                          strokeWidth={0.85}
                         />
                         <text
-                          y={-4}
+                          y={-1.5}
                           textAnchor="middle"
-                          fill="#f8fafc"
-                          fontSize={8.2}
+                          fill={theme.tagColor}
+                          fontSize={6.8}
                           fontWeight="bold"
                           fontFamily="JetBrains Mono, monospace"
                         >
-                          {s.id} · {s.massFlow_tph} t/h
+                          {s.id} · {s.massFlow_tph}t/h
                         </text>
                         <text
-                          y={6}
+                          y={6.5}
                           textAnchor="middle"
-                          fill="#94a3b8"
-                          fontSize={7.4}
+                          fill={theme.subTextColor}
+                          fontSize={6}
                           fontFamily="JetBrains Mono, monospace"
                         >
                           {s.temp_C}°C | {s.pressure_bara}b
@@ -1783,31 +1829,34 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
               );
             })}
 
-            {/* Plant-Aware Feed & Export Boundary Callouts */}
-            <g transform="translate(14, 210)">
-              <text fill="#94a3b8" fontSize={9.5} fontWeight="bold" fontFamily="JetBrains Mono, monospace">
+            {/* Plant-Aware Feed & Export Boundary Callouts (Anchored cleanly in Left/Right Margins) */}
+            <g transform="translate(14, 340)">
+              <rect x={-4} y={-16} width={104} height={38} rx={4} fill="#0b1222" fillOpacity={0.92} stroke="#334155" strokeWidth={1} />
+              <text x={4} y={-2} fill="#38bdf8" fontSize={8.8} fontWeight="bold" fontFamily="JetBrains Mono, monospace">
                 {model.plantId === 'NANO_CU'
-                  ? 'CUCL2 + NABH4 IN'
+                  ? 'CUCL2+NABH4 IN'
                   : model.plantId === 'BIOGAS_SAF'
                   ? 'RAW BIOGAS IN'
                   : model.plantId === 'DAC_TSA'
                   ? 'AMBIENT AIR IN'
                   : 'FLUE GAS IN'}
               </text>
-              <text y={12} fill="#64748b" fontSize={8.5} fontFamily="JetBrains Mono, monospace">
-                {model.feedLabel}
+              <text x={4} y={12} fill="#94a3b8" fontSize={7.6} fontFamily="JetBrains Mono, monospace">
+                {model.feedLabel.length > 18 ? model.feedLabel.slice(0, 17) + '…' : model.feedLabel}
               </text>
             </g>
-            {model.plantId === 'AMINE_CO2CCS' && (
-              <g transform="translate(310, 128)">
-                <line x1={0} y1={54} x2={0} y2={12} stroke="#94a3b8" strokeWidth={2} markerEnd="url(#arrow-std)" />
-                <text x={8} y={24} fill="#38bdf8" fontSize={9} fontWeight="bold" fontFamily="JetBrains Mono, monospace">
+            {model.plantId === 'AMINE_CO2CCS' && effectiveEqPos['C-102'] && (
+              <g transform={`translate(${effectiveEqPos['C-102'].x}, ${effectiveEqPos['C-102'].y - 96})`}>
+                <line x1={0} y1={34} x2={0} y2={2} stroke="#94a3b8" strokeWidth={1.8} markerEnd="url(#arrow-std)" />
+                <rect x={6} y={-8} width={132} height={15} rx={3} fill="#070d19" fillOpacity={0.92} />
+                <text x={10} y={3} fill="#38bdf8" fontSize={8.8} fontWeight="bold" fontFamily="JetBrains Mono, monospace">
                   TREATED GAS TO STACK
                 </text>
               </g>
             )}
-            <g transform="translate(1055, 172)">
-              <text x={0} y={0} fill="#f472b6" fontSize={9} fontWeight="bold" fontFamily="JetBrains Mono, monospace">
+            <g transform={`translate(${CANVAS_W - 134}, 250)`}>
+              <rect x={-4} y={-16} width={128} height={38} rx={4} fill="#0b1222" fillOpacity={0.92} stroke="#ec4899" strokeOpacity={0.5} strokeWidth={1} />
+              <text x={4} y={-2} fill="#f472b6" fontSize={8.8} fontWeight="bold" fontFamily="JetBrains Mono, monospace">
                 {model.plantId === 'NANO_CU'
                   ? 'NANO-CU PRODUCT'
                   : model.plantId === 'BIOGAS_SAF'
@@ -1816,7 +1865,7 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
                   ? `PIPELINE ${model.basis.pipelineExportP_bara}b`
                   : 'LIQUID CO₂ -28°C'}
               </text>
-              <text x={0} y={12} fill="#a7f3d0" fontSize={8.2} fontFamily="JetBrains Mono, monospace">
+              <text x={4} y={12} fill="#a7f3d0" fontSize={8} fontFamily="JetBrains Mono, monospace">
                 {model.productLabel}
               </text>
             </g>
@@ -1866,36 +1915,48 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
                       strokeDasharray="3 3"
                     />
                   )}
-                  {renderEquipmentSymbol(eq, pkgCol, isSelected, isPID, isBypassed)}
+                  <g transform="scale(0.80)">
+                    {renderEquipmentSymbol(eq, pkgCol, isSelected, isPID, isBypassed, theme)}
+                  </g>
 
+                  {/* Crisp compact pill behind equipment tag & name so crossing pipes never obscure labels */}
+                  <rect
+                    x={-44}
+                    y={eq.kind === 'column' ? 44 : eq.kind === 'reactor' ? 30 : 19}
+                    width={88}
+                    height={20}
+                    rx={2.5}
+                    fill={theme.pillBg}
+                    fillOpacity={0.93}
+                  />
                   <text
-                    y={eq.kind === 'column' ? 66 : 34}
+                    y={eq.kind === 'column' ? 53 : eq.kind === 'reactor' ? 39 : 28}
                     textAnchor="middle"
-                    fill={isSelected ? '#fbbf24' : '#f8fafc'}
-                    fontSize={10.5}
+                    fill={isSelected ? theme.selectedStroke : theme.tagColor}
+                    fontSize={8.6}
                     fontWeight="bold"
                     fontFamily="JetBrains Mono, monospace"
                   >
                     {eq.tag}
                   </text>
-                  <text y={eq.kind === 'column' ? 77 : 44} textAnchor="middle" fill="#94a3b8" fontSize={8.2}>
-                    {eq.name.length > 22 ? eq.name.slice(0, 21) + '…' : eq.name}
+                  <text y={eq.kind === 'column' ? 61.5 : eq.kind === 'reactor' ? 47.5 : 36.5} textAnchor="middle" fill={theme.subTextColor} fontSize={6.6}>
+                    {eq.name.length > 20 ? eq.name.slice(0, 19) + '…' : eq.name}
                   </text>
 
                   {isPID &&
                     showInstruments &&
                     eq.instruments.slice(0, 2).map((inst, idx) => {
-                      const ix = eq.kind === 'column' ? -42 : -36 + idx * 72;
-                      const iy = eq.kind === 'column' ? -30 + idx * 28 : -34;
+                      const ix = eq.kind === 'column' ? -36 : -28 + idx * 56;
+                      const iy = eq.kind === 'column' ? -24 + idx * 22 : -27;
                       return (
                         <g key={inst}>
-                          <line x1={0} y1={0} x2={ix} y2={iy} stroke="#475569" strokeDasharray="3 2" strokeWidth={0.9} />
-                          <circle cx={ix} cy={iy} r={11.5} fill="#0f172a" stroke="#38bdf8" strokeWidth={1.1} />
-                          <line x1={ix - 11} y1={iy} x2={ix + 11} y2={iy} stroke="#38bdf8" strokeWidth={0.7} />
-                          <text x={ix} y={iy - 2} textAnchor="middle" fill="#e0f2fe" fontSize={6.8} fontFamily="JetBrains Mono, monospace">
+                          <line x1={0} y1={0} x2={ix} y2={iy} stroke={theme.mutedTextColor} strokeDasharray="3 2" strokeWidth={0.85} />
+                          <circle cx={ix} cy={iy} r={9} fill={theme.bubbleFill} stroke={theme.bubbleStroke} strokeWidth={1} />
+                          <line x1={ix - 8.5} y1={iy} x2={ix + 8.5} y2={iy} stroke={theme.bubbleStroke} strokeWidth={0.6} />
+                          <text x={ix} y={iy - 1.2} textAnchor="middle" fill={theme.bubbleText} fontSize={5.6} fontFamily="JetBrains Mono, monospace">
                             {inst.split('-')[0]}
                           </text>
-                          <text x={ix} y={iy + 7.5} textAnchor="middle" fill="#7dd3fc" fontSize={6.5} fontFamily="JetBrains Mono, monospace">
+                          <text x={ix} y={iy + 6} textAnchor="middle" fill={theme.bubbleSubText} fontSize={5.3} fontFamily="JetBrains Mono, monospace">
                             {inst.split('-')[1] ?? ''}
                           </text>
                         </g>
@@ -1924,9 +1985,9 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
             })}
 
             {/* Bottom Engineering Title Strip inside SVG */}
-            <g transform="translate(14, 622)">
-              <text fill="#64748b" fontSize={9} fontFamily="JetBrains Mono, monospace">
-                SUPERCHE SSOT {mode} · {model.plantCode} ({model.productLabel}) · CASE: {activeCase.label.toUpperCase()} · REDLINES: {markups.length}
+            <g transform={`translate(18, ${CANVAS_H - 16})`}>
+              <text fill="#64748b" fontSize={10} fontFamily="JetBrains Mono, monospace">
+                SUPERCHE SSOT {mode} (ANSI-D 1800×980 COLLISION-FREE) · {model.plantCode} ({model.productLabel}) · CASE: {activeCase.label.toUpperCase()} · REDLINES: {markups.length}
               </text>
             </g>
 

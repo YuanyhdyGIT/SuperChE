@@ -1,0 +1,305 @@
+{
+  "plantId": "BIOGAS_SAF",
+  "plantCode": "Biogas-SAF",
+  "primaryMetricLabel": "Minimum SAF Selling Price (MFSP)",
+  "primaryMetricUnit": "$/gal",
+  "primaryMetricGross": 4.66,
+  "primaryMetricNet": 3.16,
+  "mspAt10PctIRR_Gross": 5.3,
+  "mspAt10PctIRR_Net": 3.8,
+  "npvAt10Pct_MUSD": 116.46,
+  "secondaryMetricLabel": "Volumetric & Mass SAF Cost",
+  "secondaryMetricValue": "$1.23 /L · $1,619 /t SAF",
+  "effectiveCapex_MUSD": 122.54,
+  "annualizedCapex_MUSD": 12.48,
+  "annualFixedOpex_MUSD": 4.9,
+  "annualVarOpex_MUSD": 20.43,
+  "annualCreditsRevenue_MUSD": 17.56,
+  "annualGrossRevenue_MUSD": 59.24,
+  "annualNetOperatingCF_MUSD": 28.07,
+  "crf": 0.1019,
+  "operatingHours_yr": 7884,
+  "annualPrimaryOutput": 6412627,
+  "annualPrimaryOutputLabel": "6.41M gal/yr (24.27M L/yr)",
+  "annualCoProductText": "Co-products: 1.39M gal/yr RD + 1.18M gal/yr Naphtha",
+  "npv_MUSD": 153.09,
+  "irr_pct": 22.5,
+  "simplePayback_yr": 4.4,
+  "discountedPayback_yr": 5.6,
+  "costBreakdown": [
+    {
+      "id": "capex",
+      "label": "Annualized CAPEX",
+      "annual_MUSD": 12.48,
+      "unitCost": 1.95,
+      "color": "#3b82f6"
+    },
+    {
+      "id": "biogas",
+      "label": "Biogas Feedstock",
+      "annual_MUSD": 11.24,
+      "unitCost": 1.75,
+      "color": "#10b981"
+    },
+    {
+      "id": "elec",
+      "label": "Electricity (PEM + BoP)",
+      "annual_MUSD": 5.95,
+      "unitCost": 0.93,
+      "color": "#eab308"
+    },
+    {
+      "id": "cat",
+      "label": "Catalysts & Utilities",
+      "annual_MUSD": 3.25,
+      "unitCost": 0.51,
+      "color": "#06b6d4"
+    },
+    {
+      "id": "fom",
+      "label": "Fixed O&M & Labor",
+      "annual_MUSD": 4.9,
+      "unitCost": 0.76,
+      "color": "#8b5cf6"
+    },
+    {
+      "id": "coprod",
+      "label": "Diesel + Naphtha Credit",
+      "annual_MUSD": -7.94,
+      "unitCost": -1.24,
+      "color": "#14b8a6",
+      "isCredit": true
+    },
+    {
+      "id": "45z",
+      "label": "45Z / LCFS Credit",
+      "annual_MUSD": -9.62,
+      "unitCost": -1.5,
+      "color": "#22c55e",
+      "isCredit": true
+    }
+  ],
+  "lcaMetricLabel": "Well-to-Wake Carbon Intensity",
+  "lcaMetricUnit": "gCO₂e/MJ",
+  "lcaMetricValue": 21.4,
+  "lcaBaselineValue": 89,
+  "ghgReduction_pct": 75.9,
+  "annualNetAbatement_ktCO2e": 75.69,
+  "abatementCost_USD_tCO2e": 218.4,
+  "complianceBadge": "CORSIA + IRA 45Z + EU ReFuelEU Qualified (≥70% GHG Cut)",
+  "compliancePass": true,
+  "lcaBreakdown": [
+    {
+      "id": "feed",
+      "label": "Biogas Upstream / Avoided CH₄",
+      "value": 15.1,
+      "annual_ktCO2e": 16.93,
+      "color": "#f97316"
+    },
+    {
+      "id": "elec",
+      "label": "Electricity (PEM H₂ & Plant)",
+      "value": 3,
+      "annual_ktCO2e": 3.31,
+      "color": "#eab308"
+    },
+    {
+      "id": "chem",
+      "label": "Catalysts, Upgrading & T&D",
+      "value": 2.4,
+      "annual_ktCO2e": 2.69,
+      "color": "#06b6d4"
+    },
+    {
+      "id": "emb",
+      "label": "Embodied CAPEX Carbon",
+      "value": 1,
+      "annual_ktCO2e": 1.1,
+      "color": "#64748b"
+    }
+  ],
+  "cashFlows": [
+    {
+      "year": 0,
+      "cashFlow_MUSD": -122.54,
+      "cumCashFlow_MUSD": -122.54,
+      "cumDiscounted_MUSD": -122.54
+    },
+    {
+      "year": 1,
+      "cashFlow_MUSD": 28.07,
+      "cumCashFlow_MUSD": -94.47,
+      "cumDiscounted_MUSD": -96.55
+    },
+    {
+      "year": 2,
+      "cashFlow_MUSD": 28.07,
+      "cumCashFlow_MUSD": -66.39,
+      "cumDiscounted_MUSD": -72.48
+    },
+    {
+      "year": 3,
+      "cashFlow_MUSD": 28.07,
+      "cumCashFlow_MUSD": -38.32,
+      "cumDiscounted_MUSD": -50.19
+    },
+    {
+      "year": 4,
+      "cashFlow_MUSD": 28.07,
+      "cumCashFlow_MUSD": -10.25,
+      "cumDiscounted_MUSD": -29.56
+    },
+    {
+      "year": 5,
+      "cashFlow_MUSD": 28.07,
+      "cumCashFlow_MUSD": 17.83,
+      "cumDiscounted_MUSD": -10.45
+    },
+    {
+      "year": 6,
+      "cashFlow_MUSD": 28.07,
+      "cumCashFlow_MUSD": 45.9,
+      "cumDiscounted_MUSD": 7.24
+    },
+    {
+      "year": 7,
+      "cashFlow_MUSD": 28.07,
+      "cumCashFlow_MUSD": 73.97,
+      "cumDiscounted_MUSD": 23.62
+    },
+    {
+      "year": 8,
+      "cashFlow_MUSD": 28.07,
+      "cumCashFlow_MUSD": 102.04,
+      "cumDiscounted_MUSD": 38.79
+    },
+    {
+      "year": 9,
+      "cashFlow_MUSD": 28.07,
+      "cumCashFlow_MUSD": 130.12,
+      "cumDiscounted_MUSD": 52.83
+    },
+    {
+      "year": 10,
+      "cashFlow_MUSD": 28.07,
+      "cumCashFlow_MUSD": 158.19,
+      "cumDiscounted_MUSD": 65.83
+    },
+    {
+      "year": 11,
+      "cashFlow_MUSD": 28.07,
+      "cumCashFlow_MUSD": 186.26,
+      "cumDiscounted_MUSD": 77.87
+    },
+    {
+      "year": 12,
+      "cashFlow_MUSD": 28.07,
+      "cumCashFlow_MUSD": 214.34,
+      "cumDiscounted_MUSD": 89.02
+    },
+    {
+      "year": 13,
+      "cashFlow_MUSD": 28.07,
+      "cumCashFlow_MUSD": 242.41,
+      "cumDiscounted_MUSD": 99.34
+    },
+    {
+      "year": 14,
+      "cashFlow_MUSD": 28.07,
+      "cumCashFlow_MUSD": 270.48,
+      "cumDiscounted_MUSD": 108.9
+    },
+    {
+      "year": 15,
+      "cashFlow_MUSD": 28.07,
+      "cumCashFlow_MUSD": 298.56,
+      "cumDiscounted_MUSD": 117.75
+    },
+    {
+      "year": 16,
+      "cashFlow_MUSD": 28.07,
+      "cumCashFlow_MUSD": 326.63,
+      "cumDiscounted_MUSD": 125.95
+    },
+    {
+      "year": 17,
+      "cashFlow_MUSD": 28.07,
+      "cumCashFlow_MUSD": 354.7,
+      "cumDiscounted_MUSD": 133.53
+    },
+    {
+      "year": 18,
+      "cashFlow_MUSD": 28.07,
+      "cumCashFlow_MUSD": 382.78,
+      "cumDiscounted_MUSD": 140.56
+    },
+    {
+      "year": 19,
+      "cashFlow_MUSD": 28.07,
+      "cumCashFlow_MUSD": 410.85,
+      "cumDiscounted_MUSD": 147.06
+    },
+    {
+      "year": 20,
+      "cashFlow_MUSD": 28.07,
+      "cumCashFlow_MUSD": 438.92,
+      "cumDiscounted_MUSD": 153.09
+    }
+  ],
+  "sensitivity": [
+    {
+      "parameter": "CAPEX / TIC (±25%)",
+      "lowLabel": "-25% CAPEX",
+      "highLabel": "+25% CAPEX",
+      "lowMetric": 3.98,
+      "highMetric": 5.34,
+      "baseMetric": 4.66,
+      "swing": 1.36
+    },
+    {
+      "parameter": "Biogas Feedstock (±25%)",
+      "lowLabel": "$5.25/MMBtu",
+      "highLabel": "$8.75/MMBtu",
+      "lowMetric": 4.22,
+      "highMetric": 5.1,
+      "baseMetric": 4.66,
+      "swing": 0.88
+    },
+    {
+      "parameter": "WACC / Discount Rate (±25%)",
+      "lowLabel": "6% WACC",
+      "highLabel": "10% WACC",
+      "lowMetric": 4.38,
+      "highMetric": 4.96,
+      "baseMetric": 4.66,
+      "swing": 0.58
+    },
+    {
+      "parameter": "Capacity Factor (±10% abs)",
+      "lowLabel": "98% CF",
+      "highLabel": "80% CF",
+      "lowMetric": 4.44,
+      "highMetric": 5,
+      "baseMetric": 4.66,
+      "swing": 0.56
+    },
+    {
+      "parameter": "Electricity Price (±25%)",
+      "lowLabel": "$33.8/MWh",
+      "highLabel": "$56.3/MWh",
+      "lowMetric": 4.43,
+      "highMetric": 4.89,
+      "baseMetric": 4.66,
+      "swing": 0.46
+    },
+    {
+      "parameter": "Fixed O&M % CAPEX (±25%)",
+      "lowLabel": "3%/yr",
+      "highLabel": "5%/yr",
+      "lowMetric": 4.47,
+      "highMetric": 4.85,
+      "baseMetric": 4.66,
+      "swing": 0.38
+    }
+  ]
+}

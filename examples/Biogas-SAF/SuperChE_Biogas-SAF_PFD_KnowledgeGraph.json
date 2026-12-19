@@ -1,0 +1,4271 @@
+{
+  "schema": "superche-pfd-kg/v1",
+  "plantId": "BIOGAS_SAF",
+  "plantCode": "Biogas-SAF",
+  "plantTitle": "Biogas-to-Sustainable Aviation Fuel (Bio-FT SAF) Plant",
+  "activeCaseId": "NOMINAL",
+  "subsystemId": "ALL",
+  "subsystemName": "Full Plant (Biogas-SAF)",
+  "subsystemSummary": null,
+  "generatedAt": "2026-12-19T17:43:34.314Z",
+  "equipment": [
+    {
+      "id": "B-101",
+      "tag": "B-101",
+      "name": "Raw Biogas Feed Blower",
+      "kind": "blower",
+      "subPackage": "BIOGAS_CLEAN",
+      "position": {
+        "x": -22,
+        "y": 0,
+        "z": -5
+      },
+      "pfdPos": {
+        "x": 75,
+        "y": 250
+      },
+      "material": "SS316L",
+      "designPressure_bara": 2,
+      "designTemp_C": 85,
+      "operatingPressure_bara": 1.4,
+      "operatingTemp_C": 42,
+      "duty_MW": 0,
+      "power_kW": 135,
+      "governingCase": "TURNUP_120",
+      "governingReason": "120% biogas feed (12000 Nm³/h) sizes VFD blower.",
+      "capex_kUSD": 225,
+      "geometry": {
+        "length_m": 2.8,
+        "width_m": 2,
+        "height_m": 2.1,
+        "boundingBox": {
+          "width": 3,
+          "height": 2.2,
+          "depth": 2.2
+        }
+      },
+      "parameters": {
+        "Raw Biogas": "10000 Nm³/h",
+        "CH₄ / CO₂": "60% / 39.5%",
+        "Power": "135 kWe"
+      },
+      "formulas": [
+        {
+          "name": "Biogas LHV Input",
+          "expression": "Q_LHV = V_CH4 · 35.8 MJ/Nm³",
+          "result": "59.7 MWth",
+          "governingCase": "NOMINAL"
+        }
+      ],
+      "checks": [
+        {
+          "id": "b-op",
+          "label": "Blower Surge Margin",
+          "value": "45% OK",
+          "limit": "> 15%",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Biogas feed boosting."
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "FT-101",
+        "PT-101",
+        "VFD-101"
+      ],
+      "nozzleCount": 2,
+      "status": "ok"
+    },
+    {
+      "id": "V-101",
+      "tag": "V-101",
+      "name": "H₂S & Siloxane Guard Beds",
+      "kind": "dryer",
+      "subPackage": "BIOGAS_CLEAN",
+      "position": {
+        "x": -16,
+        "y": 0,
+        "z": -5
+      },
+      "pfdPos": {
+        "x": 175,
+        "y": 250
+      },
+      "material": "SS316L / Carbon",
+      "designPressure_bara": 3,
+      "designTemp_C": 90,
+      "operatingPressure_bara": 1.35,
+      "operatingTemp_C": 40,
+      "duty_MW": 0,
+      "power_kW": 15,
+      "governingCase": "TURNUP_120",
+      "governingReason": "Deep H₂S (<0.1 ppmv) & siloxane removal protects Cobalt FT catalyst.",
+      "capex_kUSD": 445,
+      "geometry": {
+        "diameter_m": 1.5,
+        "height_m": 5.8,
+        "boundingBox": {
+          "width": 4,
+          "height": 6,
+          "depth": 2.2
+        }
+      },
+      "parameters": {
+        "Outlet H₂S": "< 0.1 ppmv",
+        "Outlet Siloxanes": "< 0.01 mg/m³",
+        "Beds": "2×100% Lead-Lag Carbon/ZnO"
+      },
+      "formulas": [
+        {
+          "name": "Adsorber GHSV",
+          "expression": "V_bed = Q_biogas / GHSV",
+          "result": "14 m³",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "v101-s",
+          "label": "Sulfur Guard Breakthrough",
+          "value": "< 0.05 ppmv",
+          "limit": "≤ 0.1 ppmv",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Online sulfur analyzer AT-101 active."
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "AT-101",
+        "PDT-101"
+      ],
+      "nozzleCount": 4,
+      "status": "ok"
+    },
+    {
+      "id": "C-101",
+      "tag": "C-101",
+      "name": "CO₂ Membrane Trim Skid",
+      "kind": "vessel",
+      "subPackage": "BIOGAS_CLEAN",
+      "position": {
+        "x": -10,
+        "y": 0,
+        "z": -5
+      },
+      "pfdPos": {
+        "x": 275,
+        "y": 250
+      },
+      "material": "SS316L / Polyimide",
+      "designPressure_bara": 10,
+      "designTemp_C": 75,
+      "operatingPressure_bara": 6.5,
+      "operatingTemp_C": 38,
+      "duty_MW": 0,
+      "power_kW": 65,
+      "governingCase": "TURNUP_120",
+      "governingReason": "Low CO₂ slip (12%) retains biogas CO₂ for Green H₂ e-SAF boost.",
+      "capex_kUSD": 520,
+      "geometry": {
+        "diameter_m": 1.3,
+        "length_m": 4.2,
+        "boundingBox": {
+          "width": 4.4,
+          "height": 2.5,
+          "depth": 2
+        }
+      },
+      "parameters": {
+        "CO₂ Vent Slip": "0.93 t/h",
+        "Clean Biogas Out": "11.22 t/h",
+        "Mode": "CO₂ Retention (e-SAF)"
+      },
+      "formulas": [
+        {
+          "name": "Carbon Retention",
+          "expression": "C_ret = (1 - f_reject) · CO₂_in",
+          "result": "88%",
+          "governingCase": "NOMINAL"
+        }
+      ],
+      "checks": [
+        {
+          "id": "c101-ok",
+          "label": "Membrane ΔP",
+          "value": "5.1 bar",
+          "limit": "≤ 7.0 bar",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Hollow-fiber CO₂ trim skids."
+        }
+      ],
+      "hasBypassValve": true,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "AT-102",
+        "PCV-102"
+      ],
+      "nozzleCount": 3,
+      "status": "ok"
+    },
+    {
+      "id": "K-101",
+      "tag": "K-101",
+      "name": "Biogas Feed Compressor (26b)",
+      "kind": "compressor",
+      "subPackage": "BIOGAS_CLEAN",
+      "position": {
+        "x": -4,
+        "y": 0,
+        "z": -5
+      },
+      "pfdPos": {
+        "x": 375,
+        "y": 250
+      },
+      "material": "SS316L / 17-4PH",
+      "designPressure_bara": 32,
+      "designTemp_C": 165,
+      "operatingPressure_bara": 26,
+      "operatingTemp_C": 115,
+      "duty_MW": 1.72,
+      "power_kW": 1913.8,
+      "governingCase": "TURNUP_120",
+      "governingReason": "120% biogas compression to 26 bara sizes 2297 kWe driver.",
+      "capex_kUSD": 1882,
+      "geometry": {
+        "length_m": 5.2,
+        "width_m": 3.4,
+        "height_m": 3.1,
+        "boundingBox": {
+          "width": 5.4,
+          "height": 3.3,
+          "depth": 3.6
+        }
+      },
+      "parameters": {
+        "Discharge P": "26.0 bara",
+        "Shaft Power": "1914 kWe",
+        "Status": "ONLINE"
+      },
+      "formulas": [
+        {
+          "name": "Polytropic Power",
+          "expression": "W = m · Δh_s / η_is",
+          "result": "1914 kWe",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "k101-chk",
+          "label": "Compressor State",
+          "value": "Normal",
+          "limit": "API 617",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Stable 3-stage compression."
+        }
+      ],
+      "hasBypassValve": true,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "FT-104",
+        "PT-104",
+        "ASV-104",
+        "VT-104"
+      ],
+      "nozzleCount": 4,
+      "status": "ok"
+    },
+    {
+      "id": "R-201",
+      "tag": "R-201",
+      "name": "Biogas Dry/Steam ATR Reformer",
+      "kind": "reactor",
+      "subPackage": "SYNGAS_REF",
+      "position": {
+        "x": 4,
+        "y": 0,
+        "z": -5
+      },
+      "pfdPos": {
+        "x": 495,
+        "y": 245
+      },
+      "material": "Incoloy 800HT / Refract.",
+      "designPressure_bara": 30,
+      "designTemp_C": 960,
+      "operatingPressure_bara": 24.5,
+      "operatingTemp_C": 880,
+      "duty_MW": 16.71,
+      "power_kW": 120,
+      "governingCase": "TURNUP_120",
+      "governingReason": "880°C catalytic reforming of 13.5 t/h biogas sets Incoloy 800HT vessel Ø2.7m.",
+      "capex_kUSD": 3300,
+      "geometry": {
+        "diameter_m": 2.7,
+        "height_m": 13.5,
+        "boundingBox": {
+          "width": 4.1,
+          "height": 13.5,
+          "depth": 4.1
+        }
+      },
+      "parameters": {
+        "Reformer Temp": "880 °C",
+        "Syngas H₂/CO": "2.08",
+        "Syngas Rate": "19.3 t/h",
+        "Diameter × Height": "2.7 × 13.5 m"
+      },
+      "formulas": [
+        {
+          "name": "Dry + Steam Reforming",
+          "expression": "CH₄ + CO₂ ⇌ 2CO + 2H₂  |  CH₄ + H₂O ⇌ CO + 3H₂",
+          "result": "H₂/CO = 2.08",
+          "governingCase": "NOMINAL"
+        }
+      ],
+      "checks": [
+        {
+          "id": "r201-t",
+          "label": "Outlet Reformer Temp",
+          "value": "880 °C",
+          "limit": "840 – 930 °C",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Controls methane slip < 1.5 mol% & prevents carbon coking."
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "TT-201A/B",
+        "PT-201",
+        "AT-201",
+        "BMS-201"
+      ],
+      "nozzleCount": 6,
+      "status": "ok"
+    },
+    {
+      "id": "E-201",
+      "tag": "E-201",
+      "name": "Syngas Waste Heat Boiler (42b)",
+      "kind": "reboiler",
+      "subPackage": "SYNGAS_REF",
+      "position": {
+        "x": 10.5,
+        "y": 0,
+        "z": -5
+      },
+      "pfdPos": {
+        "x": 605,
+        "y": 245
+      },
+      "material": "1.25Cr-0.5Mo / SS321",
+      "designPressure_bara": 48,
+      "designTemp_C": 450,
+      "operatingPressure_bara": 42,
+      "operatingTemp_C": 260,
+      "duty_MW": 11.34,
+      "power_kW": 0,
+      "governingCase": "TURNUP_120",
+      "governingReason": "Quenches 880°C syngas to 260°C generating 13.6 MWth HP steam (42 bara).",
+      "capex_kUSD": 1233,
+      "geometry": {
+        "diameter_m": 1.8,
+        "length_m": 6.2,
+        "boundingBox": {
+          "width": 6.4,
+          "height": 3.1,
+          "depth": 2.4
+        }
+      },
+      "parameters": {
+        "HP Steam Duty": "11.34 MWth",
+        "Steam Pressure": "42 bara (253 °C sat.)",
+        "Syngas Exit T": "260 °C"
+      },
+      "formulas": [
+        {
+          "name": "WHB Steam Recovery",
+          "expression": "Q_WHB = m_syn · Cp · (T_ref - 260)",
+          "result": "11.34 MWth",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "e201-ok",
+          "label": "Metal Dusting Margin",
+          "value": "Safe (260°C exit)",
+          "limit": "Rapid quench",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Fire-tube syngas waste heat boiler."
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "LT-202",
+        "PT-202",
+        "TT-202"
+      ],
+      "nozzleCount": 4,
+      "status": "ok"
+    },
+    {
+      "id": "V-201",
+      "tag": "V-201",
+      "name": "Syngas Quench KO Drum",
+      "kind": "vessel",
+      "subPackage": "SYNGAS_REF",
+      "position": {
+        "x": 15,
+        "y": 0,
+        "z": -5
+      },
+      "pfdPos": {
+        "x": 705,
+        "y": 245
+      },
+      "material": "SS316L",
+      "designPressure_bara": 30,
+      "designTemp_C": 150,
+      "operatingPressure_bara": 23,
+      "operatingTemp_C": 45,
+      "duty_MW": 0,
+      "power_kW": 0,
+      "governingCase": "TURNUP_120",
+      "governingReason": "Knocks out process condensate before FT synthesis.",
+      "capex_kUSD": 145,
+      "geometry": {
+        "diameter_m": 1.4,
+        "length_m": 3.6,
+        "boundingBox": {
+          "width": 3.8,
+          "height": 2.5,
+          "depth": 2
+        }
+      },
+      "parameters": {
+        "Dry Syngas Out": "16.4 t/h",
+        "Operating P": "23.0 bara"
+      },
+      "formulas": [
+        {
+          "name": "Souders-Brown KO",
+          "expression": "v_max = K · √((ρ_L - ρ_V)/ρ_V)",
+          "result": "99.5% demisting",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "v201-ok",
+          "label": "Level Control",
+          "value": "Normal",
+          "limit": "20–80%",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Recycles condensate to BFW."
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "LT-203",
+        "LCV-203"
+      ],
+      "nozzleCount": 4,
+      "status": "ok"
+    },
+    {
+      "id": "PSA-202",
+      "tag": "PSA-202",
+      "name": "H₂ Trim PSA Skid",
+      "kind": "dryer",
+      "subPackage": "SYNGAS_REF",
+      "position": {
+        "x": 15,
+        "y": 0,
+        "z": -12
+      },
+      "pfdPos": {
+        "x": 705,
+        "y": 120
+      },
+      "material": "SA-516 Gr.70 CS",
+      "designPressure_bara": 30,
+      "designTemp_C": 80,
+      "operatingPressure_bara": 22.5,
+      "operatingTemp_C": 42,
+      "duty_MW": 0,
+      "power_kW": 35,
+      "governingCase": "TURNUP_120",
+      "governingReason": "Extracts 99.9% H₂ slipstream for Hydrocracker R-401.",
+      "capex_kUSD": 400,
+      "geometry": {
+        "diameter_m": 1.1,
+        "height_m": 5.2,
+        "boundingBox": {
+          "width": 3.6,
+          "height": 5.4,
+          "depth": 2
+        }
+      },
+      "parameters": {
+        "H₂ Product": "114 kg/h",
+        "Purity": "99.95 mol% H₂"
+      },
+      "formulas": [
+        {
+          "name": "Hydrocracker H₂",
+          "expression": "m_H2 = 0.035 · m_syncrude",
+          "result": "114 kg/h",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "psa-ok",
+          "label": "H₂ Purity",
+          "value": "99.95%",
+          "limit": "≥ 99.9%",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "4-bed pressure swing adsorption."
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "FT-204",
+        "AT-204"
+      ],
+      "nozzleCount": 3,
+      "status": "ok"
+    },
+    {
+      "id": "R-301",
+      "tag": "R-301",
+      "name": "Cobalt FT Synthesis Reactor",
+      "kind": "reactor",
+      "subPackage": "FT_SYNTH",
+      "position": {
+        "x": 4,
+        "y": 0,
+        "z": 3
+      },
+      "pfdPos": {
+        "x": 560,
+        "y": 385
+      },
+      "material": "2.25Cr-1Mo Clad",
+      "designPressure_bara": 31.9,
+      "designTemp_C": 290,
+      "operatingPressure_bara": 22,
+      "operatingTemp_C": 225,
+      "duty_MW": 10.98,
+      "power_kW": 0,
+      "governingCase": "SAFETY_BLOCKED_OUTLET",
+      "governingReason": "120% exothermic duty (13.2 MWth) sets Ø2.5×11.5m; Safety: FT Runaway sets MAWP 31.9 bara.",
+      "capex_kUSD": 5008,
+      "geometry": {
+        "diameter_m": 2.5,
+        "height_m": 11.5,
+        "boundingBox": {
+          "width": 3.9,
+          "height": 11.5,
+          "depth": 3.9
+        }
+      },
+      "parameters": {
+        "FT Temp / Press": "225 °C / 22 bara",
+        "CO Conversion": "78% per pass",
+        "MP Steam Gen": "10.98 MWth (20b)",
+        "Syncrude Out": "3.5 t/h"
+      },
+      "formulas": [
+        {
+          "name": "FT Exothermic Heat",
+          "expression": "CO + 2H₂ → -(CH₂)- + H₂O  (ΔH = -165 kJ/mol)",
+          "result": "10.98 MWth",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "r301-run",
+          "label": "Exothermic Bed Stability",
+          "value": "225 °C Isothermal",
+          "limit": "≤ 245 °C",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Boiling-water tubes maintain isothermal bed."
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "TT-301A/B",
+        "PT-301",
+        "PAH-301",
+        "TCV-301"
+      ],
+      "nozzleCount": 7,
+      "status": "ok"
+    },
+    {
+      "id": "PSV-301",
+      "tag": "PSV-301",
+      "name": "FT Reactor Safety Relief Valve",
+      "kind": "psv",
+      "subPackage": "FT_SYNTH",
+      "position": {
+        "x": 4,
+        "y": 12,
+        "z": 3
+      },
+      "pfdPos": {
+        "x": 560,
+        "y": 295
+      },
+      "material": "Inconel 625",
+      "designPressure_bara": 31.9,
+      "designTemp_C": 310,
+      "operatingPressure_bara": 35.1,
+      "operatingTemp_C": 260,
+      "duty_MW": 0,
+      "power_kW": 0,
+      "governingCase": "SAFETY_BLOCKED_OUTLET",
+      "governingReason": "Safety: FT Runaway yields 30.6 t/h → API 526 Orifice \"M\".",
+      "capex_kUSD": 58,
+      "geometry": {
+        "diameter_m": 0.65,
+        "height_m": 1.3,
+        "boundingBox": {
+          "width": 0.9,
+          "height": 1.3,
+          "depth": 0.9
+        }
+      },
+      "parameters": {
+        "Set Pressure": "31.9 bara",
+        "API 526 Orifice": "\"M\" (23.23 cm²)",
+        "Active Relief": "0 t/h"
+      },
+      "formulas": [
+        {
+          "name": "API 520 Relief Area",
+          "expression": "A = 13160·W·√(TZ/M) / (C·Kd·P)",
+          "result": "Orifice \"M\"",
+          "governingCase": "SAFETY_BLOCKED_OUTLET"
+        }
+      ],
+      "checks": [
+        {
+          "id": "psv301-s",
+          "label": "Relief Valve State",
+          "value": "Seated",
+          "limit": "Orifice \"M\"",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Armed at 100% MAWP."
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": false,
+      "insulation": false,
+      "instruments": [
+        "ZSO-301"
+      ],
+      "nozzleCount": 2,
+      "status": "ok"
+    },
+    {
+      "id": "E-301",
+      "tag": "E-301",
+      "name": "FT Syncrude Product Condenser",
+      "kind": "exchanger",
+      "subPackage": "FT_SYNTH",
+      "position": {
+        "x": 10.5,
+        "y": 0,
+        "z": 3
+      },
+      "pfdPos": {
+        "x": 680,
+        "y": 385
+      },
+      "material": "SS316L",
+      "designPressure_bara": 31.9,
+      "designTemp_C": 250,
+      "operatingPressure_bara": 21.5,
+      "operatingTemp_C": 85,
+      "duty_MW": 11.42,
+      "power_kW": 0,
+      "governingCase": "TURNUP_120",
+      "governingReason": "Condenses FT syncrude & reaction water.",
+      "capex_kUSD": 280,
+      "geometry": {
+        "diameter_m": 1.2,
+        "length_m": 4.8,
+        "boundingBox": {
+          "width": 5,
+          "height": 2.2,
+          "depth": 1.8
+        }
+      },
+      "parameters": {
+        "Condensing Duty": "11.42 MWth",
+        "Outlet Temp": "85 °C"
+      },
+      "formulas": [
+        {
+          "name": "Surface Area",
+          "expression": "A = Q / (U · LMTD)",
+          "result": "280 m²",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "e301-cw",
+          "label": "Condenser CW",
+          "value": "Online",
+          "limit": "CW Flow",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Normal condensation."
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "TT-302",
+        "TCV-302"
+      ],
+      "nozzleCount": 4,
+      "status": "ok"
+    },
+    {
+      "id": "V-301",
+      "tag": "V-301",
+      "name": "FT 3-Phase Syncrude Separator",
+      "kind": "vessel",
+      "subPackage": "FT_SYNTH",
+      "position": {
+        "x": 15.5,
+        "y": 0,
+        "z": 3
+      },
+      "pfdPos": {
+        "x": 790,
+        "y": 385
+      },
+      "material": "SS316L",
+      "designPressure_bara": 31.9,
+      "designTemp_C": 160,
+      "operatingPressure_bara": 21.2,
+      "operatingTemp_C": 85,
+      "duty_MW": 0,
+      "power_kW": 0,
+      "governingCase": "TURNUP_120",
+      "governingReason": "3-phase boot separates FT wax/syncrude, water, and tail gas.",
+      "capex_kUSD": 205,
+      "geometry": {
+        "diameter_m": 1.6,
+        "length_m": 4.4,
+        "boundingBox": {
+          "width": 4.6,
+          "height": 2.7,
+          "depth": 2.1
+        }
+      },
+      "parameters": {
+        "FT Syncrude": "3.5 t/h",
+        "FT Water": "4.49 t/h",
+        "Tail Gas Recycle": "4.63 t/h"
+      },
+      "formulas": [
+        {
+          "name": "3-Phase Residence",
+          "expression": "V = Q_liq · τ_10min",
+          "result": "8.8 m³",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "v301-ok",
+          "label": "Interface Level",
+          "value": "Normal",
+          "limit": "25–75%",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Heated boot prevents FT wax solidification."
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "LT-303",
+        "LCV-303",
+        "PCV-303"
+      ],
+      "nozzleCount": 5,
+      "status": "ok"
+    },
+    {
+      "id": "P-301",
+      "tag": "P-301",
+      "name": "FT Syncrude Charge Pump",
+      "kind": "pump",
+      "subPackage": "FT_SYNTH",
+      "position": {
+        "x": 19.5,
+        "y": 0,
+        "z": 3
+      },
+      "pfdPos": {
+        "x": 880,
+        "y": 385
+      },
+      "material": "SS316L (API 610)",
+      "designPressure_bara": 55,
+      "designTemp_C": 150,
+      "operatingPressure_bara": 46,
+      "operatingTemp_C": 90,
+      "duty_MW": 0,
+      "power_kW": 28,
+      "governingCase": "TURNUP_120",
+      "governingReason": "Boosts hot FT syncrude to 46 bara hydrocracker feed.",
+      "capex_kUSD": 95,
+      "geometry": {
+        "length_m": 2,
+        "width_m": 1.2,
+        "height_m": 1.2,
+        "boundingBox": {
+          "width": 2.2,
+          "height": 1.3,
+          "depth": 1.4
+        }
+      },
+      "parameters": {
+        "Syncrude Flow": "3.5 t/h",
+        "Discharge P": "46 bara"
+      },
+      "formulas": [
+        {
+          "name": "Charge Power",
+          "expression": "P = Q · ΔP / η",
+          "result": "28 kWe",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "p301-ok",
+          "label": "Wax Trace Heating",
+          "value": "90 °C (>Pour Pt)",
+          "limit": "≥ 75 °C",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Steam-jacketed API 610 pump."
+        }
+      ],
+      "hasBypassValve": true,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "FT-304",
+        "PT-304"
+      ],
+      "nozzleCount": 2,
+      "status": "ok"
+    },
+    {
+      "id": "R-401",
+      "tag": "R-401",
+      "name": "FT Wax Hydrocracker / Isom.",
+      "kind": "reactor",
+      "subPackage": "SAF_UPGRADE",
+      "position": {
+        "x": 22,
+        "y": 0,
+        "z": -5.5
+      },
+      "pfdPos": {
+        "x": 920,
+        "y": 220
+      },
+      "material": "2.25Cr-1Mo / SS347",
+      "designPressure_bara": 55,
+      "designTemp_C": 410,
+      "operatingPressure_bara": 45,
+      "operatingTemp_C": 350,
+      "duty_MW": 0.8,
+      "power_kW": 45,
+      "governingCase": "TURNUP_120",
+      "governingReason": "45 bara / 350°C hydrocracking maximizes 72% SAF Jet-A1 yield.",
+      "capex_kUSD": 2279,
+      "geometry": {
+        "diameter_m": 1.7,
+        "height_m": 9.8,
+        "boundingBox": {
+          "width": 3,
+          "height": 10,
+          "depth": 3
+        }
+      },
+      "parameters": {
+        "Reactor T / P": "350 °C / 45 bara",
+        "Product Mode": "Max SAF (72%)",
+        "H₂ Make-Up": "114 kg/h"
+      },
+      "formulas": [
+        {
+          "name": "Wax Hydrocracking",
+          "expression": "C₂₄H₅₀ + H₂ → 2 C₁₂H₂₆ (iso-paraffinic SPK)",
+          "result": "56.1 TPD SAF",
+          "governingCase": "NOMINAL"
+        }
+      ],
+      "checks": [
+        {
+          "id": "r401-ok",
+          "label": "Catalyst Bed ΔT",
+          "value": "+18 °C",
+          "limit": "≤ +30 °C",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Pt/zeolite hydroisomerization catalyst."
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "TT-401A/B",
+        "PT-401",
+        "FCV-401"
+      ],
+      "nozzleCount": 5,
+      "status": "ok"
+    },
+    {
+      "id": "C-401",
+      "tag": "C-401",
+      "name": "SAF Product Fractionator",
+      "kind": "column",
+      "subPackage": "SAF_UPGRADE",
+      "position": {
+        "x": 22,
+        "y": 0,
+        "z": -13
+      },
+      "pfdPos": {
+        "x": 1030,
+        "y": 220
+      },
+      "material": "SA-516 / SS410 Trays",
+      "designPressure_bara": 6,
+      "designTemp_C": 340,
+      "operatingPressure_bara": 2.2,
+      "operatingTemp_C": 245,
+      "duty_MW": 2.11,
+      "power_kW": 30,
+      "governingCase": "TURNUP_120",
+      "governingReason": "120% distillate traffic sets Ø1.92m × 24m fractionation tower (ASTM D7566 cut).",
+      "capex_kUSD": 1718,
+      "geometry": {
+        "diameter_m": 1.92,
+        "height_m": 24,
+        "boundingBox": {
+          "width": 3.12,
+          "height": 24,
+          "depth": 3.12
+        }
+      },
+      "parameters": {
+        "Column D × H": "1.92 × 24 m",
+        "SAF Jet-A1 Cut": "73,788 L/d (56.1 TPD)",
+        "Renewable Diesel": "12.5 TPD",
+        "Light Naphtha": "9.3 TPD"
+      },
+      "formulas": [
+        {
+          "name": "SAF Volumetric Yield",
+          "expression": "V_SAF = (m_SAF · 24) / 0.76 kg/L",
+          "result": "73,788 L/day",
+          "governingCase": "NOMINAL"
+        }
+      ],
+      "checks": [
+        {
+          "id": "c401-fl",
+          "label": "Tray Hydraulic Load",
+          "value": "72% OK",
+          "limit": "35% – 82%",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "38-tray side-draw jet fuel fractionator."
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "TT-402",
+        "PT-402",
+        "LT-402",
+        "AT-402"
+      ],
+      "nozzleCount": 7,
+      "status": "ok"
+    },
+    {
+      "id": "TK-401",
+      "tag": "TK-401",
+      "name": "ASTM D7566 SAF Storage Tanks",
+      "kind": "tank",
+      "subPackage": "SAF_UPGRADE",
+      "position": {
+        "x": 26,
+        "y": 0,
+        "z": -18.5
+      },
+      "pfdPos": {
+        "x": 1120,
+        "y": 120
+      },
+      "material": "CS Epoxy-Lined",
+      "designPressure_bara": 1.05,
+      "designTemp_C": 60,
+      "operatingPressure_bara": 1.02,
+      "operatingTemp_C": 32,
+      "duty_MW": 0,
+      "power_kW": 15,
+      "governingCase": "NOMINAL",
+      "governingReason": "14-day ASTM D7566 batch certification holdup sets 1033 m³ tankage.",
+      "capex_kUSD": 881,
+      "geometry": {
+        "diameter_m": 10.46,
+        "height_m": 12.03,
+        "boundingBox": {
+          "width": 11.06,
+          "height": 12.03,
+          "depth": 11.06
+        }
+      },
+      "parameters": {
+        "Tank Capacity": "1033 m³ (14-day)",
+        "Spec": "ASTM D7566 Annex A1 FT-SPK",
+        "Daily SAF Out": "73,788 L/d"
+      },
+      "formulas": [
+        {
+          "name": "Batch Holdup",
+          "expression": "V_tank = V_SAF,day · 14 days",
+          "result": "1033 m³",
+          "governingCase": "NOMINAL"
+        }
+      ],
+      "checks": [
+        {
+          "id": "tk401-ok",
+          "label": "Internal Floating Roof",
+          "value": "N₂ Inerted",
+          "limit": "API 650",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Zero-vapor-loss Jet-A1 certification tank."
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "LT-405",
+        "AT-405"
+      ],
+      "nozzleCount": 4,
+      "status": "ok"
+    },
+    {
+      "id": "ST-501",
+      "tag": "ST-501",
+      "name": "Heat-Recovery Steam Turbine",
+      "kind": "turbine",
+      "subPackage": "STEAM_POWER",
+      "position": {
+        "x": -4,
+        "y": 0,
+        "z": 13.5
+      },
+      "pfdPos": {
+        "x": 385,
+        "y": 525
+      },
+      "material": "CrMoV Alloy Steel",
+      "designPressure_bara": 46,
+      "designTemp_C": 420,
+      "operatingPressure_bara": 40,
+      "operatingTemp_C": 360,
+      "duty_MW": 22.32,
+      "power_kW": -4464,
+      "governingCase": "TURNUP_120",
+      "governingReason": "Recovers 5.36 MWe from Reformer WHB & FT boiling-water steam.",
+      "capex_kUSD": 3221,
+      "geometry": {
+        "length_m": 5.4,
+        "width_m": 3,
+        "height_m": 3.2,
+        "boundingBox": {
+          "width": 5.6,
+          "height": 3.4,
+          "depth": 3.2
+        }
+      },
+      "parameters": {
+        "Power Generated": "+4.46 MWe (Credit)",
+        "Total Steam Flow": "39.2 t/h",
+        "Headers": "42b HP + 20b MP FT Steam"
+      },
+      "formulas": [
+        {
+          "name": "Rankine Power Recovery",
+          "expression": "P_STG = Q_net_steam · η_Rankine",
+          "result": "+4.46 MWe",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "st501-ok",
+          "label": "Turbine Vacuum",
+          "value": "0.09 bara OK",
+          "limit": "≤ 0.15 bara",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Condensing steam turbine generator."
+        }
+      ],
+      "hasBypassValve": true,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "PT-501",
+        "VT-501",
+        "PCV-501"
+      ],
+      "nozzleCount": 4,
+      "status": "ok"
+    },
+    {
+      "id": "CT-501",
+      "tag": "CT-501",
+      "name": "Induced-Draft Cooling Tower",
+      "kind": "coolingtower",
+      "subPackage": "STEAM_POWER",
+      "position": {
+        "x": -16,
+        "y": 0,
+        "z": 14
+      },
+      "pfdPos": {
+        "x": 140,
+        "y": 525
+      },
+      "material": "FRP Structural",
+      "designPressure_bara": 1.01,
+      "designTemp_C": 55,
+      "operatingPressure_bara": 1.01,
+      "operatingTemp_C": 38,
+      "duty_MW": 32.64,
+      "power_kW": 473.2,
+      "governingCase": "TURNUP_120",
+      "governingReason": "120% cooling load (45 MWth) sizes 6 modular FRP cells.",
+      "capex_kUSD": 1390,
+      "geometry": {
+        "cells": 6,
+        "width_m": 21.6,
+        "length_m": 4.4,
+        "height_m": 5.4,
+        "boundingBox": {
+          "width": 21.6,
+          "height": 6.2,
+          "depth": 4.6
+        }
+      },
+      "parameters": {
+        "Modular Cells": "6 cells",
+        "Cooling Duty": "32.64 MWth",
+        "CW Flow": "2808 m³/h",
+        "Make-Up": "59.8 m³/h"
+      },
+      "formulas": [
+        {
+          "name": "CW Flow",
+          "expression": "V_CW = Q_cool / (ρ·Cp·ΔT)",
+          "result": "2808 m³/h",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "ct501-ok",
+          "label": "Cooling Tower",
+          "value": "6 Cells Online",
+          "limit": "CW Online",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Serves FT condenser, SAF overhead, STG & Electrolyzer."
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "TT-502",
+        "LT-502",
+        "VFD-502"
+      ],
+      "nozzleCount": 3,
+      "status": "ok"
+    },
+    {
+      "id": "P-501",
+      "tag": "P-501",
+      "name": "CW Circulation Pump Skid",
+      "kind": "pump",
+      "subPackage": "STEAM_POWER",
+      "position": {
+        "x": -9,
+        "y": 0,
+        "z": 14
+      },
+      "pfdPos": {
+        "x": 260,
+        "y": 525
+      },
+      "material": "Cast Iron / SS Imp.",
+      "designPressure_bara": 7,
+      "designTemp_C": 55,
+      "operatingPressure_bara": 4.2,
+      "operatingTemp_C": 28,
+      "duty_MW": 0,
+      "power_kW": 490.2,
+      "governingCase": "TURNUP_120",
+      "governingReason": "2×50% + 1 standby CW circulation pumps.",
+      "capex_kUSD": 536,
+      "geometry": {
+        "length_m": 2.8,
+        "width_m": 1.6,
+        "height_m": 1.3,
+        "boundingBox": {
+          "width": 2.8,
+          "height": 1.4,
+          "depth": 1.8
+        }
+      },
+      "parameters": {
+        "CW Flow": "2808 m³/h",
+        "Power": "490 kWe"
+      },
+      "formulas": [
+        {
+          "name": "CW Power",
+          "expression": "P = V·ρ·g·H / η",
+          "result": "490 kWe",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "p501-ok",
+          "label": "CW Header P",
+          "value": "4.2 bara",
+          "limit": "≥ 3.5 bara",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Main CW supply skid."
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "PT-503",
+        "PAL-503"
+      ],
+      "nozzleCount": 2,
+      "status": "ok"
+    },
+    {
+      "id": "EL-601",
+      "tag": "EL-601",
+      "name": "PEM Green H₂ Electrolyzer Boost",
+      "kind": "electrolyzer",
+      "subPackage": "UTILITIES_H2",
+      "position": {
+        "x": 8,
+        "y": 0,
+        "z": 14
+      },
+      "pfdPos": {
+        "x": 645,
+        "y": 535
+      },
+      "material": "Ti / PEM Stacks",
+      "designPressure_bara": 32,
+      "designTemp_C": 85,
+      "operatingPressure_bara": 28,
+      "operatingTemp_C": 65,
+      "duty_MW": 6.12,
+      "power_kW": 18000,
+      "governingCase": "TURNUP_120",
+      "governingReason": "18 MWe PEM stacks generate 346 kg/h Green H₂ (+O₂ to ATR), boosting SAF +32%!",
+      "capex_kUSD": 12240,
+      "geometry": {
+        "length_m": 8.1,
+        "width_m": 3.4,
+        "height_m": 3.4,
+        "boundingBox": {
+          "width": 8.1,
+          "height": 3.5,
+          "depth": 3.6
+        }
+      },
+      "parameters": {
+        "Status": "ONLINE (e-SAF Boost)",
+        "PEM Power": "18 MWe",
+        "Green H₂ Out": "346 kg/h",
+        "Co-Product O₂": "2.75 t/h"
+      },
+      "formulas": [
+        {
+          "name": "Green H₂ Yield",
+          "expression": "m_H2 = P_PEM / 52 kWh/kg",
+          "result": "346 kg/h",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "el601-ok",
+          "label": "PEM Stack Mode",
+          "value": "18 MWe",
+          "limit": "52 kWh/kg H₂",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Converts biogas CO₂ into additional Jet-A1 SAF."
+        }
+      ],
+      "hasBypassValve": true,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "FT-601",
+        "AT-601",
+        "EI-601"
+      ],
+      "nozzleCount": 4,
+      "status": "ok"
+    },
+    {
+      "id": "SWG-601",
+      "tag": "SWG-601",
+      "name": "MV/LV Substation & E-House",
+      "kind": "substation",
+      "subPackage": "UTILITIES_H2",
+      "position": {
+        "x": 19,
+        "y": 0,
+        "z": 14
+      },
+      "pfdPos": {
+        "x": 935,
+        "y": 535
+      },
+      "material": "NEMA 3R E-House",
+      "designPressure_bara": 1.01,
+      "designTemp_C": 45,
+      "operatingPressure_bara": 1.01,
+      "operatingTemp_C": 24,
+      "duty_MW": 0,
+      "power_kW": 16769,
+      "governingCase": "TURNUP_120",
+      "governingReason": "Net grid import 16.77 MWe (Gross 21.23 − STG 4.46 MW) sets 34500 kVA.",
+      "capex_kUSD": 4115,
+      "geometry": {
+        "length_m": 6.8,
+        "width_m": 3.4,
+        "height_m": 3.2,
+        "boundingBox": {
+          "width": 6.8,
+          "height": 3.4,
+          "depth": 3.6
+        }
+      },
+      "parameters": {
+        "Net Grid Import": "16.77 MWe",
+        "STG Power Offset": "-4.46 MWe",
+        "Rated Transformer": "34500 kVA"
+      },
+      "formulas": [
+        {
+          "name": "Net Grid Power",
+          "expression": "P_net = P_gross - P_STG",
+          "result": "16.77 MWe",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "swg601-ok",
+          "label": "Grid Substation",
+          "value": "16.77 MWe",
+          "limit": "≤ 34500 kVA",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "33 kV / 480 V E-House + Rectifiers."
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": false,
+      "insulation": false,
+      "instruments": [
+        "EI-602",
+        "DCS-UPS"
+      ],
+      "nozzleCount": 0,
+      "status": "ok"
+    }
+  ],
+  "internalStreams": [
+    {
+      "id": "S-01",
+      "lineNumber": "200-BG-18\"-SS316L-150",
+      "name": "Raw Biogas to Guard Beds",
+      "fromId": "B-101",
+      "toId": "V-101",
+      "phase": "Gas",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 18,
+      "nominalDN": 450,
+      "insulation_mm": 0,
+      "massFlow_tph": 12.15,
+      "volFlow_m3h": 7838,
+      "temp_C": 42,
+      "pressure_bara": 1.4,
+      "velocity_ms": 15.01,
+      "pressureDrop_bar": 0.001,
+      "length_m": 8.9,
+      "elbowCount": 3,
+      "waypoints": [
+        {
+          "x": -22,
+          "y": 1.43,
+          "z": -5
+        },
+        {
+          "x": -22,
+          "y": 3.28,
+          "z": -5
+        },
+        {
+          "x": -19,
+          "y": 3.28,
+          "z": -5
+        },
+        {
+          "x": -16,
+          "y": 3.28,
+          "z": -5
+        },
+        {
+          "x": -16,
+          "y": 2.2,
+          "z": -5
+        }
+      ],
+      "supports": [],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-01",
+        "thermalGrowth_mm": 3.1,
+        "sustainedStress_MPa": 2.4,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.02,
+        "expansionStress_MPa": 139.9,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.68,
+        "nozzleLoadRatio": 0.65,
+        "maxSpan_m": 3,
+        "allowableSpan_m": 8.9,
+        "governingRatio": 0.68,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 64,
+      "h2o_wtPct": 1,
+      "amine_wtPct": 35,
+      "other_wtPct": 0,
+      "enthalpy_MW": 59.67,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "ok"
+    },
+    {
+      "id": "S-02",
+      "lineNumber": "200-BG-18\"-SS316L-150",
+      "name": "Desulfurized Biogas to CO₂ Trim",
+      "fromId": "V-101",
+      "toId": "C-101",
+      "phase": "Gas",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 18,
+      "nominalDN": 450,
+      "insulation_mm": 0,
+      "massFlow_tph": 12.15,
+      "volFlow_m3h": 8100,
+      "temp_C": 40,
+      "pressure_bara": 1.35,
+      "velocity_ms": 15.51,
+      "pressureDrop_bar": 0.001,
+      "length_m": 9.9,
+      "elbowCount": 3,
+      "waypoints": [
+        {
+          "x": -16,
+          "y": 2.2,
+          "z": -5
+        },
+        {
+          "x": -16,
+          "y": 3.86,
+          "z": -5
+        },
+        {
+          "x": -12.25,
+          "y": 3.86,
+          "z": -5
+        },
+        {
+          "x": -10,
+          "y": 3.86,
+          "z": -5
+        },
+        {
+          "x": -10,
+          "y": 1.63,
+          "z": -5
+        }
+      ],
+      "supports": [],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-02",
+        "thermalGrowth_mm": 3.1,
+        "sustainedStress_MPa": 3.3,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.02,
+        "expansionStress_MPa": 139.9,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.68,
+        "nozzleLoadRatio": 0.65,
+        "maxSpan_m": 3.8,
+        "allowableSpan_m": 8.9,
+        "governingRatio": 0.68,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 64,
+      "h2o_wtPct": 1,
+      "amine_wtPct": 35,
+      "other_wtPct": 0,
+      "enthalpy_MW": 59.67,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "ok"
+    },
+    {
+      "id": "S-03",
+      "lineNumber": "200-BG-10\"-SS316L-150",
+      "name": "Conditioned Biogas to Compressor",
+      "fromId": "C-101",
+      "toId": "K-101",
+      "phase": "Gas",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 10,
+      "nominalDN": 250,
+      "insulation_mm": 0,
+      "massFlow_tph": 11.22,
+      "volFlow_m3h": 2040,
+      "temp_C": 38,
+      "pressure_bara": 6.5,
+      "velocity_ms": 12.66,
+      "pressureDrop_bar": 0.005,
+      "length_m": 11.1,
+      "elbowCount": 3,
+      "waypoints": [
+        {
+          "x": -10,
+          "y": 1.63,
+          "z": -5
+        },
+        {
+          "x": -10,
+          "y": 4.44,
+          "z": -5
+        },
+        {
+          "x": -7.75,
+          "y": 4.44,
+          "z": -5
+        },
+        {
+          "x": -4,
+          "y": 4.44,
+          "z": -5
+        },
+        {
+          "x": -4,
+          "y": 2.15,
+          "z": -5
+        }
+      ],
+      "supports": [],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-03",
+        "thermalGrowth_mm": 3.1,
+        "sustainedStress_MPa": 16.5,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.12,
+        "expansionStress_MPa": 66.1,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.32,
+        "nozzleLoadRatio": 0.33,
+        "maxSpan_m": 3.8,
+        "allowableSpan_m": 7.5,
+        "governingRatio": 0.33,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 45,
+      "h2o_wtPct": 0.5,
+      "amine_wtPct": 54.5,
+      "other_wtPct": 0,
+      "enthalpy_MW": 59.67,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "ok"
+    },
+    {
+      "id": "S-04",
+      "lineNumber": "200-BG-6\"-SS316L-300",
+      "name": "26 bara Biogas to Reformer R-201",
+      "fromId": "K-101",
+      "toId": "R-201",
+      "phase": "Gas",
+      "pipeSpec": "SS316L-300",
+      "nominalSize_in": 6,
+      "nominalDN": 150,
+      "insulation_mm": 65,
+      "massFlow_tph": 11.22,
+      "volFlow_m3h": 623,
+      "temp_C": 115,
+      "pressure_bara": 26,
+      "velocity_ms": 10.74,
+      "pressureDrop_bar": 0.022,
+      "length_m": 13.7,
+      "elbowCount": 3,
+      "waypoints": [
+        {
+          "x": -4,
+          "y": 2.15,
+          "z": -5
+        },
+        {
+          "x": -4,
+          "y": 5.02,
+          "z": -5
+        },
+        {
+          "x": 0,
+          "y": 5.02,
+          "z": -5
+        },
+        {
+          "x": 4,
+          "y": 5.02,
+          "z": -5
+        },
+        {
+          "x": 4,
+          "y": 2.2,
+          "z": -5
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-04-SUP-1",
+          "streamId": "S-04",
+          "type": "SPRING",
+          "position": {
+            "x": -2,
+            "y": 5.02,
+            "z": -5
+          },
+          "segmentIndex": 1,
+          "t": 0.5,
+          "load_kN": 1.7
+        },
+        {
+          "id": "S-04-SUP-2",
+          "streamId": "S-04",
+          "type": "SPRING",
+          "position": {
+            "x": 2,
+            "y": 5.02,
+            "z": -5
+          },
+          "segmentIndex": 2,
+          "t": 0.5,
+          "load_kN": 1.7
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-04",
+        "thermalGrowth_mm": 21.2,
+        "sustainedStress_MPa": 23.8,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.18,
+        "expansionStress_MPa": 119.2,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.58,
+        "nozzleLoadRatio": 0.56,
+        "maxSpan_m": 3,
+        "allowableSpan_m": 6.5,
+        "governingRatio": 0.58,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 45,
+      "h2o_wtPct": 0.5,
+      "amine_wtPct": 54.5,
+      "other_wtPct": 0,
+      "enthalpy_MW": 59.67,
+      "isTiePoint": true,
+      "activeInCase": true,
+      "status": "ok",
+      "controlValveTag": "ASV-104",
+      "tiePointId": "TP-01"
+    },
+    {
+      "id": "S-05",
+      "lineNumber": "200-SYN-14\"-INCOLOY-300",
+      "name": "Hot Syngas (880°C) to WHB E-201",
+      "fromId": "R-201",
+      "toId": "E-201",
+      "phase": "Syngas",
+      "pipeSpec": "INCOLOY-300",
+      "nominalSize_in": 14,
+      "nominalDN": 350,
+      "insulation_mm": 100,
+      "massFlow_tph": 19.3,
+      "volFlow_m3h": 6227,
+      "temp_C": 880,
+      "pressure_bara": 24.5,
+      "velocity_ms": 19.71,
+      "pressureDrop_bar": 0.003,
+      "length_m": 7.7,
+      "elbowCount": 3,
+      "waypoints": [
+        {
+          "x": 4,
+          "y": 2.2,
+          "z": -5
+        },
+        {
+          "x": 4,
+          "y": 2.7,
+          "z": -5
+        },
+        {
+          "x": 8,
+          "y": 2.7,
+          "z": -5
+        },
+        {
+          "x": 10.5,
+          "y": 2.7,
+          "z": -5
+        },
+        {
+          "x": 10.5,
+          "y": 2.02,
+          "z": -5
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-05-SUP-1",
+          "streamId": "S-05",
+          "type": "SPRING",
+          "position": {
+            "x": 6,
+            "y": 2.7,
+            "z": -5
+          },
+          "segmentIndex": 1,
+          "t": 0.5,
+          "load_kN": 3.9
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-05",
+        "thermalGrowth_mm": 77.4,
+        "sustainedStress_MPa": 22.7,
+        "allowableHot_MPa": 126,
+        "sustainedRatio": 0.18,
+        "expansionStress_MPa": 340,
+        "allowableExpansion_MPa": 204,
+        "expansionRatio": 1.67,
+        "nozzleLoadRatio": 1.52,
+        "maxSpan_m": 3,
+        "allowableSpan_m": 8.3,
+        "governingRatio": 1.67,
+        "status": "critical",
+        "recommendation": "Overstressed thermally (340 MPa > 204 MPa). Insert Thermal Expansion U-Loop or add Spring Hanger."
+      },
+      "co2_wtPct": 12,
+      "h2o_wtPct": 22,
+      "amine_wtPct": 66,
+      "other_wtPct": 0,
+      "enthalpy_MW": 54.89,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "critical"
+    },
+    {
+      "id": "S-06",
+      "lineNumber": "200-SYN-10\"-SS316L-300",
+      "name": "Cooled Syngas to KO Drum V-201",
+      "fromId": "E-201",
+      "toId": "V-201",
+      "phase": "Syngas",
+      "pipeSpec": "SS316L-300",
+      "nominalSize_in": 10,
+      "nominalDN": 250,
+      "insulation_mm": 65,
+      "massFlow_tph": 19.3,
+      "volFlow_m3h": 2271,
+      "temp_C": 260,
+      "pressure_bara": 23.5,
+      "velocity_ms": 14.09,
+      "pressureDrop_bar": 0.006,
+      "length_m": 7.4,
+      "elbowCount": 3,
+      "waypoints": [
+        {
+          "x": 10.5,
+          "y": 2.02,
+          "z": -5
+        },
+        {
+          "x": 10.5,
+          "y": 3.28,
+          "z": -5
+        },
+        {
+          "x": 12,
+          "y": 3.28,
+          "z": -5
+        },
+        {
+          "x": 15,
+          "y": 3.28,
+          "z": -5
+        },
+        {
+          "x": 15,
+          "y": 1.63,
+          "z": -5
+        }
+      ],
+      "supports": [],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-06",
+        "thermalGrowth_mm": 29.2,
+        "sustainedStress_MPa": 24.2,
+        "allowableHot_MPa": 124,
+        "sustainedRatio": 0.2,
+        "expansionStress_MPa": 340,
+        "allowableExpansion_MPa": 203.5,
+        "expansionRatio": 1.67,
+        "nozzleLoadRatio": 1.52,
+        "maxSpan_m": 3,
+        "allowableSpan_m": 7.5,
+        "governingRatio": 1.67,
+        "status": "critical",
+        "recommendation": "Overstressed thermally (340 MPa > 203.5 MPa). Insert Thermal Expansion U-Loop or add Spring Hanger."
+      },
+      "co2_wtPct": 12,
+      "h2o_wtPct": 22,
+      "amine_wtPct": 66,
+      "other_wtPct": 0,
+      "enthalpy_MW": 42.96,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "critical"
+    },
+    {
+      "id": "S-07",
+      "lineNumber": "200-SYN-8\"-SS316L-300",
+      "name": "Dry Syngas (H₂/CO=2.05) to FT R-301",
+      "fromId": "V-201",
+      "toId": "R-301",
+      "phase": "Syngas",
+      "pipeSpec": "SS316L-300",
+      "nominalSize_in": 8,
+      "nominalDN": 200,
+      "insulation_mm": 65,
+      "massFlow_tph": 16.41,
+      "volFlow_m3h": 1313,
+      "temp_C": 215,
+      "pressure_bara": 22.5,
+      "velocity_ms": 12.72,
+      "pressureDrop_bar": 0.029,
+      "length_m": 22.9,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": 15,
+          "y": 1.63,
+          "z": -5
+        },
+        {
+          "x": 15,
+          "y": 3.86,
+          "z": -5
+        },
+        {
+          "x": 9.5,
+          "y": 3.86,
+          "z": -5
+        },
+        {
+          "x": 9.5,
+          "y": 3.86,
+          "z": 3
+        },
+        {
+          "x": 4,
+          "y": 3.86,
+          "z": 3
+        },
+        {
+          "x": 4,
+          "y": 2.2,
+          "z": 3
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-07-SUP-1",
+          "streamId": "S-07",
+          "type": "SPRING",
+          "position": {
+            "x": 12.25,
+            "y": 3.86,
+            "z": -5
+          },
+          "segmentIndex": 1,
+          "t": 0.5,
+          "load_kN": 3.1
+        },
+        {
+          "id": "S-07-SUP-2",
+          "streamId": "S-07",
+          "type": "SPRING",
+          "position": {
+            "x": 9.5,
+            "y": 3.86,
+            "z": -1
+          },
+          "segmentIndex": 2,
+          "t": 0.5,
+          "load_kN": 4.5
+        },
+        {
+          "id": "S-07-SUP-3",
+          "streamId": "S-07",
+          "type": "SPRING",
+          "position": {
+            "x": 6.75,
+            "y": 3.86,
+            "z": 3
+          },
+          "segmentIndex": 3,
+          "t": 0.5,
+          "load_kN": 3.1
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-07",
+        "thermalGrowth_mm": 73.3,
+        "sustainedStress_MPa": 28.3,
+        "allowableHot_MPa": 124,
+        "sustainedRatio": 0.23,
+        "expansionStress_MPa": 160.5,
+        "allowableExpansion_MPa": 203.5,
+        "expansionRatio": 0.79,
+        "nozzleLoadRatio": 0.75,
+        "maxSpan_m": 4,
+        "allowableSpan_m": 7,
+        "governingRatio": 0.79,
+        "status": "warning",
+        "recommendation": "Operating above 75% B31.3 stress utilization; monitor thermal growth."
+      },
+      "co2_wtPct": 14,
+      "h2o_wtPct": 1,
+      "amine_wtPct": 85,
+      "other_wtPct": 0,
+      "enthalpy_MW": 40.57,
+      "isTiePoint": true,
+      "activeInCase": true,
+      "status": "warning",
+      "tiePointId": "TP-02"
+    },
+    {
+      "id": "S-08",
+      "lineNumber": "200-H2-2\"-SS316L-300",
+      "name": "Syngas Slipstream to H₂ PSA",
+      "fromId": "V-201",
+      "toId": "PSA-202",
+      "phase": "Hydrogen",
+      "pipeSpec": "SS316L-300",
+      "nominalSize_in": 2,
+      "nominalDN": 50,
+      "insulation_mm": 0,
+      "massFlow_tph": 0.51,
+      "volFlow_m3h": 64,
+      "temp_C": 45,
+      "pressure_bara": 22.5,
+      "velocity_ms": 9.91,
+      "pressureDrop_bar": 0.027,
+      "length_m": 13.6,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": 15,
+          "y": 1.63,
+          "z": -5
+        },
+        {
+          "x": 15,
+          "y": 4.44,
+          "z": -5
+        },
+        {
+          "x": 15.75,
+          "y": 4.44,
+          "z": -5
+        },
+        {
+          "x": 15.75,
+          "y": 4.44,
+          "z": -12
+        },
+        {
+          "x": 15,
+          "y": 4.44,
+          "z": -12
+        },
+        {
+          "x": 15,
+          "y": 2.2,
+          "z": -12
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-08-SUP-1",
+          "streamId": "S-08",
+          "type": "SHOE",
+          "position": {
+            "x": 15.75,
+            "y": 4.44,
+            "z": -8.5
+          },
+          "segmentIndex": 2,
+          "t": 0.5,
+          "load_kN": 1
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-08",
+        "thermalGrowth_mm": 5.4,
+        "sustainedStress_MPa": 30.6,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.23,
+        "expansionStress_MPa": 18.1,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.09,
+        "nozzleLoadRatio": 0.13,
+        "maxSpan_m": 3.5,
+        "allowableSpan_m": 5.1,
+        "governingRatio": 0.23,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 14,
+      "h2o_wtPct": 0,
+      "amine_wtPct": 86,
+      "other_wtPct": 0,
+      "enthalpy_MW": 3.5,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "ok"
+    },
+    {
+      "id": "S-09",
+      "lineNumber": "200-H2-2\"-SS316L-600",
+      "name": "99.95% H₂ Make-Up to Hydrocracker",
+      "fromId": "PSA-202",
+      "toId": "R-401",
+      "phase": "Hydrogen",
+      "pipeSpec": "SS316L-600",
+      "nominalSize_in": 2,
+      "nominalDN": 50,
+      "insulation_mm": 0,
+      "massFlow_tph": 0.11,
+      "volFlow_m3h": 35,
+      "temp_C": 45,
+      "pressure_bara": 46,
+      "velocity_ms": 5.51,
+      "pressureDrop_bar": 0.005,
+      "length_m": 19.1,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": 15,
+          "y": 2.2,
+          "z": -12
+        },
+        {
+          "x": 15,
+          "y": 5.02,
+          "z": -12
+        },
+        {
+          "x": 17.75,
+          "y": 5.02,
+          "z": -12
+        },
+        {
+          "x": 17.75,
+          "y": 5.02,
+          "z": -5.5
+        },
+        {
+          "x": 22,
+          "y": 5.02,
+          "z": -5.5
+        },
+        {
+          "x": 22,
+          "y": 2.2,
+          "z": -5.5
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-09-SUP-1",
+          "streamId": "S-09",
+          "type": "SHOE",
+          "position": {
+            "x": 17.75,
+            "y": 5.02,
+            "z": -8.75
+          },
+          "segmentIndex": 2,
+          "t": 0.5,
+          "load_kN": 0.9
+        },
+        {
+          "id": "S-09-SUP-2",
+          "streamId": "S-09",
+          "type": "SHOE",
+          "position": {
+            "x": 19.88,
+            "y": 5.02,
+            "z": -5.5
+          },
+          "segmentIndex": 3,
+          "t": 0.5,
+          "load_kN": 0.6
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-09",
+        "thermalGrowth_mm": 7.6,
+        "sustainedStress_MPa": 42.4,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.31,
+        "expansionStress_MPa": 12.9,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.06,
+        "nozzleLoadRatio": 0.1,
+        "maxSpan_m": 3.3,
+        "allowableSpan_m": 5.1,
+        "governingRatio": 0.31,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 0,
+      "h2o_wtPct": 0,
+      "amine_wtPct": 100,
+      "other_wtPct": 0,
+      "enthalpy_MW": 4.1,
+      "isTiePoint": true,
+      "activeInCase": true,
+      "status": "ok",
+      "controlValveTag": "FCV-401",
+      "tiePointId": "TP-03"
+    },
+    {
+      "id": "S-10",
+      "lineNumber": "200-FT-6\"-SS316L-300",
+      "name": "FT Reactor Effluent to Condenser",
+      "fromId": "R-301",
+      "toId": "E-301",
+      "phase": "Two-Phase",
+      "pipeSpec": "SS316L-300",
+      "nominalSize_in": 6,
+      "nominalDN": 150,
+      "insulation_mm": 65,
+      "massFlow_tph": 12.62,
+      "volFlow_m3h": 574,
+      "temp_C": 225,
+      "pressure_bara": 22,
+      "velocity_ms": 9.89,
+      "pressureDrop_bar": 0.014,
+      "length_m": 8.3,
+      "elbowCount": 3,
+      "waypoints": [
+        {
+          "x": 4,
+          "y": 2.2,
+          "z": 3
+        },
+        {
+          "x": 4,
+          "y": 2.7,
+          "z": 3
+        },
+        {
+          "x": 7.25,
+          "y": 2.7,
+          "z": 3
+        },
+        {
+          "x": 10.5,
+          "y": 2.7,
+          "z": 3
+        },
+        {
+          "x": 10.5,
+          "y": 1.43,
+          "z": 3
+        }
+      ],
+      "supports": [],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-10",
+        "thermalGrowth_mm": 27.9,
+        "sustainedStress_MPa": 22.3,
+        "allowableHot_MPa": 124,
+        "sustainedRatio": 0.18,
+        "expansionStress_MPa": 340,
+        "allowableExpansion_MPa": 203.5,
+        "expansionRatio": 1.67,
+        "nozzleLoadRatio": 1.52,
+        "maxSpan_m": 3.3,
+        "allowableSpan_m": 6.5,
+        "governingRatio": 1.67,
+        "status": "critical",
+        "recommendation": "Overstressed thermally (340 MPa > 203.5 MPa). Insert Thermal Expansion U-Loop or add Spring Hanger."
+      },
+      "co2_wtPct": 8,
+      "h2o_wtPct": 36,
+      "amine_wtPct": 56,
+      "other_wtPct": 0,
+      "enthalpy_MW": 33.41,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "critical",
+      "controlValveTag": "TCV-302"
+    },
+    {
+      "id": "S-11",
+      "lineNumber": "200-FT-6\"-SS316L-300",
+      "name": "Condensed FT Mix to 3-Phase Drum",
+      "fromId": "E-301",
+      "toId": "V-301",
+      "phase": "Two-Phase",
+      "pipeSpec": "SS316L-300",
+      "nominalSize_in": 6,
+      "nominalDN": 150,
+      "insulation_mm": 0,
+      "massFlow_tph": 12.62,
+      "volFlow_m3h": 281,
+      "temp_C": 85,
+      "pressure_bara": 21.2,
+      "velocity_ms": 4.83,
+      "pressureDrop_bar": 0.007,
+      "length_m": 8.4,
+      "elbowCount": 3,
+      "waypoints": [
+        {
+          "x": 10.5,
+          "y": 1.43,
+          "z": 3
+        },
+        {
+          "x": 10.5,
+          "y": 3.28,
+          "z": 3
+        },
+        {
+          "x": 13.75,
+          "y": 3.28,
+          "z": 3
+        },
+        {
+          "x": 15.5,
+          "y": 3.28,
+          "z": 3
+        },
+        {
+          "x": 15.5,
+          "y": 1.76,
+          "z": 3
+        }
+      ],
+      "supports": [],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-11",
+        "thermalGrowth_mm": 8.9,
+        "sustainedStress_MPa": 21.7,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.16,
+        "expansionStress_MPa": 144.4,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.7,
+        "nozzleLoadRatio": 0.67,
+        "maxSpan_m": 3.3,
+        "allowableSpan_m": 6.5,
+        "governingRatio": 0.7,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 8,
+      "h2o_wtPct": 36,
+      "amine_wtPct": 56,
+      "other_wtPct": 0,
+      "enthalpy_MW": 29.83,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "ok"
+    },
+    {
+      "id": "S-12",
+      "lineNumber": "200-SYN-3\"-SS316L-300",
+      "name": "FT Syncrude/Wax to Charge Pump",
+      "fromId": "V-301",
+      "toId": "P-301",
+      "phase": "Hydrocarbon",
+      "pipeSpec": "SS316L-300",
+      "nominalSize_in": 3,
+      "nominalDN": 80,
+      "insulation_mm": 65,
+      "massFlow_tph": 3.5,
+      "volFlow_m3h": 5,
+      "temp_C": 88,
+      "pressure_bara": 21.2,
+      "velocity_ms": 0.32,
+      "pressureDrop_bar": 0.001,
+      "length_m": 9.1,
+      "elbowCount": 3,
+      "waypoints": [
+        {
+          "x": 15.5,
+          "y": 1.76,
+          "z": 3
+        },
+        {
+          "x": 15.5,
+          "y": 3.86,
+          "z": 3
+        },
+        {
+          "x": 16.75,
+          "y": 3.86,
+          "z": 3
+        },
+        {
+          "x": 19.5,
+          "y": 3.86,
+          "z": 3
+        },
+        {
+          "x": 19.5,
+          "y": 0.85,
+          "z": 3
+        }
+      ],
+      "supports": [],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-12",
+        "thermalGrowth_mm": 10.1,
+        "sustainedStress_MPa": 20.2,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.15,
+        "expansionStress_MPa": 87.9,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.43,
+        "nozzleLoadRatio": 0.43,
+        "maxSpan_m": 3,
+        "allowableSpan_m": 5.5,
+        "governingRatio": 0.43,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 0,
+      "h2o_wtPct": 0,
+      "amine_wtPct": 100,
+      "other_wtPct": 0,
+      "enthalpy_MW": 42.35,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "ok",
+      "controlValveTag": "LCV-303"
+    },
+    {
+      "id": "S-13",
+      "lineNumber": "200-SYN-3\"-SS316L-600",
+      "name": "46 bara FT Wax to Hydrocracker R-401",
+      "fromId": "P-301",
+      "toId": "R-401",
+      "phase": "Hydrocarbon",
+      "pipeSpec": "SS316L-600",
+      "nominalSize_in": 3,
+      "nominalDN": 80,
+      "insulation_mm": 65,
+      "massFlow_tph": 3.5,
+      "volFlow_m3h": 5,
+      "temp_C": 92,
+      "pressure_bara": 46,
+      "velocity_ms": 0.32,
+      "pressureDrop_bar": 0.002,
+      "length_m": 16.8,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": 19.5,
+          "y": 0.85,
+          "z": 3
+        },
+        {
+          "x": 19.5,
+          "y": 4.44,
+          "z": 3
+        },
+        {
+          "x": 20.75,
+          "y": 4.44,
+          "z": 3
+        },
+        {
+          "x": 20.75,
+          "y": 4.44,
+          "z": -5.5
+        },
+        {
+          "x": 22,
+          "y": 4.44,
+          "z": -5.5
+        },
+        {
+          "x": 22,
+          "y": 2.2,
+          "z": -5.5
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-13-SUP-1",
+          "streamId": "S-13",
+          "type": "SPRING",
+          "position": {
+            "x": 20.75,
+            "y": 4.44,
+            "z": -1.25
+          },
+          "segmentIndex": 2,
+          "t": 0.5,
+          "load_kN": 1.8
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-13",
+        "thermalGrowth_mm": 19.7,
+        "sustainedStress_MPa": 54.6,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.4,
+        "expansionStress_MPa": 48.4,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.23,
+        "nozzleLoadRatio": 0.25,
+        "maxSpan_m": 4.3,
+        "allowableSpan_m": 5.5,
+        "governingRatio": 0.4,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 0,
+      "h2o_wtPct": 0,
+      "amine_wtPct": 100,
+      "other_wtPct": 0,
+      "enthalpy_MW": 42.35,
+      "isTiePoint": true,
+      "activeInCase": true,
+      "status": "ok",
+      "tiePointId": "TP-04"
+    },
+    {
+      "id": "S-14",
+      "lineNumber": "200-SAF-2\"-SS316L-300",
+      "name": "Hydrocracked Effluent to Fractionator",
+      "fromId": "R-401",
+      "toId": "C-401",
+      "phase": "Two-Phase",
+      "pipeSpec": "SS316L-300",
+      "nominalSize_in": 2,
+      "nominalDN": 50,
+      "insulation_mm": 65,
+      "massFlow_tph": 3.38,
+      "volFlow_m3h": 19,
+      "temp_C": 345,
+      "pressure_bara": 12,
+      "velocity_ms": 2.91,
+      "pressureDrop_bar": 0.058,
+      "length_m": 15.3,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": 22,
+          "y": 2.2,
+          "z": -5.5
+        },
+        {
+          "x": 22,
+          "y": 5.02,
+          "z": -5.5
+        },
+        {
+          "x": 22.75,
+          "y": 5.02,
+          "z": -5.5
+        },
+        {
+          "x": 22.75,
+          "y": 5.02,
+          "z": -13
+        },
+        {
+          "x": 22,
+          "y": 5.02,
+          "z": -13
+        },
+        {
+          "x": 22,
+          "y": 8.5,
+          "z": -13
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-14-SUP-1",
+          "streamId": "S-14",
+          "type": "SPRING",
+          "position": {
+            "x": 22.75,
+            "y": 5.02,
+            "z": -9.25
+          },
+          "segmentIndex": 2,
+          "t": 0.5,
+          "load_kN": 1.1
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-14",
+        "thermalGrowth_mm": 81.8,
+        "sustainedStress_MPa": 31.5,
+        "allowableHot_MPa": 124,
+        "sustainedRatio": 0.25,
+        "expansionStress_MPa": 172.7,
+        "allowableExpansion_MPa": 203.5,
+        "expansionRatio": 0.85,
+        "nozzleLoadRatio": 0.8,
+        "maxSpan_m": 3.8,
+        "allowableSpan_m": 5.1,
+        "governingRatio": 0.85,
+        "status": "warning",
+        "recommendation": "Nozzle thermal reaction approaching WRC-107 limit — consider adding a Thermal U-Loop or Spring Hanger."
+      },
+      "co2_wtPct": 0,
+      "h2o_wtPct": 0,
+      "amine_wtPct": 100,
+      "other_wtPct": 0,
+      "enthalpy_MW": 39.21,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "warning"
+    },
+    {
+      "id": "S-15",
+      "lineNumber": "200-SAF-3\"-CS150",
+      "name": "ASTM D7566 Jet-A1 SAF Product to Tanks",
+      "fromId": "C-401",
+      "toId": "TK-401",
+      "phase": "Hydrocarbon",
+      "pipeSpec": "CS150",
+      "nominalSize_in": 3,
+      "nominalDN": 80,
+      "insulation_mm": 0,
+      "massFlow_tph": 2.34,
+      "volFlow_m3h": 3,
+      "temp_C": 35,
+      "pressure_bara": 3.5,
+      "velocity_ms": 0.21,
+      "pressureDrop_bar": 0.001,
+      "length_m": 14.8,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": 22,
+          "y": 7.5,
+          "z": -13
+        },
+        {
+          "x": 22,
+          "y": 2.7,
+          "z": -13
+        },
+        {
+          "x": 23.25,
+          "y": 2.7,
+          "z": -13
+        },
+        {
+          "x": 23.25,
+          "y": 2.7,
+          "z": -18.5
+        },
+        {
+          "x": 26,
+          "y": 2.7,
+          "z": -18.5
+        },
+        {
+          "x": 26,
+          "y": 2.2,
+          "z": -18.5
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-15-SUP-1",
+          "streamId": "S-15",
+          "type": "SHOE",
+          "position": {
+            "x": 23.25,
+            "y": 2.7,
+            "z": -15.75
+          },
+          "segmentIndex": 2,
+          "t": 0.5,
+          "load_kN": 1.2
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-15",
+        "thermalGrowth_mm": 2.4,
+        "sustainedStress_MPa": 17.5,
+        "allowableHot_MPa": 138,
+        "sustainedRatio": 0.13,
+        "expansionStress_MPa": 9.9,
+        "allowableExpansion_MPa": 207,
+        "expansionRatio": 0.05,
+        "nozzleLoadRatio": 0.09,
+        "maxSpan_m": 3,
+        "allowableSpan_m": 5.5,
+        "governingRatio": 0.13,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 0,
+      "h2o_wtPct": 0,
+      "amine_wtPct": 100,
+      "other_wtPct": 0,
+      "enthalpy_MW": 28.43,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "ok"
+    },
+    {
+      "id": "S-16",
+      "lineNumber": "200-HPS-6\"-CS300",
+      "name": "42 bara WHB HP Steam to Turbine",
+      "fromId": "E-201",
+      "toId": "ST-501",
+      "phase": "Steam",
+      "pipeSpec": "CS300",
+      "nominalSize_in": 6,
+      "nominalDN": 150,
+      "insulation_mm": 65,
+      "massFlow_tph": 19.91,
+      "volFlow_m3h": 948,
+      "temp_C": 360,
+      "pressure_bara": 42,
+      "velocity_ms": 16.34,
+      "pressureDrop_bar": 0.164,
+      "length_m": 35.3,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": 10.5,
+          "y": 2.02,
+          "z": -5
+        },
+        {
+          "x": 10.5,
+          "y": 3.28,
+          "z": -5
+        },
+        {
+          "x": 3.25,
+          "y": 3.28,
+          "z": -5
+        },
+        {
+          "x": 3.25,
+          "y": 3.28,
+          "z": 13.5
+        },
+        {
+          "x": -4,
+          "y": 3.28,
+          "z": 13.5
+        },
+        {
+          "x": -4,
+          "y": 2.2,
+          "z": 13.5
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-16-SUP-1",
+          "streamId": "S-16",
+          "type": "SPRING",
+          "position": {
+            "x": 6.88,
+            "y": 3.28,
+            "z": -5
+          },
+          "segmentIndex": 1,
+          "t": 0.5,
+          "load_kN": 3
+        },
+        {
+          "id": "S-16-SUP-2",
+          "streamId": "S-16",
+          "type": "SPRING",
+          "position": {
+            "x": 3.25,
+            "y": 3.28,
+            "z": -0.37
+          },
+          "segmentIndex": 2,
+          "t": 0.25,
+          "load_kN": 3.9
+        },
+        {
+          "id": "S-16-SUP-3",
+          "streamId": "S-16",
+          "type": "GUIDE",
+          "position": {
+            "x": 3.25,
+            "y": 3.28,
+            "z": 4.25
+          },
+          "segmentIndex": 2,
+          "t": 0.5,
+          "load_kN": 3.9
+        },
+        {
+          "id": "S-16-SUP-4",
+          "streamId": "S-16",
+          "type": "SHOE",
+          "position": {
+            "x": 3.25,
+            "y": 3.28,
+            "z": 8.88
+          },
+          "segmentIndex": 2,
+          "t": 0.75,
+          "load_kN": 3.9
+        },
+        {
+          "id": "S-16-SUP-5",
+          "streamId": "S-16",
+          "type": "SPRING",
+          "position": {
+            "x": -0.37,
+            "y": 3.28,
+            "z": 13.5
+          },
+          "segmentIndex": 3,
+          "t": 0.5,
+          "load_kN": 3
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-16",
+        "thermalGrowth_mm": 140,
+        "sustainedStress_MPa": 44,
+        "allowableHot_MPa": 126,
+        "sustainedRatio": 0.35,
+        "expansionStress_MPa": 102.1,
+        "allowableExpansion_MPa": 204,
+        "expansionRatio": 0.5,
+        "nozzleLoadRatio": 0.49,
+        "maxSpan_m": 4.6,
+        "allowableSpan_m": 6.5,
+        "governingRatio": 0.5,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 0,
+      "h2o_wtPct": 100,
+      "amine_wtPct": 0,
+      "other_wtPct": 0,
+      "enthalpy_MW": 11.34,
+      "isTiePoint": true,
+      "activeInCase": true,
+      "status": "ok",
+      "controlValveTag": "PCV-501",
+      "tiePointId": "TP-05"
+    },
+    {
+      "id": "S-17",
+      "lineNumber": "200-MPS-8\"-CS300",
+      "name": "20 bara FT Exothermic Steam to STG",
+      "fromId": "R-301",
+      "toId": "ST-501",
+      "phase": "Steam",
+      "pipeSpec": "CS300",
+      "nominalSize_in": 8,
+      "nominalDN": 200,
+      "insulation_mm": 65,
+      "massFlow_tph": 19.96,
+      "volFlow_m3h": 1901,
+      "temp_C": 212,
+      "pressure_bara": 20,
+      "velocity_ms": 18.43,
+      "pressureDrop_bar": 0.048,
+      "length_m": 21.8,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": 4,
+          "y": 2.2,
+          "z": 3
+        },
+        {
+          "x": 4,
+          "y": 3.86,
+          "z": 3
+        },
+        {
+          "x": 0.75,
+          "y": 3.86,
+          "z": 3
+        },
+        {
+          "x": 0.75,
+          "y": 3.86,
+          "z": 13.5
+        },
+        {
+          "x": -4,
+          "y": 3.86,
+          "z": 13.5
+        },
+        {
+          "x": -4,
+          "y": 2.2,
+          "z": 13.5
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-17-SUP-1",
+          "streamId": "S-17",
+          "type": "SPRING",
+          "position": {
+            "x": 0.75,
+            "y": 3.86,
+            "z": 8.25
+          },
+          "segmentIndex": 2,
+          "t": 0.5,
+          "load_kN": 5.9
+        },
+        {
+          "id": "S-17-SUP-2",
+          "streamId": "S-17",
+          "type": "SPRING",
+          "position": {
+            "x": -1.62,
+            "y": 3.86,
+            "z": 13.5
+          },
+          "segmentIndex": 3,
+          "t": 0.5,
+          "load_kN": 2.7
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-17",
+        "thermalGrowth_mm": 48.7,
+        "sustainedStress_MPa": 32.6,
+        "allowableHot_MPa": 126,
+        "sustainedRatio": 0.26,
+        "expansionStress_MPa": 146.7,
+        "allowableExpansion_MPa": 204,
+        "expansionRatio": 0.72,
+        "nozzleLoadRatio": 0.68,
+        "maxSpan_m": 5.3,
+        "allowableSpan_m": 7,
+        "governingRatio": 0.72,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 0,
+      "h2o_wtPct": 100,
+      "amine_wtPct": 0,
+      "other_wtPct": 0,
+      "enthalpy_MW": 10.98,
+      "isTiePoint": true,
+      "activeInCase": true,
+      "status": "ok",
+      "tiePointId": "TP-06"
+    },
+    {
+      "id": "S-18",
+      "lineNumber": "200-H2G-3\"-SS316L-300",
+      "name": "Green H₂ Boost (EL-601) to Reformer",
+      "fromId": "EL-601",
+      "toId": "R-201",
+      "phase": "Hydrogen",
+      "pipeSpec": "SS316L-300",
+      "nominalSize_in": 3,
+      "nominalDN": 80,
+      "insulation_mm": 0,
+      "massFlow_tph": 0.35,
+      "volFlow_m3h": 157,
+      "temp_C": 65,
+      "pressure_bara": 28,
+      "velocity_ms": 10.85,
+      "pressureDrop_bar": 0.012,
+      "length_m": 27.5,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": 8,
+          "y": 2.2,
+          "z": 14
+        },
+        {
+          "x": 8,
+          "y": 4.44,
+          "z": 14
+        },
+        {
+          "x": 5.25,
+          "y": 4.44,
+          "z": 14
+        },
+        {
+          "x": 5.25,
+          "y": 4.44,
+          "z": -5
+        },
+        {
+          "x": 4,
+          "y": 4.44,
+          "z": -5
+        },
+        {
+          "x": 4,
+          "y": 2.2,
+          "z": -5
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-18-SUP-1",
+          "streamId": "S-18",
+          "type": "SHOE",
+          "position": {
+            "x": 5.25,
+            "y": 4.44,
+            "z": 9.25
+          },
+          "segmentIndex": 2,
+          "t": 0.25,
+          "load_kN": 2
+        },
+        {
+          "id": "S-18-SUP-2",
+          "streamId": "S-18",
+          "type": "GUIDE",
+          "position": {
+            "x": 5.25,
+            "y": 4.44,
+            "z": 4.5
+          },
+          "segmentIndex": 2,
+          "t": 0.5,
+          "load_kN": 2
+        },
+        {
+          "id": "S-18-SUP-3",
+          "streamId": "S-18",
+          "type": "SHOE",
+          "position": {
+            "x": 5.25,
+            "y": 4.44,
+            "z": -0.25
+          },
+          "segmentIndex": 2,
+          "t": 0.75,
+          "load_kN": 2
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-18",
+        "thermalGrowth_mm": 20,
+        "sustainedStress_MPa": 42.1,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.31,
+        "expansionStress_MPa": 23,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.11,
+        "nozzleLoadRatio": 0.15,
+        "maxSpan_m": 4.8,
+        "allowableSpan_m": 5.5,
+        "governingRatio": 0.31,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 0,
+      "h2o_wtPct": 0,
+      "amine_wtPct": 100,
+      "other_wtPct": 0,
+      "enthalpy_MW": 11.7,
+      "isTiePoint": true,
+      "activeInCase": true,
+      "status": "ok",
+      "tiePointId": "TP-07"
+    },
+    {
+      "id": "S-19",
+      "lineNumber": "200-CWS-30\"-CS150-LINED",
+      "name": "Cooling Water Supply Header",
+      "fromId": "P-501",
+      "toId": "E-301",
+      "phase": "Utility",
+      "pipeSpec": "CS150-LINED",
+      "nominalSize_in": 30,
+      "nominalDN": 750,
+      "insulation_mm": 0,
+      "massFlow_tph": 2808.19,
+      "volFlow_m3h": 2819,
+      "temp_C": 28,
+      "pressure_bara": 4.2,
+      "velocity_ms": 1.94,
+      "pressureDrop_bar": 0.024,
+      "length_m": 38.2,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": -9,
+          "y": 0.91,
+          "z": 14
+        },
+        {
+          "x": -9,
+          "y": 5.02,
+          "z": 14
+        },
+        {
+          "x": 0.75,
+          "y": 5.02,
+          "z": 14
+        },
+        {
+          "x": 0.75,
+          "y": 5.02,
+          "z": 3
+        },
+        {
+          "x": 10.5,
+          "y": 5.02,
+          "z": 3
+        },
+        {
+          "x": 10.5,
+          "y": 1.43,
+          "z": 3
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-19-SUP-1",
+          "streamId": "S-19",
+          "type": "SHOE",
+          "position": {
+            "x": -4.12,
+            "y": 5.02,
+            "z": 14
+          },
+          "segmentIndex": 1,
+          "t": 0.5,
+          "load_kN": 20.5
+        },
+        {
+          "id": "S-19-SUP-2",
+          "streamId": "S-19",
+          "type": "SHOE",
+          "position": {
+            "x": 0.75,
+            "y": 5.02,
+            "z": 10.33
+          },
+          "segmentIndex": 2,
+          "t": 0.3333333333333333,
+          "load_kN": 15.4
+        },
+        {
+          "id": "S-19-SUP-3",
+          "streamId": "S-19",
+          "type": "GUIDE",
+          "position": {
+            "x": 0.75,
+            "y": 5.02,
+            "z": 6.67
+          },
+          "segmentIndex": 2,
+          "t": 0.6666666666666666,
+          "load_kN": 15.4
+        },
+        {
+          "id": "S-19-SUP-4",
+          "streamId": "S-19",
+          "type": "SHOE",
+          "position": {
+            "x": 5.63,
+            "y": 5.02,
+            "z": 3
+          },
+          "segmentIndex": 3,
+          "t": 0.5,
+          "load_kN": 20.5
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-19",
+        "thermalGrowth_mm": 3.1,
+        "sustainedStress_MPa": 6.2,
+        "allowableHot_MPa": 138,
+        "sustainedRatio": 0.04,
+        "expansionStress_MPa": 16.6,
+        "allowableExpansion_MPa": 207,
+        "expansionRatio": 0.08,
+        "nozzleLoadRatio": 0.12,
+        "maxSpan_m": 4.9,
+        "allowableSpan_m": 10.5,
+        "governingRatio": 0.12,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 0,
+      "h2o_wtPct": 100,
+      "amine_wtPct": 0,
+      "other_wtPct": 0,
+      "enthalpy_MW": 32.64,
+      "isTiePoint": true,
+      "activeInCase": true,
+      "status": "ok",
+      "tiePointId": "TP-08"
+    },
+    {
+      "id": "S-20",
+      "lineNumber": "200-CWR-30\"-CS150-LINED",
+      "name": "Cooling Water Return to CT-501",
+      "fromId": "ST-501",
+      "toId": "CT-501",
+      "phase": "Utility",
+      "pipeSpec": "CS150-LINED",
+      "nominalSize_in": 30,
+      "nominalDN": 750,
+      "insulation_mm": 0,
+      "massFlow_tph": 2808.19,
+      "volFlow_m3h": 2828,
+      "temp_C": 38,
+      "pressure_bara": 2.1,
+      "velocity_ms": 1.95,
+      "pressureDrop_bar": 0.008,
+      "length_m": 13.5,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": -4,
+          "y": 2.2,
+          "z": 13.5
+        },
+        {
+          "x": -4,
+          "y": 2.7,
+          "z": 13.5
+        },
+        {
+          "x": -9.25,
+          "y": 2.7,
+          "z": 13.5
+        },
+        {
+          "x": -9.25,
+          "y": 2.7,
+          "z": 14
+        },
+        {
+          "x": -16,
+          "y": 2.7,
+          "z": 14
+        },
+        {
+          "x": -16,
+          "y": 2.2,
+          "z": 14
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-20-SUP-1",
+          "streamId": "S-20",
+          "type": "SHOE",
+          "position": {
+            "x": -6.62,
+            "y": 2.7,
+            "z": 13.5
+          },
+          "segmentIndex": 1,
+          "t": 0.5,
+          "load_kN": 11
+        },
+        {
+          "id": "S-20-SUP-2",
+          "streamId": "S-20",
+          "type": "SHOE",
+          "position": {
+            "x": -12.62,
+            "y": 2.7,
+            "z": 14
+          },
+          "segmentIndex": 3,
+          "t": 0.5,
+          "load_kN": 14.2
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-20",
+        "thermalGrowth_mm": 2.7,
+        "sustainedStress_MPa": 2.4,
+        "allowableHot_MPa": 138,
+        "sustainedRatio": 0.02,
+        "expansionStress_MPa": 115.5,
+        "allowableExpansion_MPa": 207,
+        "expansionRatio": 0.56,
+        "nozzleLoadRatio": 0.54,
+        "maxSpan_m": 3.4,
+        "allowableSpan_m": 10.5,
+        "governingRatio": 0.56,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 0,
+      "h2o_wtPct": 100,
+      "amine_wtPct": 0,
+      "other_wtPct": 0,
+      "enthalpy_MW": 32.64,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "ok"
+    },
+    {
+      "id": "S-21",
+      "lineNumber": "200-RV-6\"-SS316L-600",
+      "name": "FT Reactor PSV-301 Flare Relief",
+      "fromId": "R-301",
+      "toId": "PSV-301",
+      "phase": "Syngas",
+      "pipeSpec": "SS316L-600",
+      "nominalSize_in": 6,
+      "nominalDN": 150,
+      "insulation_mm": 65,
+      "massFlow_tph": 0,
+      "volFlow_m3h": 0,
+      "temp_C": 260,
+      "pressure_bara": 35.09,
+      "velocity_ms": 0,
+      "pressureDrop_bar": 0,
+      "length_m": 11.6,
+      "elbowCount": 2,
+      "waypoints": [
+        {
+          "x": 4,
+          "y": 2.2,
+          "z": 3
+        },
+        {
+          "x": 4,
+          "y": 12.3,
+          "z": 3
+        },
+        {
+          "x": 3.25,
+          "y": 12.3,
+          "z": 3
+        },
+        {
+          "x": 4,
+          "y": 12.3,
+          "z": 3
+        }
+      ],
+      "supports": [],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-21",
+        "thermalGrowth_mm": 45.7,
+        "sustainedStress_MPa": 39.8,
+        "allowableHot_MPa": 124,
+        "sustainedRatio": 0.32,
+        "expansionStress_MPa": 340,
+        "allowableExpansion_MPa": 203.5,
+        "expansionRatio": 1.67,
+        "nozzleLoadRatio": 1.52,
+        "maxSpan_m": 3,
+        "allowableSpan_m": 6.5,
+        "governingRatio": 1.67,
+        "status": "critical",
+        "recommendation": "Overstressed thermally (340 MPa > 203.5 MPa). Insert Thermal Expansion U-Loop or add Spring Hanger."
+      },
+      "co2_wtPct": 12,
+      "h2o_wtPct": 25,
+      "amine_wtPct": 63,
+      "other_wtPct": 0,
+      "enthalpy_MW": 12,
+      "isTiePoint": false,
+      "isReliefLine": true,
+      "activeInCase": false,
+      "status": "critical"
+    }
+  ],
+  "incomingOPCs": [],
+  "outgoingOPCs": [],
+  "nodes": [
+    {
+      "id": "B-101",
+      "tag": "B-101",
+      "label": "Raw Biogas Feed Blower",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "BIOGAS_CLEAN",
+      "metadata": {
+        "kind": "blower",
+        "temp_C": 42,
+        "press_bara": 1.4,
+        "duty_MW": 0,
+        "power_kW": 135
+      }
+    },
+    {
+      "id": "UTIL-ELEC",
+      "tag": "ELEC BUS",
+      "label": "Plant Electrical Bus",
+      "nodeType": "UTILITY_SINK",
+      "layer": "ENERGY_DUTY",
+      "subPackage": "UTILITIES",
+      "metadata": {}
+    },
+    {
+      "id": "V-101",
+      "tag": "V-101",
+      "label": "H₂S & Siloxane Guard Beds",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "BIOGAS_CLEAN",
+      "metadata": {
+        "kind": "dryer",
+        "temp_C": 40,
+        "press_bara": 1.35,
+        "duty_MW": 0,
+        "power_kW": 15
+      }
+    },
+    {
+      "id": "C-101",
+      "tag": "C-101",
+      "label": "CO₂ Membrane Trim Skid",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "BIOGAS_CLEAN",
+      "metadata": {
+        "kind": "vessel",
+        "temp_C": 38,
+        "press_bara": 6.5,
+        "duty_MW": 0,
+        "power_kW": 65
+      }
+    },
+    {
+      "id": "K-101",
+      "tag": "K-101",
+      "label": "Biogas Feed Compressor (26b)",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "BIOGAS_CLEAN",
+      "metadata": {
+        "kind": "compressor",
+        "temp_C": 115,
+        "press_bara": 26,
+        "duty_MW": 1.72,
+        "power_kW": 1913.8
+      }
+    },
+    {
+      "id": "UTIL-HEAT",
+      "tag": "STEAM / HEAT",
+      "label": "Thermal Energy Supply",
+      "nodeType": "UTILITY_SINK",
+      "layer": "ENERGY_DUTY",
+      "subPackage": "UTILITIES",
+      "metadata": {}
+    },
+    {
+      "id": "R-201",
+      "tag": "R-201",
+      "label": "Biogas Dry/Steam ATR Reformer",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "SYNGAS_REF",
+      "metadata": {
+        "kind": "reactor",
+        "temp_C": 880,
+        "press_bara": 24.5,
+        "duty_MW": 16.71,
+        "power_kW": 120
+      }
+    },
+    {
+      "id": "E-201",
+      "tag": "E-201",
+      "label": "Syngas Waste Heat Boiler (42b)",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "SYNGAS_REF",
+      "metadata": {
+        "kind": "reboiler",
+        "temp_C": 260,
+        "press_bara": 42,
+        "duty_MW": 11.34,
+        "power_kW": 0
+      }
+    },
+    {
+      "id": "V-201",
+      "tag": "V-201",
+      "label": "Syngas Quench KO Drum",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "SYNGAS_REF",
+      "metadata": {
+        "kind": "vessel",
+        "temp_C": 45,
+        "press_bara": 23,
+        "duty_MW": 0,
+        "power_kW": 0
+      }
+    },
+    {
+      "id": "PSA-202",
+      "tag": "PSA-202",
+      "label": "H₂ Trim PSA Skid",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "SYNGAS_REF",
+      "metadata": {
+        "kind": "dryer",
+        "temp_C": 42,
+        "press_bara": 22.5,
+        "duty_MW": 0,
+        "power_kW": 35
+      }
+    },
+    {
+      "id": "R-301",
+      "tag": "R-301",
+      "label": "Cobalt FT Synthesis Reactor",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "FT_SYNTH",
+      "metadata": {
+        "kind": "reactor",
+        "temp_C": 225,
+        "press_bara": 22,
+        "duty_MW": 10.98,
+        "power_kW": 0
+      }
+    },
+    {
+      "id": "PSV-301",
+      "tag": "PSV-301",
+      "label": "FT Reactor Safety Relief Valve",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "FT_SYNTH",
+      "metadata": {
+        "kind": "psv",
+        "temp_C": 260,
+        "press_bara": 35.1,
+        "duty_MW": 0,
+        "power_kW": 0
+      }
+    },
+    {
+      "id": "E-301",
+      "tag": "E-301",
+      "label": "FT Syncrude Product Condenser",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "FT_SYNTH",
+      "metadata": {
+        "kind": "exchanger",
+        "temp_C": 85,
+        "press_bara": 21.5,
+        "duty_MW": 11.42,
+        "power_kW": 0
+      }
+    },
+    {
+      "id": "UTIL-COOLING",
+      "tag": "CW / CHILL",
+      "label": "Cooling Utility Sink",
+      "nodeType": "UTILITY_SINK",
+      "layer": "ENERGY_DUTY",
+      "subPackage": "UTILITIES",
+      "metadata": {}
+    },
+    {
+      "id": "V-301",
+      "tag": "V-301",
+      "label": "FT 3-Phase Syncrude Separator",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "FT_SYNTH",
+      "metadata": {
+        "kind": "vessel",
+        "temp_C": 85,
+        "press_bara": 21.2,
+        "duty_MW": 0,
+        "power_kW": 0
+      }
+    },
+    {
+      "id": "P-301",
+      "tag": "P-301",
+      "label": "FT Syncrude Charge Pump",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "FT_SYNTH",
+      "metadata": {
+        "kind": "pump",
+        "temp_C": 90,
+        "press_bara": 46,
+        "duty_MW": 0,
+        "power_kW": 28
+      }
+    },
+    {
+      "id": "R-401",
+      "tag": "R-401",
+      "label": "FT Wax Hydrocracker / Isom.",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "SAF_UPGRADE",
+      "metadata": {
+        "kind": "reactor",
+        "temp_C": 350,
+        "press_bara": 45,
+        "duty_MW": 0.8,
+        "power_kW": 45
+      }
+    },
+    {
+      "id": "C-401",
+      "tag": "C-401",
+      "label": "SAF Product Fractionator",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "SAF_UPGRADE",
+      "metadata": {
+        "kind": "column",
+        "temp_C": 245,
+        "press_bara": 2.2,
+        "duty_MW": 2.11,
+        "power_kW": 30
+      }
+    },
+    {
+      "id": "TK-401",
+      "tag": "TK-401",
+      "label": "ASTM D7566 SAF Storage Tanks",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "SAF_UPGRADE",
+      "metadata": {
+        "kind": "tank",
+        "temp_C": 32,
+        "press_bara": 1.02,
+        "duty_MW": 0,
+        "power_kW": 15
+      }
+    },
+    {
+      "id": "ST-501",
+      "tag": "ST-501",
+      "label": "Heat-Recovery Steam Turbine",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "STEAM_POWER",
+      "metadata": {
+        "kind": "turbine",
+        "temp_C": 360,
+        "press_bara": 40,
+        "duty_MW": 22.32,
+        "power_kW": -4464
+      }
+    },
+    {
+      "id": "CT-501",
+      "tag": "CT-501",
+      "label": "Induced-Draft Cooling Tower",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "STEAM_POWER",
+      "metadata": {
+        "kind": "coolingtower",
+        "temp_C": 38,
+        "press_bara": 1.01,
+        "duty_MW": 32.64,
+        "power_kW": 473.2
+      }
+    },
+    {
+      "id": "P-501",
+      "tag": "P-501",
+      "label": "CW Circulation Pump Skid",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "STEAM_POWER",
+      "metadata": {
+        "kind": "pump",
+        "temp_C": 28,
+        "press_bara": 4.2,
+        "duty_MW": 0,
+        "power_kW": 490.2
+      }
+    },
+    {
+      "id": "EL-601",
+      "tag": "EL-601",
+      "label": "PEM Green H₂ Electrolyzer Boost",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "UTILITIES_H2",
+      "metadata": {
+        "kind": "electrolyzer",
+        "temp_C": 65,
+        "press_bara": 28,
+        "duty_MW": 6.12,
+        "power_kW": 18000
+      }
+    },
+    {
+      "id": "SWG-601",
+      "tag": "SWG-601",
+      "label": "MV/LV Substation & E-House",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "UTILITIES_H2",
+      "metadata": {
+        "kind": "substation",
+        "temp_C": 24,
+        "press_bara": 1.01,
+        "duty_MW": 0,
+        "power_kW": 16769
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "E-PWR-B-101",
+      "source": "UTIL-ELEC",
+      "target": "B-101",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "135 kWe",
+      "detail": "B-101 (Raw Biogas Feed Blower) draws 135 kWe"
+    },
+    {
+      "id": "E-PWR-V-101",
+      "source": "UTIL-ELEC",
+      "target": "V-101",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "15 kWe",
+      "detail": "V-101 (H₂S & Siloxane Guard Beds) draws 15 kWe"
+    },
+    {
+      "id": "E-PWR-C-101",
+      "source": "UTIL-ELEC",
+      "target": "C-101",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "65 kWe",
+      "detail": "C-101 (CO₂ Membrane Trim Skid) draws 65 kWe"
+    },
+    {
+      "id": "E-HEAT-K-101",
+      "source": "UTIL-HEAT",
+      "target": "K-101",
+      "relation": "HEAT_IN",
+      "layer": "ENERGY_DUTY",
+      "label": "1.72 MWth",
+      "detail": "K-101 (Biogas Feed Compressor (26b)) exchanges 1.72 MWth thermal duty @ 115°C"
+    },
+    {
+      "id": "E-PWR-K-101",
+      "source": "UTIL-ELEC",
+      "target": "K-101",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "1914 kWe",
+      "detail": "K-101 (Biogas Feed Compressor (26b)) draws 1914 kWe"
+    },
+    {
+      "id": "E-HEAT-R-201",
+      "source": "UTIL-HEAT",
+      "target": "R-201",
+      "relation": "HEAT_IN",
+      "layer": "ENERGY_DUTY",
+      "label": "16.71 MWth",
+      "detail": "R-201 (Biogas Dry/Steam ATR Reformer) exchanges 16.71 MWth thermal duty @ 880°C"
+    },
+    {
+      "id": "E-PWR-R-201",
+      "source": "UTIL-ELEC",
+      "target": "R-201",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "120 kWe",
+      "detail": "R-201 (Biogas Dry/Steam ATR Reformer) draws 120 kWe"
+    },
+    {
+      "id": "E-HEAT-E-201",
+      "source": "UTIL-HEAT",
+      "target": "E-201",
+      "relation": "HEAT_IN",
+      "layer": "ENERGY_DUTY",
+      "label": "11.34 MWth",
+      "detail": "E-201 (Syngas Waste Heat Boiler (42b)) exchanges 11.34 MWth thermal duty @ 260°C"
+    },
+    {
+      "id": "E-PWR-PSA-202",
+      "source": "UTIL-ELEC",
+      "target": "PSA-202",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "35 kWe",
+      "detail": "PSA-202 (H₂ Trim PSA Skid) draws 35 kWe"
+    },
+    {
+      "id": "E-HEAT-R-301",
+      "source": "UTIL-HEAT",
+      "target": "R-301",
+      "relation": "HEAT_IN",
+      "layer": "ENERGY_DUTY",
+      "label": "10.98 MWth",
+      "detail": "R-301 (Cobalt FT Synthesis Reactor) exchanges 10.98 MWth thermal duty @ 225°C"
+    },
+    {
+      "id": "E-COOL-E-301",
+      "source": "E-301",
+      "target": "UTIL-COOLING",
+      "relation": "HEAT_OUT",
+      "layer": "ENERGY_DUTY",
+      "label": "11.42 MWth",
+      "detail": "E-301 (FT Syncrude Product Condenser) rejects 11.42 MWth heat @ 85°C"
+    },
+    {
+      "id": "E-PWR-P-301",
+      "source": "UTIL-ELEC",
+      "target": "P-301",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "28 kWe",
+      "detail": "P-301 (FT Syncrude Charge Pump) draws 28 kWe"
+    },
+    {
+      "id": "E-HEAT-R-401",
+      "source": "UTIL-HEAT",
+      "target": "R-401",
+      "relation": "HEAT_IN",
+      "layer": "ENERGY_DUTY",
+      "label": "0.8 MWth",
+      "detail": "R-401 (FT Wax Hydrocracker / Isom.) exchanges 0.8 MWth thermal duty @ 350°C"
+    },
+    {
+      "id": "E-PWR-R-401",
+      "source": "UTIL-ELEC",
+      "target": "R-401",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "45 kWe",
+      "detail": "R-401 (FT Wax Hydrocracker / Isom.) draws 45 kWe"
+    },
+    {
+      "id": "E-HEAT-C-401",
+      "source": "UTIL-HEAT",
+      "target": "C-401",
+      "relation": "HEAT_IN",
+      "layer": "ENERGY_DUTY",
+      "label": "2.11 MWth",
+      "detail": "C-401 (SAF Product Fractionator) exchanges 2.11 MWth thermal duty @ 245°C"
+    },
+    {
+      "id": "E-PWR-C-401",
+      "source": "UTIL-ELEC",
+      "target": "C-401",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "30 kWe",
+      "detail": "C-401 (SAF Product Fractionator) draws 30 kWe"
+    },
+    {
+      "id": "E-PWR-TK-401",
+      "source": "UTIL-ELEC",
+      "target": "TK-401",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "15 kWe",
+      "detail": "TK-401 (ASTM D7566 SAF Storage Tanks) draws 15 kWe"
+    },
+    {
+      "id": "E-HEAT-ST-501",
+      "source": "UTIL-HEAT",
+      "target": "ST-501",
+      "relation": "HEAT_IN",
+      "layer": "ENERGY_DUTY",
+      "label": "22.32 MWth",
+      "detail": "ST-501 (Heat-Recovery Steam Turbine) exchanges 22.32 MWth thermal duty @ 360°C"
+    },
+    {
+      "id": "E-PWR-ST-501",
+      "source": "ST-501",
+      "target": "UTIL-ELEC",
+      "relation": "POWER_GEN",
+      "layer": "ENERGY_DUTY",
+      "label": "4464 kWe",
+      "detail": "ST-501 (Heat-Recovery Steam Turbine) generates 4464 kWe"
+    },
+    {
+      "id": "E-COOL-CT-501",
+      "source": "CT-501",
+      "target": "UTIL-COOLING",
+      "relation": "HEAT_OUT",
+      "layer": "ENERGY_DUTY",
+      "label": "32.64 MWth",
+      "detail": "CT-501 (Induced-Draft Cooling Tower) rejects 32.64 MWth heat @ 38°C"
+    },
+    {
+      "id": "E-PWR-CT-501",
+      "source": "UTIL-ELEC",
+      "target": "CT-501",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "473 kWe",
+      "detail": "CT-501 (Induced-Draft Cooling Tower) draws 473 kWe"
+    },
+    {
+      "id": "E-PWR-P-501",
+      "source": "UTIL-ELEC",
+      "target": "P-501",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "490 kWe",
+      "detail": "P-501 (CW Circulation Pump Skid) draws 490 kWe"
+    },
+    {
+      "id": "E-HEAT-EL-601",
+      "source": "UTIL-HEAT",
+      "target": "EL-601",
+      "relation": "HEAT_IN",
+      "layer": "ENERGY_DUTY",
+      "label": "6.12 MWth",
+      "detail": "EL-601 (PEM Green H₂ Electrolyzer Boost) exchanges 6.12 MWth thermal duty @ 65°C"
+    },
+    {
+      "id": "E-PWR-EL-601",
+      "source": "UTIL-ELEC",
+      "target": "EL-601",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "18000 kWe",
+      "detail": "EL-601 (PEM Green H₂ Electrolyzer Boost) draws 18000 kWe"
+    },
+    {
+      "id": "E-PWR-SWG-601",
+      "source": "UTIL-ELEC",
+      "target": "SWG-601",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "16769 kWe",
+      "detail": "SWG-601 (MV/LV Substation & E-House) draws 16769 kWe"
+    },
+    {
+      "id": "E-MFLOW-S-01",
+      "source": "B-101",
+      "target": "V-101",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-01",
+      "label": "S-01 (12.15 t/h)",
+      "detail": "Raw Biogas to Guard Beds · 12.15 t/h @ 42°C, 1.4 bara (Gas, 15.01 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-02",
+      "source": "V-101",
+      "target": "C-101",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-02",
+      "label": "S-02 (12.15 t/h)",
+      "detail": "Desulfurized Biogas to CO₂ Trim · 12.15 t/h @ 40°C, 1.35 bara (Gas, 15.51 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-03",
+      "source": "C-101",
+      "target": "K-101",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-03",
+      "label": "S-03 (11.22 t/h)",
+      "detail": "Conditioned Biogas to Compressor · 11.22 t/h @ 38°C, 6.5 bara (Gas, 12.66 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-04",
+      "source": "K-101",
+      "target": "R-201",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-04",
+      "label": "S-04 (11.22 t/h)",
+      "detail": "26 bara Biogas to Reformer R-201 · 11.22 t/h @ 115°C, 26 bara (Gas, 10.74 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-05",
+      "source": "R-201",
+      "target": "E-201",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-05",
+      "label": "S-05 (19.3 t/h)",
+      "detail": "Hot Syngas (880°C) to WHB E-201 · 19.3 t/h @ 880°C, 24.5 bara (Syngas, 19.71 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-06",
+      "source": "E-201",
+      "target": "V-201",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-06",
+      "label": "S-06 (19.3 t/h)",
+      "detail": "Cooled Syngas to KO Drum V-201 · 19.3 t/h @ 260°C, 23.5 bara (Syngas, 14.09 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-07",
+      "source": "V-201",
+      "target": "R-301",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-07",
+      "label": "S-07 (16.41 t/h)",
+      "detail": "Dry Syngas (H₂/CO=2.05) to FT R-301 · 16.41 t/h @ 215°C, 22.5 bara (Syngas, 12.72 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-08",
+      "source": "V-201",
+      "target": "PSA-202",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-08",
+      "label": "S-08 (0.51 t/h)",
+      "detail": "Syngas Slipstream to H₂ PSA · 0.51 t/h @ 45°C, 22.5 bara (Hydrogen, 9.91 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-09",
+      "source": "PSA-202",
+      "target": "R-401",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-09",
+      "label": "S-09 (0.11 t/h)",
+      "detail": "99.95% H₂ Make-Up to Hydrocracker · 0.11 t/h @ 45°C, 46 bara (Hydrogen, 5.51 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-10",
+      "source": "R-301",
+      "target": "E-301",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-10",
+      "label": "S-10 (12.62 t/h)",
+      "detail": "FT Reactor Effluent to Condenser · 12.62 t/h @ 225°C, 22 bara (Two-Phase, 9.89 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-11",
+      "source": "E-301",
+      "target": "V-301",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-11",
+      "label": "S-11 (12.62 t/h)",
+      "detail": "Condensed FT Mix to 3-Phase Drum · 12.62 t/h @ 85°C, 21.2 bara (Two-Phase, 4.83 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-12",
+      "source": "V-301",
+      "target": "P-301",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-12",
+      "label": "S-12 (3.5 t/h)",
+      "detail": "FT Syncrude/Wax to Charge Pump · 3.5 t/h @ 88°C, 21.2 bara (Hydrocarbon, 0.32 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-13",
+      "source": "P-301",
+      "target": "R-401",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-13",
+      "label": "S-13 (3.5 t/h)",
+      "detail": "46 bara FT Wax to Hydrocracker R-401 · 3.5 t/h @ 92°C, 46 bara (Hydrocarbon, 0.32 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-14",
+      "source": "R-401",
+      "target": "C-401",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-14",
+      "label": "S-14 (3.38 t/h)",
+      "detail": "Hydrocracked Effluent to Fractionator · 3.38 t/h @ 345°C, 12 bara (Two-Phase, 2.91 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-15",
+      "source": "C-401",
+      "target": "TK-401",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-15",
+      "label": "S-15 (2.34 t/h)",
+      "detail": "ASTM D7566 Jet-A1 SAF Product to Tanks · 2.34 t/h @ 35°C, 3.5 bara (Hydrocarbon, 0.21 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-16",
+      "source": "E-201",
+      "target": "ST-501",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-16",
+      "label": "S-16 (19.91 t/h)",
+      "detail": "42 bara WHB HP Steam to Turbine · 19.91 t/h @ 360°C, 42 bara (Steam, 16.34 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-17",
+      "source": "R-301",
+      "target": "ST-501",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-17",
+      "label": "S-17 (19.96 t/h)",
+      "detail": "20 bara FT Exothermic Steam to STG · 19.96 t/h @ 212°C, 20 bara (Steam, 18.43 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-18",
+      "source": "EL-601",
+      "target": "R-201",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-18",
+      "label": "S-18 (0.35 t/h)",
+      "detail": "Green H₂ Boost (EL-601) to Reformer · 0.35 t/h @ 65°C, 28 bara (Hydrogen, 10.85 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-19",
+      "source": "P-501",
+      "target": "E-301",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-19",
+      "label": "S-19 (2808.19 t/h)",
+      "detail": "Cooling Water Supply Header · 2808.19 t/h @ 28°C, 4.2 bara (Utility, 1.94 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-20",
+      "source": "ST-501",
+      "target": "CT-501",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-20",
+      "label": "S-20 (2808.19 t/h)",
+      "detail": "Cooling Water Return to CT-501 · 2808.19 t/h @ 38°C, 2.1 bara (Utility, 1.95 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-21",
+      "source": "R-301",
+      "target": "PSV-301",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-21",
+      "label": "S-21 (0 t/h)",
+      "detail": "FT Reactor PSV-301 Flare Relief · 0 t/h @ 260°C, 35.09 bara (Syngas, 0 m/s)"
+    }
+  ],
+  "caseComparison": [
+    {
+      "caseId": "TURNDOWN_50",
+      "label": "50% Turndown",
+      "massIn_tph": 0,
+      "massOut_tph": 0,
+      "heating_MW": 36.44,
+      "cooling_MW": 22.03,
+      "power_kW": 17287,
+      "maxVel_ms": 9.9
+    },
+    {
+      "caseId": "NOMINAL",
+      "label": "100% Nominal",
+      "massIn_tph": 0,
+      "massOut_tph": 0,
+      "heating_MW": 72.1,
+      "cooling_MW": 44.06,
+      "power_kW": 33670,
+      "maxVel_ms": 19.7
+    },
+    {
+      "caseId": "TURNUP_120",
+      "label": "120% Turnup",
+      "massIn_tph": 0,
+      "massOut_tph": 0,
+      "heating_MW": 86.35,
+      "cooling_MW": 52.87,
+      "power_kW": 40224,
+      "maxVel_ms": 23.7
+    }
+  ],
+  "balance": {
+    "massIn_tph": 0,
+    "massOut_tph": 0,
+    "heating_MW": 72.1,
+    "cooling_MW": 44.06,
+    "netPower_kW": 33670,
+    "maxTemp_C": 880,
+    "maxPress_bara": 46
+  },
+  "stats": {
+    "equipmentCount": 21,
+    "internalStreamCount": 21,
+    "opcCount": 0,
+    "nodeCount": 24,
+    "edgeCount": 46
+  }
+}

@@ -1,0 +1,4753 @@
+{
+  "schema": "superche-pfd-kg/v1",
+  "plantId": "AMINE_CO2CCS",
+  "plantCode": "Amine-CO2CCS",
+  "plantTitle": "Post-Combustion Amine CO₂ Capture & CCUS Plant",
+  "activeCaseId": "NOMINAL",
+  "subsystemId": "ALL",
+  "subsystemName": "Full Plant (Amine-CO2CCS)",
+  "subsystemSummary": null,
+  "generatedAt": "2026-12-19T17:43:34.254Z",
+  "equipment": [
+    {
+      "id": "B-101",
+      "tag": "B-101",
+      "name": "Flue Gas Booster Blower",
+      "kind": "blower",
+      "subPackage": "CORE",
+      "position": {
+        "x": -21,
+        "y": 0,
+        "z": -4
+      },
+      "pfdPos": {
+        "x": 75,
+        "y": 270
+      },
+      "material": "SS316L",
+      "designPressure_bara": 1.5,
+      "designTemp_C": 145,
+      "operatingPressure_bara": 1.15,
+      "operatingTemp_C": 124,
+      "duty_MW": 0,
+      "power_kW": 614.7,
+      "governingCase": "TURNUP_120",
+      "governingReason": "120% peak flue gas (150 t/h) governs motor & volute.",
+      "capex_kUSD": 742,
+      "geometry": {
+        "diameter_m": 1.9,
+        "length_m": 3.2,
+        "width_m": 2.2,
+        "height_m": 2.3,
+        "boundingBox": {
+          "width": 3.2,
+          "height": 2.4,
+          "depth": 2.4
+        }
+      },
+      "parameters": {
+        "Flue Gas Flow": "125 t/h",
+        "Pressure Rise ΔP": "14.5 kPa",
+        "Shaft Power": "614.7 kW",
+        "Installed Motor": "1200 kW"
+      },
+      "formulas": [
+        {
+          "name": "Shaft Power",
+          "expression": "P = (V_dot · ΔP) / η_is",
+          "result": "614.7 kW",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "b-surge",
+          "label": "Surge Margin",
+          "value": "138.1%",
+          "limit": "> 15%",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Stable blower curve."
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "FT-101",
+        "PT-101",
+        "VFD-101"
+      ],
+      "nozzleCount": 2,
+      "status": "ok"
+    },
+    {
+      "id": "C-101",
+      "tag": "C-101",
+      "name": "Direct Contact Cooler (DCC)",
+      "kind": "column",
+      "subPackage": "CORE",
+      "position": {
+        "x": -14,
+        "y": 0,
+        "z": -4
+      },
+      "pfdPos": {
+        "x": 185,
+        "y": 255
+      },
+      "material": "SS316L / FRP",
+      "designPressure_bara": 1.5,
+      "designTemp_C": 140,
+      "operatingPressure_bara": 1.12,
+      "operatingTemp_C": 40,
+      "duty_MW": 5.14,
+      "power_kW": 22,
+      "governingCase": "TURNUP_120",
+      "governingReason": "120% gas velocity governs diameter (4.04 m).",
+      "capex_kUSD": 973,
+      "geometry": {
+        "diameter_m": 4.04,
+        "height_m": 11.3,
+        "boundingBox": {
+          "width": 5.24,
+          "height": 11.3,
+          "depth": 5.24
+        }
+      },
+      "parameters": {
+        "Column Diameter": "4.04 m",
+        "Tangent Height": "11.3 m",
+        "Quench Duty": "5.14 MWth",
+        "Condensate KO": "3.88 t/h"
+      },
+      "formulas": [
+        {
+          "name": "Quench Duty",
+          "expression": "Q_DCC = m·Cp·ΔT + m_cond·λ_H2O",
+          "result": "5.14 MWth",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "dcc-temp",
+          "label": "Outlet Flue Gas Temp",
+          "value": "40 °C",
+          "limit": "≤ 45 °C",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Optimal absorber inlet temp."
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "TT-102",
+        "LT-101",
+        "LCV-101"
+      ],
+      "nozzleCount": 5,
+      "status": "ok"
+    },
+    {
+      "id": "C-102",
+      "tag": "C-102",
+      "name": "CO₂ Absorber Column",
+      "kind": "column",
+      "subPackage": "CORE",
+      "position": {
+        "x": -6,
+        "y": 0,
+        "z": -4
+      },
+      "pfdPos": {
+        "x": 310,
+        "y": 235
+      },
+      "material": "SS316L Clad",
+      "designPressure_bara": 1.5,
+      "designTemp_C": 95,
+      "operatingPressure_bara": 1.08,
+      "operatingTemp_C": 52,
+      "duty_MW": 0,
+      "power_kW": 0,
+      "governingCase": "TURNUP_120",
+      "governingReason": "120% gas sets D = 4.81 m; 90% capture sets H = 24.5 m.",
+      "capex_kUSD": 3839,
+      "geometry": {
+        "diameter_m": 4.81,
+        "height_m": 24.5,
+        "boundingBox": {
+          "width": 6.209999999999999,
+          "height": 24.5,
+          "depth": 6.209999999999999
+        }
+      },
+      "parameters": {
+        "Column Diameter": "4.81 m",
+        "Tangent Height": "24.5 m",
+        "Flooding %": "66.3%",
+        "Superficial Vel.": "1.62 m/s",
+        "L/G Ratio": "3.2 kg/kg",
+        "CO₂ Captured": "20.81 t/h"
+      },
+      "formulas": [
+        {
+          "name": "Diameter (Souders-Brown)",
+          "expression": "D = √(4 · V_gas,120 / (π · v_design))",
+          "result": "4.81 m",
+          "governingCase": "TURNUP_120"
+        },
+        {
+          "name": "Packing Height (NTU)",
+          "expression": "H = H_base + 14.5 · log₁₀(1 / (1 - η))",
+          "result": "24.5 m",
+          "governingCase": "NOMINAL"
+        }
+      ],
+      "checks": [
+        {
+          "id": "abs-flood",
+          "label": "Hydraulic Flooding",
+          "value": "66.3%",
+          "limit": "35% – 82%",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Inside hydraulic operating envelope."
+        },
+        {
+          "id": "abs-temp",
+          "label": "Absorber Sump Temp",
+          "value": "52 °C",
+          "limit": "≤ 60 °C",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Normal absorption profile."
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "AT-102",
+        "LT-102",
+        "PDT-102"
+      ],
+      "nozzleCount": 7,
+      "status": "ok"
+    },
+    {
+      "id": "P-101",
+      "tag": "P-101",
+      "name": "Rich Amine Circulation Pump",
+      "kind": "pump",
+      "subPackage": "CORE",
+      "position": {
+        "x": -2.5,
+        "y": 0,
+        "z": 2.5
+      },
+      "pfdPos": {
+        "x": 410,
+        "y": 365
+      },
+      "material": "SS316L",
+      "designPressure_bara": 9,
+      "designTemp_C": 95,
+      "operatingPressure_bara": 5.6,
+      "operatingTemp_C": 52,
+      "duty_MW": 0,
+      "power_kW": 70.3,
+      "governingCase": "TURNUP_120",
+      "governingReason": "120% amine rate (482.3 t/h) governs impeller.",
+      "capex_kUSD": 185,
+      "geometry": {
+        "length_m": 2,
+        "width_m": 1.1,
+        "height_m": 1.1,
+        "boundingBox": {
+          "width": 2.2,
+          "height": 1.2,
+          "depth": 1.3
+        }
+      },
+      "parameters": {
+        "Pump Flow": "408.7 t/h",
+        "Shaft Power": "70.3 kW",
+        "NPSHa / NPSHr": "5.98 / 2.6 m"
+      },
+      "formulas": [
+        {
+          "name": "Hydraulic Power",
+          "expression": "P = (m_dot · g · H) / η_p",
+          "result": "70.3 kW",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "p101-npsh",
+          "label": "NPSH Margin",
+          "value": "3.38 m",
+          "limit": "> 1.0 m",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Net Positive Suction Head margin against rich amine vapor pressure."
+        },
+        {
+          "id": "p101-minflow",
+          "label": "Min-Flow Protection",
+          "value": "Normal",
+          "limit": "≥ 58% Q_nom",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Above minimum continuous stable flow."
+        }
+      ],
+      "hasBypassValve": true,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "FT-103",
+        "FCV-103",
+        "PT-103"
+      ],
+      "nozzleCount": 2,
+      "status": "ok"
+    },
+    {
+      "id": "E-101",
+      "tag": "E-101",
+      "name": "Lean/Rich Cross Heat Exchanger",
+      "kind": "exchanger",
+      "subPackage": "CORE",
+      "position": {
+        "x": 2.5,
+        "y": 0,
+        "z": 2.5
+      },
+      "pfdPos": {
+        "x": 525,
+        "y": 330
+      },
+      "material": "SS316L Plate",
+      "designPressure_bara": 9,
+      "designTemp_C": 150,
+      "operatingPressure_bara": 4.8,
+      "operatingTemp_C": 110,
+      "duty_MW": 24.69,
+      "power_kW": 0,
+      "governingCase": "TURNUP_120",
+      "governingReason": "120% heat recovery (29.1 MW) sets A = 1725 m².",
+      "capex_kUSD": 727,
+      "geometry": {
+        "length_m": 4.94,
+        "width_m": 1.8,
+        "height_m": 2.6,
+        "boundingBox": {
+          "width": 4.94,
+          "height": 2.6,
+          "depth": 1.9
+        }
+      },
+      "parameters": {
+        "Heat Duty": "24.69 MWth",
+        "Surface Area": "1725 m²",
+        "Approach ΔT": "10 °C"
+      },
+      "formulas": [
+        {
+          "name": "Required Area",
+          "expression": "A = (Q_120 · margin) / (U · LMTD)",
+          "result": "1725 m²",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "e101-dt",
+          "label": "Approach ΔT",
+          "value": "10 °C",
+          "limit": "≥ 6 °C",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Trades plate area A against reboiler steam duty."
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "TT-104A",
+        "TT-104B"
+      ],
+      "nozzleCount": 4,
+      "status": "ok"
+    },
+    {
+      "id": "C-103",
+      "tag": "C-103",
+      "name": "Amine Stripper / Regenerator",
+      "kind": "column",
+      "subPackage": "CORE",
+      "position": {
+        "x": 6.5,
+        "y": 0,
+        "z": -4.5
+      },
+      "pfdPos": {
+        "x": 645,
+        "y": 245
+      },
+      "material": "SS316L",
+      "designPressure_bara": 3.52,
+      "designTemp_C": 155,
+      "operatingPressure_bara": 1.9,
+      "operatingTemp_C": 120,
+      "duty_MW": 0,
+      "power_kW": 0,
+      "governingCase": "SAFETY_BLOCKED_OUTLET",
+      "governingReason": "120% sets D=2.52m; Safety: Blocked Outlet governs MAWP (3.52 bara).",
+      "capex_kUSD": 1610,
+      "geometry": {
+        "diameter_m": 2.52,
+        "height_m": 15.5,
+        "boundingBox": {
+          "width": 3.7199999999999998,
+          "height": 15.5,
+          "depth": 3.7199999999999998
+        }
+      },
+      "parameters": {
+        "Column Diameter": "2.52 m",
+        "Tangent Height": "15.5 m",
+        "Design MAWP": "3.52 bara",
+        "Flooding %": "66.2%"
+      },
+      "formulas": [
+        {
+          "name": "Design MAWP",
+          "expression": "MAWP = max(3.5, 1.85 · P_op)",
+          "result": "3.52 bara",
+          "governingCase": "SAFETY_BLOCKED_OUTLET"
+        }
+      ],
+      "checks": [
+        {
+          "id": "strip-press",
+          "label": "Operating vs MAWP",
+          "value": "1.9 / 3.52 bara",
+          "limit": "≤ 100% MAWP normal",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Normal pressurized regeneration."
+        },
+        {
+          "id": "strip-flood",
+          "label": "Stripper Flooding",
+          "value": "66.2%",
+          "limit": "30% – 82%",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Structured packing hydraulic loading."
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "PT-105",
+        "PCV-105",
+        "LT-105",
+        "PAH-105"
+      ],
+      "nozzleCount": 8,
+      "status": "ok"
+    },
+    {
+      "id": "PSV-103",
+      "tag": "PSV-103",
+      "name": "Stripper Pressure Safety Valve",
+      "kind": "psv",
+      "subPackage": "CORE",
+      "position": {
+        "x": 6.5,
+        "y": 16,
+        "z": -4.5
+      },
+      "pfdPos": {
+        "x": 645,
+        "y": 92
+      },
+      "material": "SS316L / Inconel",
+      "designPressure_bara": 3.52,
+      "designTemp_C": 165,
+      "operatingPressure_bara": 3.8665000000000003,
+      "operatingTemp_C": 120,
+      "duty_MW": 0,
+      "power_kW": 0,
+      "governingCase": "SAFETY_BLOCKED_OUTLET",
+      "governingReason": "Safety: Blocked Outlet yields 40.5 t/h → Orifice \"T\".",
+      "capex_kUSD": 42,
+      "geometry": {
+        "diameter_m": 0.65,
+        "height_m": 1.3,
+        "boundingBox": {
+          "width": 0.9,
+          "height": 1.3,
+          "depth": 0.9
+        }
+      },
+      "parameters": {
+        "Set Pressure": "3.52 bara",
+        "API 526 Orifice": "\"T\" (167.7 cm²)",
+        "Governing Case": "Safety: Blocked Outlet",
+        "Active Relief": "0 t/h"
+      },
+      "formulas": [
+        {
+          "name": "API 520 Gas Area",
+          "expression": "A = 13160·W·√(T·Z/M) / (C·Kd·P·Kb)",
+          "result": "158.3 cm² → \"T\"",
+          "governingCase": "SAFETY_BLOCKED_OUTLET"
+        }
+      ],
+      "checks": [
+        {
+          "id": "psv-state",
+          "label": "Relief Valve State",
+          "value": "Seated / Armed",
+          "limit": "API 526 \"T\" (167.7 cm²)",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Sized by governing case: Safety: Blocked Outlet."
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": false,
+      "insulation": false,
+      "instruments": [
+        "ZSO-103"
+      ],
+      "nozzleCount": 2,
+      "status": "ok"
+    },
+    {
+      "id": "E-102",
+      "tag": "E-102",
+      "name": "Stripper Kettle Reboiler",
+      "kind": "reboiler",
+      "subPackage": "CORE",
+      "position": {
+        "x": 11.5,
+        "y": 0,
+        "z": -2.5
+      },
+      "pfdPos": {
+        "x": 775,
+        "y": 350
+      },
+      "material": "SS316L / CS Shell",
+      "designPressure_bara": 5.5,
+      "designTemp_C": 165,
+      "operatingPressure_bara": 3.5,
+      "operatingTemp_C": 139,
+      "duty_MW": 18.5,
+      "power_kW": 0,
+      "governingCase": "TURNUP_120",
+      "governingReason": "120% regeneration duty (21.83 MWth) sets A = 911 m².",
+      "capex_kUSD": 684,
+      "geometry": {
+        "diameter_m": 2.56,
+        "length_m": 7.3,
+        "boundingBox": {
+          "width": 7.3,
+          "height": 3.56,
+          "depth": 3.16
+        }
+      },
+      "parameters": {
+        "Total Duty": "18.5 MWth",
+        "LP Steam / HP": "12 / 6.5 MW",
+        "Bundle Area": "911 m²"
+      },
+      "formulas": [
+        {
+          "name": "Kettle Duty",
+          "expression": "Q_reb = m_CO2 · SRD / 3.6",
+          "result": "18.5 MWth",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "e102-duty",
+          "label": "Thermal Flux Margin",
+          "value": "74%",
+          "limit": "≤ 100% Design",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Amine kettle bundle film boiling flux check."
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "TCV-106",
+        "FT-106",
+        "LT-106"
+      ],
+      "nozzleCount": 4,
+      "status": "ok"
+    },
+    {
+      "id": "E-103",
+      "tag": "E-103",
+      "name": "Stripper Overhead Condenser",
+      "kind": "exchanger",
+      "subPackage": "CORE",
+      "position": {
+        "x": 5.5,
+        "y": 0,
+        "z": -10.5
+      },
+      "pfdPos": {
+        "x": 755,
+        "y": 165
+      },
+      "material": "SS316L",
+      "designPressure_bara": 3.52,
+      "designTemp_C": 150,
+      "operatingPressure_bara": 1.9,
+      "operatingTemp_C": 42,
+      "duty_MW": 11.34,
+      "power_kW": 0,
+      "governingCase": "TURNUP_120",
+      "governingReason": "120% overhead steam sets A = 500 m².",
+      "capex_kUSD": 345,
+      "geometry": {
+        "diameter_m": 1.64,
+        "length_m": 5.27,
+        "boundingBox": {
+          "width": 5.27,
+          "height": 2.44,
+          "depth": 2.1399999999999997
+        }
+      },
+      "parameters": {
+        "Condenser Duty": "11.34 MWth",
+        "Surface Area": "500 m²",
+        "CO₂ Outlet T": "42 °C"
+      },
+      "formulas": [
+        {
+          "name": "Condenser Area",
+          "expression": "A = Q_cond,120 / (U · LMTD)",
+          "result": "500 m²",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "e103-cw",
+          "label": "Condensing Duty",
+          "value": "11.34 MWth",
+          "limit": "CW Online",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Normal reflux condensation."
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "TT-107",
+        "TCV-107"
+      ],
+      "nozzleCount": 4,
+      "status": "ok"
+    },
+    {
+      "id": "V-101",
+      "tag": "V-101",
+      "name": "Stripper Reflux Drum",
+      "kind": "vessel",
+      "subPackage": "CORE",
+      "position": {
+        "x": 10.5,
+        "y": 0,
+        "z": -10.5
+      },
+      "pfdPos": {
+        "x": 860,
+        "y": 165
+      },
+      "material": "SS316L",
+      "designPressure_bara": 3.52,
+      "designTemp_C": 135,
+      "operatingPressure_bara": 1.8,
+      "operatingTemp_C": 42,
+      "duty_MW": 0,
+      "power_kW": 0,
+      "governingCase": "TURNUP_120",
+      "governingReason": "5-min holdup at 120% reflux sets 1.64×4.59 m.",
+      "capex_kUSD": 170,
+      "geometry": {
+        "diameter_m": 1.64,
+        "length_m": 4.59,
+        "boundingBox": {
+          "width": 4.59,
+          "height": 2.6399999999999997,
+          "depth": 2.1399999999999997
+        }
+      },
+      "parameters": {
+        "Vessel D × L": "1.64 × 4.59 m",
+        "Wet CO₂ Export": "21.23 t/h"
+      },
+      "formulas": [
+        {
+          "name": "Holdup Volume",
+          "expression": "V_liq = Q_reflux · τ_5min",
+          "result": "9.7 m³",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "v101-out",
+          "label": "Wet CO₂ Feed to Train",
+          "value": "21.2 t/h",
+          "limit": "> 0 t/h normal",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Clean water/CO₂ disengagement to Compression Train."
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "LT-108",
+        "FT-108",
+        "AT-108"
+      ],
+      "nozzleCount": 4,
+      "status": "ok"
+    },
+    {
+      "id": "P-102",
+      "tag": "P-102",
+      "name": "Lean Amine Booster Pump",
+      "kind": "pump",
+      "subPackage": "CORE",
+      "position": {
+        "x": 5.5,
+        "y": 0,
+        "z": 6.5
+      },
+      "pfdPos": {
+        "x": 525,
+        "y": 455
+      },
+      "material": "SS316L",
+      "designPressure_bara": 9.5,
+      "designTemp_C": 145,
+      "operatingPressure_bara": 6.2,
+      "operatingTemp_C": 120,
+      "duty_MW": 0,
+      "power_kW": 77.9,
+      "governingCase": "TURNUP_120",
+      "governingReason": "120% lean flow sets 106.1 kW.",
+      "capex_kUSD": 200,
+      "geometry": {
+        "length_m": 2,
+        "width_m": 1.1,
+        "height_m": 1.1,
+        "boundingBox": {
+          "width": 2.2,
+          "height": 1.2,
+          "depth": 1.3
+        }
+      },
+      "parameters": {
+        "Lean Amine Flow": "387.9 t/h",
+        "Shaft Power": "77.9 kW"
+      },
+      "formulas": [
+        {
+          "name": "Shaft Power",
+          "expression": "P = (m_lean · g · H) / η_p",
+          "result": "77.9 kW",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "p102-op",
+          "label": "Lean Pump Point",
+          "value": "387.9 t/h",
+          "limit": "≤ 526.4 t/h",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Near Best Efficiency Point."
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "FT-109",
+        "PT-109",
+        "VFD-109"
+      ],
+      "nozzleCount": 2,
+      "status": "ok"
+    },
+    {
+      "id": "E-104",
+      "tag": "E-104",
+      "name": "Lean Amine Trim Cooler",
+      "kind": "exchanger",
+      "subPackage": "CORE",
+      "position": {
+        "x": -1.5,
+        "y": 0,
+        "z": 6.5
+      },
+      "pfdPos": {
+        "x": 395,
+        "y": 465
+      },
+      "material": "SS316L Plate",
+      "designPressure_bara": 9,
+      "designTemp_C": 110,
+      "operatingPressure_bara": 4.5,
+      "operatingTemp_C": 40,
+      "duty_MW": 7.63,
+      "power_kW": 0,
+      "governingCase": "TURNUP_120",
+      "governingReason": "120% lean cooling sets plate area A = 324 m².",
+      "capex_kUSD": 207,
+      "geometry": {
+        "length_m": 2.58,
+        "width_m": 1.5,
+        "height_m": 2.2,
+        "boundingBox": {
+          "width": 2.58,
+          "height": 2.2,
+          "depth": 1.6
+        }
+      },
+      "parameters": {
+        "Trim Duty": "7.63 MWth",
+        "Plate Area": "324 m²"
+      },
+      "formulas": [
+        {
+          "name": "Plate Area",
+          "expression": "A = Q_trim,120 / (U · LMTD)",
+          "result": "324 m²",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "e104-cw",
+          "label": "Lean Return Temp",
+          "value": "40 °C",
+          "limit": "≤ 45 °C",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Maintains 40 °C absorber feed."
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "TT-110",
+        "TCV-110"
+      ],
+      "nozzleCount": 4,
+      "status": "ok"
+    },
+    {
+      "id": "K-601",
+      "tag": "K-601",
+      "name": "4-Stage Integrally Geared CO₂ Compressor",
+      "kind": "compressor",
+      "subPackage": "CO2_COND",
+      "position": {
+        "x": 10,
+        "y": 0,
+        "z": -17.5
+      },
+      "pfdPos": {
+        "x": 860,
+        "y": 68
+      },
+      "material": "SS316L / 17-4PH",
+      "designPressure_bara": 98,
+      "designTemp_C": 160,
+      "operatingPressure_bara": 85,
+      "operatingTemp_C": 48,
+      "duty_MW": 1.4,
+      "power_kW": 1292.8,
+      "governingCase": "TURNUP_120",
+      "governingReason": "120% CO₂ rate sets 1525 kWe motor (4 stages).",
+      "capex_kUSD": 1891,
+      "geometry": {
+        "length_m": 6.4,
+        "width_m": 3.6,
+        "height_m": 3.2,
+        "boundingBox": {
+          "width": 6.6,
+          "height": 3.4,
+          "depth": 3.8
+        }
+      },
+      "parameters": {
+        "Export Mode": "Pipeline (85 bara)",
+        "Stages": "4 stages w/ Intercoolers",
+        "Shaft Power": "1293 kWe",
+        "Intercooler Duty": "1.4 MWth",
+        "Specific Work": "62.1 kWh/tCO₂"
+      },
+      "formulas": [
+        {
+          "name": "Polytropic CO₂ Compression",
+          "expression": "W = N · (Z·R·T / n) · [(P₂/P₁)^(n/N) - 1]",
+          "result": "1293 kWe",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "k601-trip",
+          "label": "Compressor State",
+          "value": "4-Stage Online",
+          "limit": "API 617 Continuous",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Compressing 20.8 t/h CO₂ to 85 bara."
+        }
+      ],
+      "hasBypassValve": true,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "FT-601",
+        "PT-601",
+        "ASV-601",
+        "VT-601"
+      ],
+      "nozzleCount": 4,
+      "status": "ok"
+    },
+    {
+      "id": "D-601",
+      "tag": "D-601",
+      "name": "CO₂ Mol-Sieve Dehydration Skid",
+      "kind": "dryer",
+      "subPackage": "CO2_COND",
+      "position": {
+        "x": 16.5,
+        "y": 0,
+        "z": -17.5
+      },
+      "pfdPos": {
+        "x": 965,
+        "y": 68
+      },
+      "material": "SA-516 / SS304L",
+      "designPressure_bara": 98,
+      "designTemp_C": 260,
+      "operatingPressure_bara": 84,
+      "operatingTemp_C": 40,
+      "duty_MW": 0.35,
+      "power_kW": 35,
+      "governingCase": "TURNUP_120",
+      "governingReason": "120% wet CO₂ water load sizes twin 3A mol-sieve adsorption beds.",
+      "capex_kUSD": 590,
+      "geometry": {
+        "diameter_m": 1.4,
+        "height_m": 6.2,
+        "width_m": 3.8,
+        "boundingBox": {
+          "width": 4,
+          "height": 6.4,
+          "depth": 2.2
+        }
+      },
+      "parameters": {
+        "Configuration": "2 × 100% Mol-Sieve Towers",
+        "Outlet H₂O": "< 25 ppmv",
+        "Operating P": "84 bara"
+      },
+      "formulas": [
+        {
+          "name": "Adsorption Bed Sizing",
+          "expression": "M_sieve = (m_H2O · t_cycle) / q_eq",
+          "result": "6.9 t sieve",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "d601-h2o",
+          "label": "Outlet Moisture Spec",
+          "value": "< 25 ppmv H₂O",
+          "limit": "≤ 30 ppmv (Hydrate/Corrosion)",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Twin-bed 3A Molecular Sieve prevents carbonic acid corrosion & hydrate ice."
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "AT-602",
+        "TT-602",
+        "PDT-602"
+      ],
+      "nozzleCount": 4,
+      "status": "ok"
+    },
+    {
+      "id": "U-601",
+      "tag": "P-601",
+      "name": "Dense-Phase CO₂ Booster Pump (900#)",
+      "kind": "pump",
+      "subPackage": "CO2_COND",
+      "position": {
+        "x": 22.5,
+        "y": 0,
+        "z": -17.5
+      },
+      "pfdPos": {
+        "x": 1055,
+        "y": 68
+      },
+      "material": "Duplex 2205 (900#)",
+      "designPressure_bara": 168,
+      "designTemp_C": 85,
+      "operatingPressure_bara": 150,
+      "operatingTemp_C": 38,
+      "duty_MW": 0.2,
+      "power_kW": 65.1,
+      "governingCase": "TURNUP_120",
+      "governingReason": "120% dense-phase boost to 150 bara sizes 900# pump.",
+      "capex_kUSD": 324,
+      "geometry": {
+        "length_m": 2.8,
+        "width_m": 1.6,
+        "height_m": 1.4,
+        "boundingBox": {
+          "width": 3,
+          "height": 1.6,
+          "depth": 1.8
+        }
+      },
+      "parameters": {
+        "Mode": "Pipeline Dense-Phase",
+        "Discharge P / T": "150 bara / 38 °C",
+        "Fluid Density": "760 kg/m³ (Supercritical)",
+        "Pump Power": "65 kWe"
+      },
+      "formulas": [
+        {
+          "name": "Dense-Phase Pump Power",
+          "expression": "P = (m_CO2 / ρ_dense) · ΔP / η_p",
+          "result": "65 kWe",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "u601-mode",
+          "label": "Dense-Phase Boost",
+          "value": "150 bara / 38 °C",
+          "limit": "P ≥ 110 bara (Supercritical)",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Dense-phase CO₂ boosted to 150 bara (ASME 900# pipeline spec)."
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "PT-605",
+        "FT-605",
+        "ESDV-605"
+      ],
+      "nozzleCount": 4,
+      "status": "ok"
+    },
+    {
+      "id": "V-602",
+      "tag": "MS-602",
+      "name": "Pipeline Custody Metering & ESDV Skid",
+      "kind": "vessel",
+      "subPackage": "CO2_COND",
+      "position": {
+        "x": 23.5,
+        "y": 0,
+        "z": -11.5
+      },
+      "pfdPos": {
+        "x": 1125,
+        "y": 120
+      },
+      "material": "Duplex 2205 (900#)",
+      "designPressure_bara": 168,
+      "designTemp_C": 65,
+      "operatingPressure_bara": 150,
+      "operatingTemp_C": 38,
+      "duty_MW": 0,
+      "power_kW": 5,
+      "governingCase": "NOMINAL",
+      "governingReason": "Fiscal custody Coriolis metering & 900# pipeline ESDV at 150 bara.",
+      "capex_kUSD": 195,
+      "geometry": {
+        "diameter_m": 1.1,
+        "length_m": 3.6,
+        "boundingBox": {
+          "width": 3.8,
+          "height": 2,
+          "depth": 2.4
+        }
+      },
+      "parameters": {
+        "Pipeline Spec": "150 bara · ASME 900#",
+        "Export Flow": "20.8 t/h Dense CO₂",
+        "Purity (Dry)": "99.7 mol% CO₂"
+      },
+      "formulas": [
+        {
+          "name": "Pipeline Export Rate",
+          "expression": "m_exp = m_CO2 (dry)",
+          "result": "500 TPD",
+          "governingCase": "NOMINAL"
+        }
+      ],
+      "checks": [
+        {
+          "id": "v602-ok",
+          "label": "Pipeline Custody Export",
+          "value": "500 TPD",
+          "limit": "150 bara Spec",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Fiscal metering skid connected to sequestration trunkline."
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "FT-606",
+        "AT-606",
+        "ESDV-606"
+      ],
+      "nozzleCount": 4,
+      "status": "ok"
+    },
+    {
+      "id": "BLR-201",
+      "tag": "BLR-201",
+      "name": "LP Steam Boiler / Letdown Skid",
+      "kind": "boiler",
+      "subPackage": "STEAM",
+      "position": {
+        "x": 20,
+        "y": 0,
+        "z": 1.5
+      },
+      "pfdPos": {
+        "x": 1035,
+        "y": 345
+      },
+      "material": "SA-516 Gr.70 CS",
+      "designPressure_bara": 6,
+      "designTemp_C": 185,
+      "operatingPressure_bara": 3.5,
+      "operatingTemp_C": 139,
+      "duty_MW": 12.03,
+      "power_kW": 45,
+      "governingCase": "TURNUP_120",
+      "governingReason": "120% net steam (27.3 t/h MCR) sizes boiler skid.",
+      "capex_kUSD": 1303,
+      "geometry": {
+        "length_m": 7.02,
+        "width_m": 3.4,
+        "height_m": 3.8,
+        "boundingBox": {
+          "width": 7.02,
+          "height": 6.5,
+          "depth": 3.6
+        }
+      },
+      "parameters": {
+        "LP Steam Export": "20.15 t/h",
+        "Design MCR": "27.3 t/h",
+        "Thermal Output": "12.03 MWth"
+      },
+      "formulas": [
+        {
+          "name": "LP Steam Demand",
+          "expression": "m_stm = (Q_reb - Q_HP) / λ_stm",
+          "result": "20.15 t/h",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "blr-load",
+          "label": "Boiler Firing Rate",
+          "value": "74%",
+          "limit": "25% – 100% MCR",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Reduced 35% via Heat Pump HP-301."
+        }
+      ],
+      "hasBypassValve": true,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "FT-201",
+        "PT-201",
+        "PCV-201"
+      ],
+      "nozzleCount": 4,
+      "status": "ok"
+    },
+    {
+      "id": "V-201",
+      "tag": "V-201",
+      "name": "Condensate Recovery Skid",
+      "kind": "vessel",
+      "subPackage": "STEAM",
+      "position": {
+        "x": 18,
+        "y": 0,
+        "z": 7.5
+      },
+      "pfdPos": {
+        "x": 1035,
+        "y": 455
+      },
+      "material": "SA-516 Gr.70 CS",
+      "designPressure_bara": 5,
+      "designTemp_C": 160,
+      "operatingPressure_bara": 2.2,
+      "operatingTemp_C": 123,
+      "duty_MW": 0,
+      "power_kW": 12,
+      "governingCase": "TURNUP_120",
+      "governingReason": "Sized for 120% condensate return surge.",
+      "capex_kUSD": 115,
+      "geometry": {
+        "diameter_m": 1.4,
+        "length_m": 3.4,
+        "boundingBox": {
+          "width": 3.4,
+          "height": 2.2,
+          "depth": 1.8
+        }
+      },
+      "parameters": {
+        "Condensate Return": "20.15 t/h",
+        "Return Temp": "123 °C"
+      },
+      "formulas": [
+        {
+          "name": "Condensate Balance",
+          "expression": "m_cond = m_stm",
+          "result": "20.15 t/h",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "v201-ok",
+          "label": "Level Control",
+          "value": "55% Normal",
+          "limit": "20% – 80%",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Closed-loop hot condensate recovery."
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "LT-202",
+        "LCV-202"
+      ],
+      "nozzleCount": 3,
+      "status": "ok"
+    },
+    {
+      "id": "HP-301",
+      "tag": "HP-301",
+      "name": "Industrial Heat Pump (MVR)",
+      "kind": "heatpump",
+      "subPackage": "HEATPUMP",
+      "position": {
+        "x": 18.5,
+        "y": 0,
+        "z": -6.5
+      },
+      "pfdPos": {
+        "x": 1035,
+        "y": 240
+      },
+      "material": "Duplex SS / CS",
+      "designPressure_bara": 6,
+      "designTemp_C": 165,
+      "operatingPressure_bara": 3.5,
+      "operatingTemp_C": 140,
+      "duty_MW": 6.48,
+      "power_kW": 2023.4,
+      "governingCase": "TURNUP_120",
+      "governingReason": "120% heat upgrade (8.79 MWth) sizes compressor skid.",
+      "capex_kUSD": 3175,
+      "geometry": {
+        "length_m": 6.08,
+        "width_m": 3.2,
+        "height_m": 3.4,
+        "boundingBox": {
+          "width": 6.08,
+          "height": 3.5,
+          "depth": 3.4
+        }
+      },
+      "parameters": {
+        "Thermal Output": "6.48 MWth",
+        "Waste Heat Credit": "4.45 MWth",
+        "Compressor Power": "2023 kWe"
+      },
+      "formulas": [
+        {
+          "name": "Heat Pump Work",
+          "expression": "W_comp = Q_HP / COP",
+          "result": "2.02 MWe",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "hp-status",
+          "label": "Heat Pump State",
+          "value": "ONLINE (COP 3.2)",
+          "limit": "COP ≥ 2.5",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Upgrades 4.45 MWth waste heat to 6.48 MWth LP steam."
+        }
+      ],
+      "hasBypassValve": true,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "FT-301",
+        "PT-301",
+        "VFD-301"
+      ],
+      "nozzleCount": 4,
+      "status": "ok"
+    },
+    {
+      "id": "CT-401",
+      "tag": "CT-401",
+      "name": "Induced-Draft Cooling Tower",
+      "kind": "coolingtower",
+      "subPackage": "COOLING",
+      "position": {
+        "x": -16,
+        "y": 0,
+        "z": 14.5
+      },
+      "pfdPos": {
+        "x": 135,
+        "y": 545
+      },
+      "material": "FRP Structural",
+      "designPressure_bara": 1.01,
+      "designTemp_C": 55,
+      "operatingPressure_bara": 1.01,
+      "operatingTemp_C": 38,
+      "duty_MW": 21.26,
+      "power_kW": 308.2,
+      "governingCase": "TURNUP_120",
+      "governingReason": "120% net cooling (29 MWth) sets 4 modular FRP cells.",
+      "capex_kUSD": 1000,
+      "geometry": {
+        "cells": 4,
+        "width_m": 14.4,
+        "length_m": 4.4,
+        "height_m": 5.4,
+        "boundingBox": {
+          "width": 14.4,
+          "height": 6.2,
+          "depth": 4.6
+        }
+      },
+      "parameters": {
+        "Modular Cells": "4 cells",
+        "Total Cooling": "21.26 MWth",
+        "CW Flow": "1829 m³/h",
+        "Make-Up Water": "38.9 m³/h"
+      },
+      "formulas": [
+        {
+          "name": "CW Circulation",
+          "expression": "V_CW = Q_cool / (ρ · Cp · ΔT_CW)",
+          "result": "1829 m³/h",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "ct-op",
+          "label": "Cooling Tower Cells",
+          "value": "4 Cells (21.3 MWth)",
+          "limit": "≤ 29 MWth",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Includes Capture Core + CO₂ Intercoolers minus Heat Pump credit."
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "TT-401",
+        "LT-401",
+        "VFD-401"
+      ],
+      "nozzleCount": 3,
+      "status": "ok"
+    },
+    {
+      "id": "P-401",
+      "tag": "P-401",
+      "name": "CW Circulation Pump Skid",
+      "kind": "pump",
+      "subPackage": "COOLING",
+      "position": {
+        "x": -7.5,
+        "y": 0,
+        "z": 14
+      },
+      "pfdPos": {
+        "x": 270,
+        "y": 545
+      },
+      "material": "Cast Iron / SS Imp.",
+      "designPressure_bara": 7,
+      "designTemp_C": 55,
+      "operatingPressure_bara": 4.2,
+      "operatingTemp_C": 28,
+      "duty_MW": 0,
+      "power_kW": 211.8,
+      "governingCase": "TURNUP_120",
+      "governingReason": "120% CW flow (2167 m³/h) governs pump skid.",
+      "capex_kUSD": 333,
+      "geometry": {
+        "length_m": 2.8,
+        "width_m": 1.6,
+        "height_m": 1.3,
+        "boundingBox": {
+          "width": 2.8,
+          "height": 1.4,
+          "depth": 1.8
+        }
+      },
+      "parameters": {
+        "CW Flow": "1829 m³/h",
+        "Pump Power": "211.8 kW"
+      },
+      "formulas": [
+        {
+          "name": "CW Pump Power",
+          "expression": "P_CW = (V_CW · ρ · g · H) / η",
+          "result": "211.8 kW",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "p401-trip",
+          "label": "CW Pump Status",
+          "value": "1829 m³/h",
+          "limit": "2×50% + 1 Standby",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Normal header 4.2 bara."
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "PT-402",
+        "FT-402"
+      ],
+      "nozzleCount": 2,
+      "status": "ok"
+    },
+    {
+      "id": "TK-501",
+      "tag": "TK-501",
+      "name": "Amine Make-Up & Storage Tank",
+      "kind": "tank",
+      "subPackage": "UTILITIES",
+      "position": {
+        "x": 7,
+        "y": 0,
+        "z": 14.5
+      },
+      "pfdPos": {
+        "x": 675,
+        "y": 555
+      },
+      "material": "SS304L",
+      "designPressure_bara": 1.05,
+      "designTemp_C": 65,
+      "operatingPressure_bara": 1.02,
+      "operatingTemp_C": 25,
+      "duty_MW": 0,
+      "power_kW": 5,
+      "governingCase": "NOMINAL",
+      "governingReason": "14-day solvent make-up + system drain sets 124 m³.",
+      "capex_kUSD": 269,
+      "geometry": {
+        "diameter_m": 4.89,
+        "height_m": 6.6,
+        "boundingBox": {
+          "width": 5.489999999999999,
+          "height": 6.6,
+          "depth": 5.489999999999999
+        }
+      },
+      "parameters": {
+        "Tank Volume": "124 m³",
+        "D × H": "4.89 × 6.6 m"
+      },
+      "formulas": [
+        {
+          "name": "Inventory Volume",
+          "expression": "V_tank = max(45, 0.32 · m_lean)",
+          "result": "124 m³",
+          "governingCase": "NOMINAL"
+        }
+      ],
+      "checks": [
+        {
+          "id": "tk-n2",
+          "label": "N₂ Blanket",
+          "value": "+20 mbar",
+          "limit": "10 – 40 mbar",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Prevents oxidative amine degradation."
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "LT-501",
+        "PCV-501"
+      ],
+      "nozzleCount": 4,
+      "status": "ok"
+    },
+    {
+      "id": "SWG-501",
+      "tag": "SWG-501",
+      "name": "Electrical Substation & MCC",
+      "kind": "substation",
+      "subPackage": "UTILITIES",
+      "position": {
+        "x": 18,
+        "y": 0,
+        "z": 14.5
+      },
+      "pfdPos": {
+        "x": 910,
+        "y": 555
+      },
+      "material": "NEMA 3R E-House",
+      "designPressure_bara": 1.01,
+      "designTemp_C": 45,
+      "operatingPressure_bara": 1.01,
+      "operatingTemp_C": 24,
+      "duty_MW": 0,
+      "power_kW": 4809.3,
+      "governingCase": "TURNUP_120",
+      "governingReason": "120% full CCUS load (5987 kWe) sets 8250 kVA.",
+      "capex_kUSD": 1415,
+      "geometry": {
+        "length_m": 6.4,
+        "width_m": 3.4,
+        "height_m": 3.2,
+        "boundingBox": {
+          "width": 6.4,
+          "height": 3.4,
+          "depth": 3.6
+        }
+      },
+      "parameters": {
+        "Total Plant Power": "4809 kWe",
+        "Rated Transformer": "8250 kVA",
+        "Loading": "68.6%"
+      },
+      "formulas": [
+        {
+          "name": "Substation Rating",
+          "expression": "S_tx = (ΣP_120 · margin) / cos φ",
+          "result": "8250 kVA",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "swg-load",
+          "label": "Transformer Loading",
+          "value": "68.6% (4.81 MWe)",
+          "limit": "≤ 95% Rated kVA",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Feeds Capture Core + Heat Pump + CO₂ Compressor (8250 kVA)."
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": false,
+      "insulation": false,
+      "instruments": [
+        "EI-501",
+        "DCS-UPS"
+      ],
+      "nozzleCount": 0,
+      "status": "ok"
+    }
+  ],
+  "internalStreams": [
+    {
+      "id": "S-01",
+      "lineNumber": "100-FG-66\"-SS316L-150",
+      "name": "Boosted Flue Gas to DCC",
+      "fromId": "B-101",
+      "toId": "C-101",
+      "phase": "Gas",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 66,
+      "nominalDN": 1650,
+      "insulation_mm": 50,
+      "massFlow_tph": 125,
+      "volFlow_m3h": 122549,
+      "temp_C": 124,
+      "pressure_bara": 1.15,
+      "velocity_ms": 17.45,
+      "pressureDrop_bar": 0,
+      "length_m": 12.8,
+      "elbowCount": 3,
+      "waypoints": [
+        {
+          "x": -21,
+          "y": 1.56,
+          "z": -4
+        },
+        {
+          "x": -21,
+          "y": 3.28,
+          "z": -4
+        },
+        {
+          "x": -17.5,
+          "y": 3.28,
+          "z": -4
+        },
+        {
+          "x": -14,
+          "y": 3.28,
+          "z": -4
+        },
+        {
+          "x": -14,
+          "y": 7.35,
+          "z": -4
+        }
+      ],
+      "supports": [],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-01",
+        "thermalGrowth_mm": 21.8,
+        "sustainedStress_MPa": 1,
+        "allowableHot_MPa": 124,
+        "sustainedRatio": 0.01,
+        "expansionStress_MPa": 110.1,
+        "allowableExpansion_MPa": 203.5,
+        "expansionRatio": 0.54,
+        "nozzleLoadRatio": 0.53,
+        "maxSpan_m": 3.5,
+        "allowableSpan_m": 10.5,
+        "governingRatio": 0.54,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 18.5,
+      "h2o_wtPct": 7.5,
+      "amine_wtPct": 0,
+      "other_wtPct": 74,
+      "enthalpy_MW": 4.65,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "ok"
+    },
+    {
+      "id": "S-02",
+      "lineNumber": "100-FG-60\"-SS316L-150",
+      "name": "Cooled Flue Gas to Absorber",
+      "fromId": "C-101",
+      "toId": "C-102",
+      "phase": "Gas",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 60,
+      "nominalDN": 1500,
+      "insulation_mm": 0,
+      "massFlow_tph": 121.13,
+      "volFlow_m3h": 105326,
+      "temp_C": 40,
+      "pressure_bara": 1.1,
+      "velocity_ms": 18.15,
+      "pressureDrop_bar": 0,
+      "length_m": 15,
+      "elbowCount": 3,
+      "waypoints": [
+        {
+          "x": -14,
+          "y": 6.22,
+          "z": -4
+        },
+        {
+          "x": -14,
+          "y": 3.86,
+          "z": -4
+        },
+        {
+          "x": -9.25,
+          "y": 3.86,
+          "z": -4
+        },
+        {
+          "x": -6,
+          "y": 3.86,
+          "z": -4
+        },
+        {
+          "x": -6,
+          "y": 8.5,
+          "z": -4
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-02-SUP-1",
+          "streamId": "S-02",
+          "type": "SHOE",
+          "position": {
+            "x": -11.62,
+            "y": 3.86,
+            "z": -4
+          },
+          "segmentIndex": 1,
+          "t": 0.5,
+          "load_kN": 20
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-02",
+        "thermalGrowth_mm": 4.7,
+        "sustainedStress_MPa": 0.3,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0,
+        "expansionStress_MPa": 314.2,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 1.52,
+        "nozzleLoadRatio": 1.39,
+        "maxSpan_m": 3.3,
+        "allowableSpan_m": 10.5,
+        "governingRatio": 1.52,
+        "status": "critical",
+        "recommendation": "Overstressed thermally (314.2 MPa > 206.3 MPa). Insert Thermal Expansion U-Loop or add Spring Hanger."
+      },
+      "co2_wtPct": 19.1,
+      "h2o_wtPct": 4.4,
+      "amine_wtPct": 0,
+      "other_wtPct": 76.5,
+      "enthalpy_MW": 1.41,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "critical"
+    },
+    {
+      "id": "S-03",
+      "lineNumber": "100-RA-14\"-SS316L-150",
+      "name": "Rich Amine to Pump P-101",
+      "fromId": "C-102",
+      "toId": "P-101",
+      "phase": "Liquid",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 14,
+      "nominalDN": 350,
+      "insulation_mm": 0,
+      "massFlow_tph": 408.74,
+      "volFlow_m3h": 377,
+      "temp_C": 52,
+      "pressure_bara": 1.4,
+      "velocity_ms": 1.19,
+      "pressureDrop_bar": 0.01,
+      "length_m": 16.7,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": -6,
+          "y": 7.5,
+          "z": -4
+        },
+        {
+          "x": -6,
+          "y": 4.44,
+          "z": -4
+        },
+        {
+          "x": -5,
+          "y": 4.44,
+          "z": -4
+        },
+        {
+          "x": -5,
+          "y": 4.44,
+          "z": 2.5
+        },
+        {
+          "x": -2.5,
+          "y": 4.44,
+          "z": 2.5
+        },
+        {
+          "x": -2.5,
+          "y": 0.78,
+          "z": 2.5
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-03-SUP-1",
+          "streamId": "S-03",
+          "type": "SHOE",
+          "position": {
+            "x": -5,
+            "y": 4.44,
+            "z": -0.75
+          },
+          "segmentIndex": 2,
+          "t": 0.5,
+          "load_kN": 6.4
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-03",
+        "thermalGrowth_mm": 8.5,
+        "sustainedStress_MPa": 4.1,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.03,
+        "expansionStress_MPa": 107,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.52,
+        "nozzleLoadRatio": 0.51,
+        "maxSpan_m": 3.3,
+        "allowableSpan_m": 8.3,
+        "governingRatio": 0.52,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 9.2,
+      "h2o_wtPct": 63.6,
+      "amine_wtPct": 27.2,
+      "other_wtPct": 0,
+      "enthalpy_MW": 22.14,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "ok",
+      "controlValveTag": "LCV-102"
+    },
+    {
+      "id": "S-04",
+      "lineNumber": "100-RA-12\"-SS316L-150",
+      "name": "Pressurized Rich Amine to Cross-HX",
+      "fromId": "P-101",
+      "toId": "E-101",
+      "phase": "Liquid",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 12,
+      "nominalDN": 300,
+      "insulation_mm": 0,
+      "massFlow_tph": 408.74,
+      "volFlow_m3h": 377,
+      "temp_C": 52.5,
+      "pressure_bara": 5.6,
+      "velocity_ms": 1.62,
+      "pressureDrop_bar": 0.015,
+      "length_m": 12.6,
+      "elbowCount": 3,
+      "waypoints": [
+        {
+          "x": -2.5,
+          "y": 0.78,
+          "z": 2.5
+        },
+        {
+          "x": -2.5,
+          "y": 5.02,
+          "z": 2.5
+        },
+        {
+          "x": 0,
+          "y": 5.02,
+          "z": 2.5
+        },
+        {
+          "x": 2.5,
+          "y": 5.02,
+          "z": 2.5
+        },
+        {
+          "x": 2.5,
+          "y": 1.69,
+          "z": 2.5
+        }
+      ],
+      "supports": [],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-04",
+        "thermalGrowth_mm": 6.5,
+        "sustainedStress_MPa": 10.5,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.08,
+        "expansionStress_MPa": 128,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.62,
+        "nozzleLoadRatio": 0.6,
+        "maxSpan_m": 3,
+        "allowableSpan_m": 7.9,
+        "governingRatio": 0.62,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 9.2,
+      "h2o_wtPct": 63.6,
+      "amine_wtPct": 27.2,
+      "other_wtPct": 0,
+      "enthalpy_MW": 22.14,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "ok",
+      "controlValveTag": "FCV-103"
+    },
+    {
+      "id": "S-05",
+      "lineNumber": "100-RA-12\"-SS316L-150",
+      "name": "Hot Rich Amine to Stripper",
+      "fromId": "E-101",
+      "toId": "C-103",
+      "phase": "Two-Phase",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 12,
+      "nominalDN": 300,
+      "insulation_mm": 50,
+      "massFlow_tph": 408.74,
+      "volFlow_m3h": 417,
+      "temp_C": 110,
+      "pressure_bara": 2.4,
+      "velocity_ms": 1.8,
+      "pressureDrop_bar": 0.025,
+      "length_m": 17.8,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": 2.5,
+          "y": 1.69,
+          "z": 2.5
+        },
+        {
+          "x": 2.5,
+          "y": 2.7,
+          "z": 2.5
+        },
+        {
+          "x": 5.25,
+          "y": 2.7,
+          "z": 2.5
+        },
+        {
+          "x": 5.25,
+          "y": 2.7,
+          "z": -4.5
+        },
+        {
+          "x": 6.5,
+          "y": 2.7,
+          "z": -4.5
+        },
+        {
+          "x": 6.5,
+          "y": 8.5,
+          "z": -4.5
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-05-SUP-1",
+          "streamId": "S-05",
+          "type": "SPRING",
+          "position": {
+            "x": 5.25,
+            "y": 2.7,
+            "z": -1
+          },
+          "segmentIndex": 2,
+          "t": 0.5,
+          "load_kN": 5.9
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-05",
+        "thermalGrowth_mm": 26.1,
+        "sustainedStress_MPa": 7.2,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.05,
+        "expansionStress_MPa": 205.3,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 1,
+        "nozzleLoadRatio": 0.93,
+        "maxSpan_m": 3.5,
+        "allowableSpan_m": 7.9,
+        "governingRatio": 1,
+        "status": "warning",
+        "recommendation": "Nozzle thermal reaction approaching WRC-107 limit — consider adding a Thermal U-Loop or Spring Hanger."
+      },
+      "co2_wtPct": 9.2,
+      "h2o_wtPct": 63.6,
+      "amine_wtPct": 27.2,
+      "other_wtPct": 0,
+      "enthalpy_MW": 46.84,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "warning"
+    },
+    {
+      "id": "S-06",
+      "lineNumber": "100-RB-10\"-SS316L-150",
+      "name": "Stripper Reboiler Boil-Up Loop",
+      "fromId": "C-103",
+      "toId": "E-102",
+      "phase": "Two-Phase",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 10,
+      "nominalDN": 250,
+      "insulation_mm": 50,
+      "massFlow_tph": 174.57,
+      "volFlow_m3h": 242,
+      "temp_C": 120,
+      "pressure_bara": 2.15,
+      "velocity_ms": 1.5,
+      "pressureDrop_bar": 0.01,
+      "length_m": 12.3,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": 6.5,
+          "y": 7.5,
+          "z": -4.5
+        },
+        {
+          "x": 6.5,
+          "y": 3.28,
+          "z": -4.5
+        },
+        {
+          "x": 8.25,
+          "y": 3.28,
+          "z": -4.5
+        },
+        {
+          "x": 8.25,
+          "y": 3.28,
+          "z": -2.5
+        },
+        {
+          "x": 11.5,
+          "y": 3.28,
+          "z": -2.5
+        },
+        {
+          "x": 11.5,
+          "y": 2.2,
+          "z": -2.5
+        }
+      ],
+      "supports": [],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-06",
+        "thermalGrowth_mm": 20.1,
+        "sustainedStress_MPa": 8,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.06,
+        "expansionStress_MPa": 340,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 1.65,
+        "nozzleLoadRatio": 1.5,
+        "maxSpan_m": 3.3,
+        "allowableSpan_m": 7.5,
+        "governingRatio": 1.65,
+        "status": "critical",
+        "recommendation": "Overstressed thermally (340 MPa > 206.3 MPa). Insert Thermal Expansion U-Loop or add Spring Hanger."
+      },
+      "co2_wtPct": 4.5,
+      "h2o_wtPct": 66.9,
+      "amine_wtPct": 28.6,
+      "other_wtPct": 0,
+      "enthalpy_MW": 18.5,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "critical"
+    },
+    {
+      "id": "S-07",
+      "lineNumber": "100-CG-30\"-SS316L-150",
+      "name": "Stripper Overhead Wet CO₂ Vapor",
+      "fromId": "C-103",
+      "toId": "E-103",
+      "phase": "Gas",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 30,
+      "nominalDN": 750,
+      "insulation_mm": 50,
+      "massFlow_tph": 38.5,
+      "volFlow_m3h": 20265,
+      "temp_C": 98,
+      "pressure_bara": 1.9,
+      "velocity_ms": 13.97,
+      "pressureDrop_bar": 0.001,
+      "length_m": 12.9,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": 6.5,
+          "y": 7.5,
+          "z": -4.5
+        },
+        {
+          "x": 6.5,
+          "y": 3.86,
+          "z": -4.5
+        },
+        {
+          "x": 6,
+          "y": 3.86,
+          "z": -4.5
+        },
+        {
+          "x": 6,
+          "y": 3.86,
+          "z": -10.5
+        },
+        {
+          "x": 5.5,
+          "y": 3.86,
+          "z": -10.5
+        },
+        {
+          "x": 5.5,
+          "y": 1.59,
+          "z": -10.5
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-07-SUP-1",
+          "streamId": "S-07",
+          "type": "SPRING",
+          "position": {
+            "x": 6,
+            "y": 3.86,
+            "z": -7.5
+          },
+          "segmentIndex": 2,
+          "t": 0.5,
+          "load_kN": 12.6
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-07",
+        "thermalGrowth_mm": 16.4,
+        "sustainedStress_MPa": 1.9,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.01,
+        "expansionStress_MPa": 340,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 1.65,
+        "nozzleLoadRatio": 1.5,
+        "maxSpan_m": 3,
+        "allowableSpan_m": 10.5,
+        "governingRatio": 1.65,
+        "status": "critical",
+        "recommendation": "Overstressed thermally (340 MPa > 206.3 MPa). Insert Thermal Expansion U-Loop or add Spring Hanger."
+      },
+      "co2_wtPct": 54.1,
+      "h2o_wtPct": 45.9,
+      "amine_wtPct": 0,
+      "other_wtPct": 0,
+      "enthalpy_MW": 13.84,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "critical"
+    },
+    {
+      "id": "S-08",
+      "lineNumber": "100-CG-20\"-SS316L-150",
+      "name": "Condensed Overhead to Reflux Drum",
+      "fromId": "E-103",
+      "toId": "V-101",
+      "phase": "Two-Phase",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 20,
+      "nominalDN": 500,
+      "insulation_mm": 0,
+      "massFlow_tph": 38.5,
+      "volFlow_m3h": 8556,
+      "temp_C": 42,
+      "pressure_bara": 1.8,
+      "velocity_ms": 13.27,
+      "pressureDrop_bar": 0.002,
+      "length_m": 10.6,
+      "elbowCount": 3,
+      "waypoints": [
+        {
+          "x": 5.5,
+          "y": 1.59,
+          "z": -10.5
+        },
+        {
+          "x": 5.5,
+          "y": 4.44,
+          "z": -10.5
+        },
+        {
+          "x": 8.75,
+          "y": 4.44,
+          "z": -10.5
+        },
+        {
+          "x": 10.5,
+          "y": 4.44,
+          "z": -10.5
+        },
+        {
+          "x": 10.5,
+          "y": 1.72,
+          "z": -10.5
+        }
+      ],
+      "supports": [],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-08",
+        "thermalGrowth_mm": 3.7,
+        "sustainedStress_MPa": 2.8,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.02,
+        "expansionStress_MPa": 165.1,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.8,
+        "nozzleLoadRatio": 0.75,
+        "maxSpan_m": 3.3,
+        "allowableSpan_m": 9.2,
+        "governingRatio": 0.8,
+        "status": "warning",
+        "recommendation": "Operating above 75% B31.3 stress utilization; monitor thermal growth."
+      },
+      "co2_wtPct": 54.1,
+      "h2o_wtPct": 45.9,
+      "amine_wtPct": 0,
+      "other_wtPct": 0,
+      "enthalpy_MW": 1.8,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "warning",
+      "controlValveTag": "PCV-105"
+    },
+    {
+      "id": "S-09",
+      "lineNumber": "100-LA-12\"-SS316L-150",
+      "name": "Hot Lean Amine to Lean Pump",
+      "fromId": "C-103",
+      "toId": "P-102",
+      "phase": "Liquid",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 12,
+      "nominalDN": 300,
+      "insulation_mm": 50,
+      "massFlow_tph": 387.93,
+      "volFlow_m3h": 377,
+      "temp_C": 120,
+      "pressure_bara": 2.25,
+      "velocity_ms": 1.62,
+      "pressureDrop_bar": 0.023,
+      "length_m": 19.2,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": 6.5,
+          "y": 7.5,
+          "z": -4.5
+        },
+        {
+          "x": 6.5,
+          "y": 5.02,
+          "z": -4.5
+        },
+        {
+          "x": 5.25,
+          "y": 5.02,
+          "z": -4.5
+        },
+        {
+          "x": 5.25,
+          "y": 5.02,
+          "z": 6.5
+        },
+        {
+          "x": 5.5,
+          "y": 5.02,
+          "z": 6.5
+        },
+        {
+          "x": 5.5,
+          "y": 0.78,
+          "z": 6.5
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-09-SUP-1",
+          "streamId": "S-09",
+          "type": "SPRING",
+          "position": {
+            "x": 5.25,
+            "y": 5.02,
+            "z": -0.83
+          },
+          "segmentIndex": 2,
+          "t": 0.3333333333333333,
+          "load_kN": 6.2
+        },
+        {
+          "id": "S-09-SUP-2",
+          "streamId": "S-09",
+          "type": "GUIDE",
+          "position": {
+            "x": 5.25,
+            "y": 5.02,
+            "z": 2.83
+          },
+          "segmentIndex": 2,
+          "t": 0.6666666666666666,
+          "load_kN": 6.2
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-09",
+        "thermalGrowth_mm": 31.4,
+        "sustainedStress_MPa": 7.5,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.06,
+        "expansionStress_MPa": 212.3,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 1.03,
+        "nozzleLoadRatio": 0.96,
+        "maxSpan_m": 3.7,
+        "allowableSpan_m": 7.9,
+        "governingRatio": 1.03,
+        "status": "critical",
+        "recommendation": "Overstressed thermally (212.3 MPa > 206.3 MPa). Insert Thermal Expansion U-Loop or add Spring Hanger."
+      },
+      "co2_wtPct": 4.5,
+      "h2o_wtPct": 66.9,
+      "amine_wtPct": 28.6,
+      "other_wtPct": 0,
+      "enthalpy_MW": 48.49,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "critical",
+      "controlValveTag": "LCV-105"
+    },
+    {
+      "id": "S-10",
+      "lineNumber": "100-LA-12\"-SS316L-150",
+      "name": "Hot Lean Amine to Cross-HX",
+      "fromId": "P-102",
+      "toId": "E-101",
+      "phase": "Liquid",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 12,
+      "nominalDN": 300,
+      "insulation_mm": 50,
+      "massFlow_tph": 387.93,
+      "volFlow_m3h": 377,
+      "temp_C": 120.4,
+      "pressure_bara": 6.2,
+      "velocity_ms": 1.62,
+      "pressureDrop_bar": 0.012,
+      "length_m": 9.9,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": 5.5,
+          "y": 0.78,
+          "z": 6.5
+        },
+        {
+          "x": 5.5,
+          "y": 2.7,
+          "z": 6.5
+        },
+        {
+          "x": 4,
+          "y": 2.7,
+          "z": 6.5
+        },
+        {
+          "x": 4,
+          "y": 2.7,
+          "z": 2.5
+        },
+        {
+          "x": 2.5,
+          "y": 2.7,
+          "z": 2.5
+        },
+        {
+          "x": 2.5,
+          "y": 1.69,
+          "z": 2.5
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-10-SUP-1",
+          "streamId": "S-10",
+          "type": "SPRING",
+          "position": {
+            "x": 4,
+            "y": 2.7,
+            "z": 4.5
+          },
+          "segmentIndex": 2,
+          "t": 0.5,
+          "load_kN": 3.4
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-10",
+        "thermalGrowth_mm": 16.2,
+        "sustainedStress_MPa": 11.4,
+        "allowableHot_MPa": 124,
+        "sustainedRatio": 0.09,
+        "expansionStress_MPa": 340,
+        "allowableExpansion_MPa": 203.5,
+        "expansionRatio": 1.67,
+        "nozzleLoadRatio": 1.52,
+        "maxSpan_m": 3,
+        "allowableSpan_m": 7.9,
+        "governingRatio": 1.67,
+        "status": "critical",
+        "recommendation": "Overstressed thermally (340 MPa > 203.5 MPa). Insert Thermal Expansion U-Loop or add Spring Hanger."
+      },
+      "co2_wtPct": 4.5,
+      "h2o_wtPct": 66.9,
+      "amine_wtPct": 28.6,
+      "other_wtPct": 0,
+      "enthalpy_MW": 48.49,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "critical"
+    },
+    {
+      "id": "S-11",
+      "lineNumber": "100-LA-12\"-SS316L-150",
+      "name": "Warm Lean Amine to Trim Cooler",
+      "fromId": "E-101",
+      "toId": "E-104",
+      "phase": "Liquid",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 12,
+      "nominalDN": 300,
+      "insulation_mm": 0,
+      "massFlow_tph": 387.93,
+      "volFlow_m3h": 366,
+      "temp_C": 61,
+      "pressure_bara": 4.9,
+      "velocity_ms": 1.58,
+      "pressureDrop_bar": 0.013,
+      "length_m": 11.4,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": 2.5,
+          "y": 1.69,
+          "z": 2.5
+        },
+        {
+          "x": 2.5,
+          "y": 3.28,
+          "z": 2.5
+        },
+        {
+          "x": 1.25,
+          "y": 3.28,
+          "z": 2.5
+        },
+        {
+          "x": 1.25,
+          "y": 3.28,
+          "z": 6.5
+        },
+        {
+          "x": -1.5,
+          "y": 3.28,
+          "z": 6.5
+        },
+        {
+          "x": -1.5,
+          "y": 1.43,
+          "z": 6.5
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-11-SUP-1",
+          "streamId": "S-11",
+          "type": "SHOE",
+          "position": {
+            "x": 1.25,
+            "y": 3.28,
+            "z": 4.5
+          },
+          "segmentIndex": 2,
+          "t": 0.5,
+          "load_kN": 3.4
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-11",
+        "thermalGrowth_mm": 7.5,
+        "sustainedStress_MPa": 9.5,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.07,
+        "expansionStress_MPa": 180.4,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.87,
+        "nozzleLoadRatio": 0.82,
+        "maxSpan_m": 3,
+        "allowableSpan_m": 7.9,
+        "governingRatio": 0.87,
+        "status": "warning",
+        "recommendation": "Nozzle thermal reaction approaching WRC-107 limit — consider adding a Thermal U-Loop or Spring Hanger."
+      },
+      "co2_wtPct": 4.5,
+      "h2o_wtPct": 66.9,
+      "amine_wtPct": 28.6,
+      "other_wtPct": 0,
+      "enthalpy_MW": 24.65,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "warning"
+    },
+    {
+      "id": "S-12",
+      "lineNumber": "100-LA-12\"-SS316L-150",
+      "name": "Cooled Lean Amine to Absorber",
+      "fromId": "E-104",
+      "toId": "C-102",
+      "phase": "Liquid",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 12,
+      "nominalDN": 300,
+      "insulation_mm": 0,
+      "massFlow_tph": 387.93,
+      "volFlow_m3h": 361,
+      "temp_C": 40,
+      "pressure_bara": 3.8,
+      "velocity_ms": 1.55,
+      "pressureDrop_bar": 0.025,
+      "length_m": 22.1,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": -1.5,
+          "y": 1.43,
+          "z": 6.5
+        },
+        {
+          "x": -1.5,
+          "y": 3.86,
+          "z": 6.5
+        },
+        {
+          "x": -4.5,
+          "y": 3.86,
+          "z": 6.5
+        },
+        {
+          "x": -4.5,
+          "y": 3.86,
+          "z": -4
+        },
+        {
+          "x": -6,
+          "y": 3.86,
+          "z": -4
+        },
+        {
+          "x": -6,
+          "y": 8.5,
+          "z": -4
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-12-SUP-1",
+          "streamId": "S-12",
+          "type": "SHOE",
+          "position": {
+            "x": -4.5,
+            "y": 3.86,
+            "z": 1.25
+          },
+          "segmentIndex": 2,
+          "t": 0.5,
+          "load_kN": 8.8
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-12",
+        "thermalGrowth_mm": 6.9,
+        "sustainedStress_MPa": 15.7,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.12,
+        "expansionStress_MPa": 44.2,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.21,
+        "nozzleLoadRatio": 0.23,
+        "maxSpan_m": 5.3,
+        "allowableSpan_m": 7.9,
+        "governingRatio": 0.23,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 4.5,
+      "h2o_wtPct": 66.9,
+      "amine_wtPct": 28.6,
+      "other_wtPct": 0,
+      "enthalpy_MW": 16.16,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "ok",
+      "controlValveTag": "TCV-110"
+    },
+    {
+      "id": "S-13",
+      "lineNumber": "100-LPS-18\"-CS150",
+      "name": "LP Steam Supply to Reboiler",
+      "fromId": "BLR-201",
+      "toId": "E-102",
+      "phase": "Steam",
+      "pipeSpec": "CS150",
+      "nominalSize_in": 18,
+      "nominalDN": 450,
+      "insulation_mm": 65,
+      "massFlow_tph": 20.15,
+      "volFlow_m3h": 10607,
+      "temp_C": 139,
+      "pressure_bara": 3.5,
+      "velocity_ms": 20.31,
+      "pressureDrop_bar": 0.003,
+      "length_m": 17,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": 20,
+          "y": 2.2,
+          "z": 1.5
+        },
+        {
+          "x": 20,
+          "y": 4.44,
+          "z": 1.5
+        },
+        {
+          "x": 15.75,
+          "y": 4.44,
+          "z": 1.5
+        },
+        {
+          "x": 15.75,
+          "y": 4.44,
+          "z": -2.5
+        },
+        {
+          "x": 11.5,
+          "y": 4.44,
+          "z": -2.5
+        },
+        {
+          "x": 11.5,
+          "y": 2.2,
+          "z": -2.5
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-13-SUP-1",
+          "streamId": "S-13",
+          "type": "SPRING",
+          "position": {
+            "x": 17.88,
+            "y": 4.44,
+            "z": 1.5
+          },
+          "segmentIndex": 1,
+          "t": 0.5,
+          "load_kN": 5.4
+        },
+        {
+          "id": "S-13-SUP-2",
+          "streamId": "S-13",
+          "type": "SPRING",
+          "position": {
+            "x": 15.75,
+            "y": 4.44,
+            "z": -0.5
+          },
+          "segmentIndex": 2,
+          "t": 0.5,
+          "load_kN": 5
+        },
+        {
+          "id": "S-13-SUP-3",
+          "streamId": "S-13",
+          "type": "SPRING",
+          "position": {
+            "x": 13.63,
+            "y": 4.44,
+            "z": -2.5
+          },
+          "segmentIndex": 3,
+          "t": 0.5,
+          "load_kN": 5.4
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-13",
+        "thermalGrowth_mm": 23.5,
+        "sustainedStress_MPa": 5.3,
+        "allowableHot_MPa": 126,
+        "sustainedRatio": 0.04,
+        "expansionStress_MPa": 205.6,
+        "allowableExpansion_MPa": 204,
+        "expansionRatio": 1.01,
+        "nozzleLoadRatio": 0.94,
+        "maxSpan_m": 3,
+        "allowableSpan_m": 8.9,
+        "governingRatio": 1.01,
+        "status": "critical",
+        "recommendation": "Overstressed thermally (205.6 MPa > 204 MPa). Insert Thermal Expansion U-Loop or add Spring Hanger."
+      },
+      "co2_wtPct": 0,
+      "h2o_wtPct": 100,
+      "amine_wtPct": 0,
+      "other_wtPct": 0,
+      "enthalpy_MW": 12.03,
+      "isTiePoint": true,
+      "activeInCase": true,
+      "status": "critical",
+      "controlValveTag": "TCV-106",
+      "tiePointId": "TP-01"
+    },
+    {
+      "id": "S-14",
+      "lineNumber": "100-SC-3\"-CS150",
+      "name": "Steam Condensate Return",
+      "fromId": "E-102",
+      "toId": "V-201",
+      "phase": "Liquid",
+      "pipeSpec": "CS150",
+      "nominalSize_in": 3,
+      "nominalDN": 80,
+      "insulation_mm": 50,
+      "massFlow_tph": 20.15,
+      "volFlow_m3h": 21,
+      "temp_C": 123,
+      "pressure_bara": 2.4,
+      "velocity_ms": 1.48,
+      "pressureDrop_bar": 0.083,
+      "length_m": 22.9,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": 11.5,
+          "y": 2.2,
+          "z": -2.5
+        },
+        {
+          "x": 11.5,
+          "y": 5.02,
+          "z": -2.5
+        },
+        {
+          "x": 15.5,
+          "y": 5.02,
+          "z": -2.5
+        },
+        {
+          "x": 15.5,
+          "y": 5.02,
+          "z": 7.5
+        },
+        {
+          "x": 18,
+          "y": 5.02,
+          "z": 7.5
+        },
+        {
+          "x": 18,
+          "y": 1.43,
+          "z": 7.5
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-14-SUP-1",
+          "streamId": "S-14",
+          "type": "SPRING",
+          "position": {
+            "x": 13.5,
+            "y": 5.02,
+            "z": -2.5
+          },
+          "segmentIndex": 1,
+          "t": 0.5,
+          "load_kN": 0.8
+        },
+        {
+          "id": "S-14-SUP-2",
+          "streamId": "S-14",
+          "type": "SPRING",
+          "position": {
+            "x": 15.5,
+            "y": 5.02,
+            "z": 2.5
+          },
+          "segmentIndex": 2,
+          "t": 0.5,
+          "load_kN": 2.1
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-14",
+        "thermalGrowth_mm": 27.3,
+        "sustainedStress_MPa": 45.8,
+        "allowableHot_MPa": 126,
+        "sustainedRatio": 0.36,
+        "expansionStress_MPa": 30.5,
+        "allowableExpansion_MPa": 204,
+        "expansionRatio": 0.15,
+        "nozzleLoadRatio": 0.18,
+        "maxSpan_m": 5,
+        "allowableSpan_m": 5.5,
+        "governingRatio": 0.36,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 0,
+      "h2o_wtPct": 100,
+      "amine_wtPct": 0,
+      "other_wtPct": 0,
+      "enthalpy_MW": 2.89,
+      "isTiePoint": true,
+      "activeInCase": true,
+      "status": "ok",
+      "controlValveTag": "LCV-106",
+      "tiePointId": "TP-02"
+    },
+    {
+      "id": "S-15",
+      "lineNumber": "100-HPS-14\"-SS304L-150",
+      "name": "Heat Pump Upgraded Steam to Reboiler",
+      "fromId": "HP-301",
+      "toId": "E-102",
+      "phase": "Steam",
+      "pipeSpec": "SS304L-150",
+      "nominalSize_in": 14,
+      "nominalDN": 350,
+      "insulation_mm": 65,
+      "massFlow_tph": 10.85,
+      "volFlow_m3h": 5712,
+      "temp_C": 140,
+      "pressure_bara": 3.5,
+      "velocity_ms": 18.08,
+      "pressureDrop_bar": 0.002,
+      "length_m": 12,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": 18.5,
+          "y": 2.2,
+          "z": -6.5
+        },
+        {
+          "x": 18.5,
+          "y": 2.7,
+          "z": -6.5
+        },
+        {
+          "x": 14.25,
+          "y": 2.7,
+          "z": -6.5
+        },
+        {
+          "x": 14.25,
+          "y": 2.7,
+          "z": -2.5
+        },
+        {
+          "x": 11.5,
+          "y": 2.7,
+          "z": -2.5
+        },
+        {
+          "x": 11.5,
+          "y": 2.2,
+          "z": -2.5
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-15-SUP-1",
+          "streamId": "S-15",
+          "type": "SPRING",
+          "position": {
+            "x": 16.38,
+            "y": 2.7,
+            "z": -6.5
+          },
+          "segmentIndex": 1,
+          "t": 0.5,
+          "load_kN": 4.2
+        },
+        {
+          "id": "S-15-SUP-2",
+          "streamId": "S-15",
+          "type": "SPRING",
+          "position": {
+            "x": 14.25,
+            "y": 2.7,
+            "z": -4.5
+          },
+          "segmentIndex": 2,
+          "t": 0.5,
+          "load_kN": 3.9
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-15",
+        "thermalGrowth_mm": 23.6,
+        "sustainedStress_MPa": 6.5,
+        "allowableHot_MPa": 124,
+        "sustainedRatio": 0.05,
+        "expansionStress_MPa": 340,
+        "allowableExpansion_MPa": 203.5,
+        "expansionRatio": 1.67,
+        "nozzleLoadRatio": 1.52,
+        "maxSpan_m": 3,
+        "allowableSpan_m": 8.3,
+        "governingRatio": 1.67,
+        "status": "critical",
+        "recommendation": "Overstressed thermally (340 MPa > 203.5 MPa). Insert Thermal Expansion U-Loop or add Spring Hanger."
+      },
+      "co2_wtPct": 0,
+      "h2o_wtPct": 100,
+      "amine_wtPct": 0,
+      "other_wtPct": 0,
+      "enthalpy_MW": 6.48,
+      "isTiePoint": true,
+      "activeInCase": true,
+      "status": "critical",
+      "tiePointId": "TP-03"
+    },
+    {
+      "id": "S-16",
+      "lineNumber": "100-WH-10\"-SS304L-150",
+      "name": "Waste Heat Recovery to Heat Pump",
+      "fromId": "E-103",
+      "toId": "HP-301",
+      "phase": "Utility",
+      "pipeSpec": "SS304L-150",
+      "nominalSize_in": 10,
+      "nominalDN": 250,
+      "insulation_mm": 50,
+      "massFlow_tph": 255.59,
+      "volFlow_m3h": 263,
+      "temp_C": 88,
+      "pressure_bara": 3,
+      "velocity_ms": 1.63,
+      "pressureDrop_bar": 0.027,
+      "length_m": 19.8,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": 5.5,
+          "y": 1.59,
+          "z": -10.5
+        },
+        {
+          "x": 5.5,
+          "y": 3.28,
+          "z": -10.5
+        },
+        {
+          "x": 12,
+          "y": 3.28,
+          "z": -10.5
+        },
+        {
+          "x": 12,
+          "y": 3.28,
+          "z": -6.5
+        },
+        {
+          "x": 18.5,
+          "y": 3.28,
+          "z": -6.5
+        },
+        {
+          "x": 18.5,
+          "y": 2.2,
+          "z": -6.5
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-16-SUP-1",
+          "streamId": "S-16",
+          "type": "SHOE",
+          "position": {
+            "x": 8.75,
+            "y": 3.28,
+            "z": -10.5
+          },
+          "segmentIndex": 1,
+          "t": 0.5,
+          "load_kN": 4.6
+        },
+        {
+          "id": "S-16-SUP-2",
+          "streamId": "S-16",
+          "type": "SHOE",
+          "position": {
+            "x": 12,
+            "y": 3.28,
+            "z": -8.5
+          },
+          "segmentIndex": 2,
+          "t": 0.5,
+          "load_kN": 2.8
+        },
+        {
+          "id": "S-16-SUP-3",
+          "streamId": "S-16",
+          "type": "SHOE",
+          "position": {
+            "x": 15.25,
+            "y": 3.28,
+            "z": -6.5
+          },
+          "segmentIndex": 3,
+          "t": 0.5,
+          "load_kN": 4.6
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-16",
+        "thermalGrowth_mm": 21.9,
+        "sustainedStress_MPa": 9.2,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.07,
+        "expansionStress_MPa": 146.7,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.71,
+        "nozzleLoadRatio": 0.67,
+        "maxSpan_m": 3.3,
+        "allowableSpan_m": 7.5,
+        "governingRatio": 0.71,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 0,
+      "h2o_wtPct": 100,
+      "amine_wtPct": 0,
+      "other_wtPct": 0,
+      "enthalpy_MW": 4.45,
+      "isTiePoint": true,
+      "activeInCase": true,
+      "status": "ok",
+      "tiePointId": "TP-04"
+    },
+    {
+      "id": "S-17",
+      "lineNumber": "100-CWS-24\"-CS150-LINED",
+      "name": "Cooling Water Supply Header",
+      "fromId": "P-401",
+      "toId": "E-104",
+      "phase": "Utility",
+      "pipeSpec": "CS150-LINED",
+      "nominalSize_in": 24,
+      "nominalDN": 600,
+      "insulation_mm": 0,
+      "massFlow_tph": 1828.91,
+      "volFlow_m3h": 1836,
+      "temp_C": 28,
+      "pressure_bara": 4.2,
+      "velocity_ms": 1.98,
+      "pressureDrop_bar": 0.016,
+      "length_m": 18.9,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": -7.5,
+          "y": 0.91,
+          "z": 14
+        },
+        {
+          "x": -7.5,
+          "y": 3.86,
+          "z": 14
+        },
+        {
+          "x": -3.75,
+          "y": 3.86,
+          "z": 14
+        },
+        {
+          "x": -3.75,
+          "y": 3.86,
+          "z": 6.5
+        },
+        {
+          "x": -1.5,
+          "y": 3.86,
+          "z": 6.5
+        },
+        {
+          "x": -1.5,
+          "y": 1.43,
+          "z": 6.5
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-17-SUP-1",
+          "streamId": "S-17",
+          "type": "SHOE",
+          "position": {
+            "x": -3.75,
+            "y": 3.86,
+            "z": 10.25
+          },
+          "segmentIndex": 2,
+          "t": 0.5,
+          "load_kN": 12.6
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-17",
+        "thermalGrowth_mm": 1.5,
+        "sustainedStress_MPa": 6.1,
+        "allowableHot_MPa": 138,
+        "sustainedRatio": 0.04,
+        "expansionStress_MPa": 26.2,
+        "allowableExpansion_MPa": 207,
+        "expansionRatio": 0.13,
+        "nozzleLoadRatio": 0.16,
+        "maxSpan_m": 3.8,
+        "allowableSpan_m": 9.8,
+        "governingRatio": 0.16,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 0,
+      "h2o_wtPct": 100,
+      "amine_wtPct": 0,
+      "other_wtPct": 0,
+      "enthalpy_MW": 21.26,
+      "isTiePoint": true,
+      "activeInCase": true,
+      "status": "ok",
+      "tiePointId": "TP-05"
+    },
+    {
+      "id": "S-18",
+      "lineNumber": "100-CWR-24\"-CS150-LINED",
+      "name": "Cooling Water Return to Tower",
+      "fromId": "C-101",
+      "toId": "CT-401",
+      "phase": "Utility",
+      "pipeSpec": "CS150-LINED",
+      "nominalSize_in": 24,
+      "nominalDN": 600,
+      "insulation_mm": 0,
+      "massFlow_tph": 1828.91,
+      "volFlow_m3h": 1842,
+      "temp_C": 38,
+      "pressure_bara": 2.1,
+      "velocity_ms": 1.98,
+      "pressureDrop_bar": 0.021,
+      "length_m": 24.5,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": -14,
+          "y": 6.22,
+          "z": -4
+        },
+        {
+          "x": -14,
+          "y": 4.44,
+          "z": -4
+        },
+        {
+          "x": -15.75,
+          "y": 4.44,
+          "z": -4
+        },
+        {
+          "x": -15.75,
+          "y": 4.44,
+          "z": 14.5
+        },
+        {
+          "x": -16,
+          "y": 4.44,
+          "z": 14.5
+        },
+        {
+          "x": -16,
+          "y": 2.2,
+          "z": 14.5
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-18-SUP-1",
+          "streamId": "S-18",
+          "type": "SHOE",
+          "position": {
+            "x": -15.75,
+            "y": 4.44,
+            "z": 0.63
+          },
+          "segmentIndex": 2,
+          "t": 0.25,
+          "load_kN": 15.5
+        },
+        {
+          "id": "S-18-SUP-2",
+          "streamId": "S-18",
+          "type": "GUIDE",
+          "position": {
+            "x": -15.75,
+            "y": 4.44,
+            "z": 5.25
+          },
+          "segmentIndex": 2,
+          "t": 0.5,
+          "load_kN": 15.5
+        },
+        {
+          "id": "S-18-SUP-3",
+          "streamId": "S-18",
+          "type": "SHOE",
+          "position": {
+            "x": -15.75,
+            "y": 4.44,
+            "z": 9.88
+          },
+          "segmentIndex": 2,
+          "t": 0.75,
+          "load_kN": 15.5
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-18",
+        "thermalGrowth_mm": 4.9,
+        "sustainedStress_MPa": 4,
+        "allowableHot_MPa": 138,
+        "sustainedRatio": 0.03,
+        "expansionStress_MPa": 50.9,
+        "allowableExpansion_MPa": 207,
+        "expansionRatio": 0.25,
+        "nozzleLoadRatio": 0.27,
+        "maxSpan_m": 4.6,
+        "allowableSpan_m": 9.8,
+        "governingRatio": 0.27,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 0,
+      "h2o_wtPct": 100,
+      "amine_wtPct": 0,
+      "other_wtPct": 0,
+      "enthalpy_MW": 21.26,
+      "isTiePoint": true,
+      "activeInCase": true,
+      "status": "ok",
+      "tiePointId": "TP-06"
+    },
+    {
+      "id": "S-19",
+      "lineNumber": "100-AM-3\"-SS304L-150",
+      "name": "Amine Make-Up Feed",
+      "fromId": "TK-501",
+      "toId": "P-102",
+      "phase": "Liquid",
+      "pipeSpec": "SS304L-150",
+      "nominalSize_in": 3,
+      "nominalDN": 80,
+      "insulation_mm": 0,
+      "massFlow_tph": 0.08,
+      "volFlow_m3h": 0,
+      "temp_C": 25,
+      "pressure_bara": 2.5,
+      "velocity_ms": 0.01,
+      "pressureDrop_bar": 0,
+      "length_m": 16.6,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": 7,
+          "y": 2.2,
+          "z": 14.5
+        },
+        {
+          "x": 7,
+          "y": 5.02,
+          "z": 14.5
+        },
+        {
+          "x": 6.25,
+          "y": 5.02,
+          "z": 14.5
+        },
+        {
+          "x": 6.25,
+          "y": 5.02,
+          "z": 6.5
+        },
+        {
+          "x": 5.5,
+          "y": 5.02,
+          "z": 6.5
+        },
+        {
+          "x": 5.5,
+          "y": 0.78,
+          "z": 6.5
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-19-SUP-1",
+          "streamId": "S-19",
+          "type": "SHOE",
+          "position": {
+            "x": 6.25,
+            "y": 5.02,
+            "z": 10.5
+          },
+          "segmentIndex": 2,
+          "t": 0.5,
+          "load_kN": 1.7
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-19",
+        "thermalGrowth_mm": 1.1,
+        "sustainedStress_MPa": 29.6,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.22,
+        "expansionStress_MPa": 3.5,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.02,
+        "nozzleLoadRatio": 0.07,
+        "maxSpan_m": 4,
+        "allowableSpan_m": 5.5,
+        "governingRatio": 0.22,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 0,
+      "h2o_wtPct": 70,
+      "amine_wtPct": 30,
+      "other_wtPct": 0,
+      "enthalpy_MW": 0.01,
+      "isTiePoint": true,
+      "activeInCase": true,
+      "status": "ok",
+      "tiePointId": "TP-07"
+    },
+    {
+      "id": "S-20",
+      "lineNumber": "100-RV-16\"-SS316L-300",
+      "name": "Stripper PSV Relief Discharge",
+      "fromId": "C-103",
+      "toId": "PSV-103",
+      "phase": "Gas",
+      "pipeSpec": "SS316L-300",
+      "nominalSize_in": 16,
+      "nominalDN": 400,
+      "insulation_mm": 50,
+      "massFlow_tph": 0,
+      "volFlow_m3h": 0,
+      "temp_C": 120,
+      "pressure_bara": 3.87,
+      "velocity_ms": 0,
+      "pressureDrop_bar": 0,
+      "length_m": 10.3,
+      "elbowCount": 2,
+      "waypoints": [
+        {
+          "x": 6.5,
+          "y": 7.5,
+          "z": -4.5
+        },
+        {
+          "x": 6.5,
+          "y": 16.3,
+          "z": -4.5
+        },
+        {
+          "x": 7.25,
+          "y": 16.3,
+          "z": -4.5
+        },
+        {
+          "x": 6.5,
+          "y": 16.3,
+          "z": -4.5
+        }
+      ],
+      "supports": [],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-20",
+        "thermalGrowth_mm": 16.8,
+        "sustainedStress_MPa": 4,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.03,
+        "expansionStress_MPa": 340,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 1.65,
+        "nozzleLoadRatio": 1.5,
+        "maxSpan_m": 3,
+        "allowableSpan_m": 8.6,
+        "governingRatio": 1.65,
+        "status": "critical",
+        "recommendation": "Overstressed thermally (340 MPa > 206.3 MPa). Insert Thermal Expansion U-Loop or add Spring Hanger."
+      },
+      "co2_wtPct": 48,
+      "h2o_wtPct": 52,
+      "amine_wtPct": 0,
+      "other_wtPct": 0,
+      "enthalpy_MW": 0,
+      "isTiePoint": false,
+      "isReliefLine": true,
+      "activeInCase": false,
+      "status": "critical"
+    },
+    {
+      "id": "S-21",
+      "lineNumber": "100-CO2W-16\"-SS316L-150",
+      "name": "Wet CO₂ Feed to Compressor K-601",
+      "fromId": "V-101",
+      "toId": "K-601",
+      "phase": "Gas",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 16,
+      "nominalDN": 400,
+      "insulation_mm": 0,
+      "massFlow_tph": 21.23,
+      "volFlow_m3h": 6848,
+      "temp_C": 42,
+      "pressure_bara": 1.75,
+      "velocity_ms": 16.6,
+      "pressureDrop_bar": 0.003,
+      "length_m": 11.1,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": 10.5,
+          "y": 1.72,
+          "z": -10.5
+        },
+        {
+          "x": 10.5,
+          "y": 3.28,
+          "z": -10.5
+        },
+        {
+          "x": 9.5,
+          "y": 3.28,
+          "z": -10.5
+        },
+        {
+          "x": 9.5,
+          "y": 3.28,
+          "z": -17.5
+        },
+        {
+          "x": 10,
+          "y": 3.28,
+          "z": -17.5
+        },
+        {
+          "x": 10,
+          "y": 2.2,
+          "z": -17.5
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-21-SUP-1",
+          "streamId": "S-21",
+          "type": "SHOE",
+          "position": {
+            "x": 9.5,
+            "y": 3.28,
+            "z": -14
+          },
+          "segmentIndex": 2,
+          "t": 0.5,
+          "load_kN": 7.8
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-21",
+        "thermalGrowth_mm": 3.8,
+        "sustainedStress_MPa": 4.2,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.03,
+        "expansionStress_MPa": 123.7,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.6,
+        "nozzleLoadRatio": 0.58,
+        "maxSpan_m": 3.5,
+        "allowableSpan_m": 8.6,
+        "governingRatio": 0.6,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 97.6,
+      "h2o_wtPct": 2.4,
+      "amine_wtPct": 0,
+      "other_wtPct": 0,
+      "enthalpy_MW": 0.9,
+      "isTiePoint": true,
+      "activeInCase": true,
+      "status": "ok",
+      "controlValveTag": "ASV-601",
+      "tiePointId": "TP-08"
+    },
+    {
+      "id": "S-22",
+      "lineNumber": "100-CO2C-4\"-SS316L-900",
+      "name": "Compressed CO₂ (85 bara) to Dryer",
+      "fromId": "K-601",
+      "toId": "D-601",
+      "phase": "Dense-Phase",
+      "pipeSpec": "SS316L-900",
+      "nominalSize_in": 4,
+      "nominalDN": 100,
+      "insulation_mm": 0,
+      "massFlow_tph": 20.81,
+      "volFlow_m3h": 50,
+      "temp_C": 44,
+      "pressure_bara": 85,
+      "velocity_ms": 1.92,
+      "pressureDrop_bar": 0.019,
+      "length_m": 9.8,
+      "elbowCount": 3,
+      "waypoints": [
+        {
+          "x": 10,
+          "y": 2.2,
+          "z": -17.5
+        },
+        {
+          "x": 10,
+          "y": 3.86,
+          "z": -17.5
+        },
+        {
+          "x": 13.25,
+          "y": 3.86,
+          "z": -17.5
+        },
+        {
+          "x": 16.5,
+          "y": 3.86,
+          "z": -17.5
+        },
+        {
+          "x": 16.5,
+          "y": 2.2,
+          "z": -17.5
+        }
+      ],
+      "supports": [],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-22",
+        "thermalGrowth_mm": 3.7,
+        "sustainedStress_MPa": 33.1,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.25,
+        "expansionStress_MPa": 41.5,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.2,
+        "nozzleLoadRatio": 0.33,
+        "maxSpan_m": 3.3,
+        "allowableSpan_m": 5.9,
+        "governingRatio": 0.33,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 99.6,
+      "h2o_wtPct": 0.4,
+      "amine_wtPct": 0,
+      "other_wtPct": 0,
+      "enthalpy_MW": 1.29,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "ok"
+    },
+    {
+      "id": "S-23",
+      "lineNumber": "100-CO2D-4\"-CS-900",
+      "name": "Dry CO₂ to Dense-Phase Pump P-601",
+      "fromId": "D-601",
+      "toId": "U-601",
+      "phase": "Dense-Phase",
+      "pipeSpec": "CS-900",
+      "nominalSize_in": 4,
+      "nominalDN": 100,
+      "insulation_mm": 0,
+      "massFlow_tph": 20.81,
+      "volFlow_m3h": 34,
+      "temp_C": 36,
+      "pressure_bara": 84,
+      "velocity_ms": 1.3,
+      "pressureDrop_bar": 0.015,
+      "length_m": 11.6,
+      "elbowCount": 3,
+      "waypoints": [
+        {
+          "x": 16.5,
+          "y": 2.2,
+          "z": -17.5
+        },
+        {
+          "x": 16.5,
+          "y": 4.44,
+          "z": -17.5
+        },
+        {
+          "x": 20.25,
+          "y": 4.44,
+          "z": -17.5
+        },
+        {
+          "x": 22.5,
+          "y": 4.44,
+          "z": -17.5
+        },
+        {
+          "x": 22.5,
+          "y": 1.04,
+          "z": -17.5
+        }
+      ],
+      "supports": [],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-23",
+        "thermalGrowth_mm": 2,
+        "sustainedStress_MPa": 35.5,
+        "allowableHot_MPa": 138,
+        "sustainedRatio": 0.26,
+        "expansionStress_MPa": 17.3,
+        "allowableExpansion_MPa": 207,
+        "expansionRatio": 0.08,
+        "nozzleLoadRatio": 0.22,
+        "maxSpan_m": 3.8,
+        "allowableSpan_m": 5.9,
+        "governingRatio": 0.26,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 99.9,
+      "h2o_wtPct": 0,
+      "amine_wtPct": 0,
+      "other_wtPct": 0.1,
+      "enthalpy_MW": 0.5,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "ok"
+    },
+    {
+      "id": "S-24",
+      "lineNumber": "100-PCO2-3\"-CS-900",
+      "name": "Dense-Phase CO₂ (150 bara) Export",
+      "fromId": "U-601",
+      "toId": "V-602",
+      "phase": "Dense-Phase",
+      "pipeSpec": "CS-900",
+      "nominalSize_in": 3,
+      "nominalDN": 80,
+      "insulation_mm": 0,
+      "massFlow_tph": 20.81,
+      "volFlow_m3h": 27,
+      "temp_C": 38,
+      "pressure_bara": 150,
+      "velocity_ms": 1.89,
+      "pressureDrop_bar": 0.072,
+      "length_m": 15.2,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": 22.5,
+          "y": 1.04,
+          "z": -17.5
+        },
+        {
+          "x": 22.5,
+          "y": 5.02,
+          "z": -17.5
+        },
+        {
+          "x": 22.25,
+          "y": 5.02,
+          "z": -17.5
+        },
+        {
+          "x": 22.25,
+          "y": 5.02,
+          "z": -11.5
+        },
+        {
+          "x": 23.5,
+          "y": 5.02,
+          "z": -11.5
+        },
+        {
+          "x": 23.5,
+          "y": 1.3,
+          "z": -11.5
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-24-SUP-1",
+          "streamId": "S-24",
+          "type": "SHOE",
+          "position": {
+            "x": 22.25,
+            "y": 5.02,
+            "z": -14.5
+          },
+          "segmentIndex": 2,
+          "t": 0.5,
+          "load_kN": 1.3
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-24",
+        "thermalGrowth_mm": 3,
+        "sustainedStress_MPa": 43.7,
+        "allowableHot_MPa": 138,
+        "sustainedRatio": 0.32,
+        "expansionStress_MPa": 11.7,
+        "allowableExpansion_MPa": 207,
+        "expansionRatio": 0.06,
+        "nozzleLoadRatio": 0.2,
+        "maxSpan_m": 3,
+        "allowableSpan_m": 5.5,
+        "governingRatio": 0.32,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 99.9,
+      "h2o_wtPct": 0,
+      "amine_wtPct": 0,
+      "other_wtPct": 0.1,
+      "enthalpy_MW": 0.2,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "ok",
+      "controlValveTag": "ESDV-605"
+    }
+  ],
+  "incomingOPCs": [],
+  "outgoingOPCs": [],
+  "nodes": [
+    {
+      "id": "B-101",
+      "tag": "B-101",
+      "label": "Flue Gas Booster Blower",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "CORE",
+      "metadata": {
+        "kind": "blower",
+        "temp_C": 124,
+        "press_bara": 1.15,
+        "duty_MW": 0,
+        "power_kW": 614.7
+      }
+    },
+    {
+      "id": "UTIL-ELEC",
+      "tag": "ELEC BUS",
+      "label": "Plant Electrical Bus",
+      "nodeType": "UTILITY_SINK",
+      "layer": "ENERGY_DUTY",
+      "subPackage": "UTILITIES",
+      "metadata": {}
+    },
+    {
+      "id": "C-101",
+      "tag": "C-101",
+      "label": "Direct Contact Cooler (DCC)",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "CORE",
+      "metadata": {
+        "kind": "column",
+        "temp_C": 40,
+        "press_bara": 1.12,
+        "duty_MW": 5.14,
+        "power_kW": 22
+      }
+    },
+    {
+      "id": "UTIL-COOLING",
+      "tag": "CW / CHILL",
+      "label": "Cooling Utility Sink",
+      "nodeType": "UTILITY_SINK",
+      "layer": "ENERGY_DUTY",
+      "subPackage": "UTILITIES",
+      "metadata": {}
+    },
+    {
+      "id": "C-102",
+      "tag": "C-102",
+      "label": "CO₂ Absorber Column",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "CORE",
+      "metadata": {
+        "kind": "column",
+        "temp_C": 52,
+        "press_bara": 1.08,
+        "duty_MW": 0,
+        "power_kW": 0
+      }
+    },
+    {
+      "id": "P-101",
+      "tag": "P-101",
+      "label": "Rich Amine Circulation Pump",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "CORE",
+      "metadata": {
+        "kind": "pump",
+        "temp_C": 52,
+        "press_bara": 5.6,
+        "duty_MW": 0,
+        "power_kW": 70.3
+      }
+    },
+    {
+      "id": "E-101",
+      "tag": "E-101",
+      "label": "Lean/Rich Cross Heat Exchanger",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "CORE",
+      "metadata": {
+        "kind": "exchanger",
+        "temp_C": 110,
+        "press_bara": 4.8,
+        "duty_MW": 24.69,
+        "power_kW": 0
+      }
+    },
+    {
+      "id": "UTIL-HEAT",
+      "tag": "STEAM / HEAT",
+      "label": "Thermal Energy Supply",
+      "nodeType": "UTILITY_SINK",
+      "layer": "ENERGY_DUTY",
+      "subPackage": "UTILITIES",
+      "metadata": {}
+    },
+    {
+      "id": "C-103",
+      "tag": "C-103",
+      "label": "Amine Stripper / Regenerator",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "CORE",
+      "metadata": {
+        "kind": "column",
+        "temp_C": 120,
+        "press_bara": 1.9,
+        "duty_MW": 0,
+        "power_kW": 0
+      }
+    },
+    {
+      "id": "PSV-103",
+      "tag": "PSV-103",
+      "label": "Stripper Pressure Safety Valve",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "CORE",
+      "metadata": {
+        "kind": "psv",
+        "temp_C": 120,
+        "press_bara": 3.8665000000000003,
+        "duty_MW": 0,
+        "power_kW": 0
+      }
+    },
+    {
+      "id": "E-102",
+      "tag": "E-102",
+      "label": "Stripper Kettle Reboiler",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "CORE",
+      "metadata": {
+        "kind": "reboiler",
+        "temp_C": 139,
+        "press_bara": 3.5,
+        "duty_MW": 18.5,
+        "power_kW": 0
+      }
+    },
+    {
+      "id": "E-103",
+      "tag": "E-103",
+      "label": "Stripper Overhead Condenser",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "CORE",
+      "metadata": {
+        "kind": "exchanger",
+        "temp_C": 42,
+        "press_bara": 1.9,
+        "duty_MW": 11.34,
+        "power_kW": 0
+      }
+    },
+    {
+      "id": "V-101",
+      "tag": "V-101",
+      "label": "Stripper Reflux Drum",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "CORE",
+      "metadata": {
+        "kind": "vessel",
+        "temp_C": 42,
+        "press_bara": 1.8,
+        "duty_MW": 0,
+        "power_kW": 0
+      }
+    },
+    {
+      "id": "P-102",
+      "tag": "P-102",
+      "label": "Lean Amine Booster Pump",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "CORE",
+      "metadata": {
+        "kind": "pump",
+        "temp_C": 120,
+        "press_bara": 6.2,
+        "duty_MW": 0,
+        "power_kW": 77.9
+      }
+    },
+    {
+      "id": "E-104",
+      "tag": "E-104",
+      "label": "Lean Amine Trim Cooler",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "CORE",
+      "metadata": {
+        "kind": "exchanger",
+        "temp_C": 40,
+        "press_bara": 4.5,
+        "duty_MW": 7.63,
+        "power_kW": 0
+      }
+    },
+    {
+      "id": "K-601",
+      "tag": "K-601",
+      "label": "4-Stage Integrally Geared CO₂ Compressor",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "CO2_COND",
+      "metadata": {
+        "kind": "compressor",
+        "temp_C": 48,
+        "press_bara": 85,
+        "duty_MW": 1.4,
+        "power_kW": 1292.8
+      }
+    },
+    {
+      "id": "D-601",
+      "tag": "D-601",
+      "label": "CO₂ Mol-Sieve Dehydration Skid",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "CO2_COND",
+      "metadata": {
+        "kind": "dryer",
+        "temp_C": 40,
+        "press_bara": 84,
+        "duty_MW": 0.35,
+        "power_kW": 35
+      }
+    },
+    {
+      "id": "U-601",
+      "tag": "P-601",
+      "label": "Dense-Phase CO₂ Booster Pump (900#)",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "CO2_COND",
+      "metadata": {
+        "kind": "pump",
+        "temp_C": 38,
+        "press_bara": 150,
+        "duty_MW": 0.2,
+        "power_kW": 65.1
+      }
+    },
+    {
+      "id": "V-602",
+      "tag": "MS-602",
+      "label": "Pipeline Custody Metering & ESDV Skid",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "CO2_COND",
+      "metadata": {
+        "kind": "vessel",
+        "temp_C": 38,
+        "press_bara": 150,
+        "duty_MW": 0,
+        "power_kW": 5
+      }
+    },
+    {
+      "id": "BLR-201",
+      "tag": "BLR-201",
+      "label": "LP Steam Boiler / Letdown Skid",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "STEAM",
+      "metadata": {
+        "kind": "boiler",
+        "temp_C": 139,
+        "press_bara": 3.5,
+        "duty_MW": 12.03,
+        "power_kW": 45
+      }
+    },
+    {
+      "id": "V-201",
+      "tag": "V-201",
+      "label": "Condensate Recovery Skid",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "STEAM",
+      "metadata": {
+        "kind": "vessel",
+        "temp_C": 123,
+        "press_bara": 2.2,
+        "duty_MW": 0,
+        "power_kW": 12
+      }
+    },
+    {
+      "id": "HP-301",
+      "tag": "HP-301",
+      "label": "Industrial Heat Pump (MVR)",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "HEATPUMP",
+      "metadata": {
+        "kind": "heatpump",
+        "temp_C": 140,
+        "press_bara": 3.5,
+        "duty_MW": 6.48,
+        "power_kW": 2023.4
+      }
+    },
+    {
+      "id": "CT-401",
+      "tag": "CT-401",
+      "label": "Induced-Draft Cooling Tower",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "COOLING",
+      "metadata": {
+        "kind": "coolingtower",
+        "temp_C": 38,
+        "press_bara": 1.01,
+        "duty_MW": 21.26,
+        "power_kW": 308.2
+      }
+    },
+    {
+      "id": "P-401",
+      "tag": "P-401",
+      "label": "CW Circulation Pump Skid",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "COOLING",
+      "metadata": {
+        "kind": "pump",
+        "temp_C": 28,
+        "press_bara": 4.2,
+        "duty_MW": 0,
+        "power_kW": 211.8
+      }
+    },
+    {
+      "id": "TK-501",
+      "tag": "TK-501",
+      "label": "Amine Make-Up & Storage Tank",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "UTILITIES",
+      "metadata": {
+        "kind": "tank",
+        "temp_C": 25,
+        "press_bara": 1.02,
+        "duty_MW": 0,
+        "power_kW": 5
+      }
+    },
+    {
+      "id": "SWG-501",
+      "tag": "SWG-501",
+      "label": "Electrical Substation & MCC",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "UTILITIES",
+      "metadata": {
+        "kind": "substation",
+        "temp_C": 24,
+        "press_bara": 1.01,
+        "duty_MW": 0,
+        "power_kW": 4809.3
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "E-PWR-B-101",
+      "source": "UTIL-ELEC",
+      "target": "B-101",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "615 kWe",
+      "detail": "B-101 (Flue Gas Booster Blower) draws 615 kWe"
+    },
+    {
+      "id": "E-COOL-C-101",
+      "source": "C-101",
+      "target": "UTIL-COOLING",
+      "relation": "HEAT_OUT",
+      "layer": "ENERGY_DUTY",
+      "label": "5.14 MWth",
+      "detail": "C-101 (Direct Contact Cooler (DCC)) rejects 5.14 MWth heat @ 40°C"
+    },
+    {
+      "id": "E-PWR-C-101",
+      "source": "UTIL-ELEC",
+      "target": "C-101",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "22 kWe",
+      "detail": "C-101 (Direct Contact Cooler (DCC)) draws 22 kWe"
+    },
+    {
+      "id": "E-PWR-P-101",
+      "source": "UTIL-ELEC",
+      "target": "P-101",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "70 kWe",
+      "detail": "P-101 (Rich Amine Circulation Pump) draws 70 kWe"
+    },
+    {
+      "id": "E-HEAT-E-101",
+      "source": "UTIL-HEAT",
+      "target": "E-101",
+      "relation": "HEAT_IN",
+      "layer": "ENERGY_DUTY",
+      "label": "24.69 MWth",
+      "detail": "E-101 (Lean/Rich Cross Heat Exchanger) exchanges 24.69 MWth thermal duty @ 110°C"
+    },
+    {
+      "id": "E-HEAT-E-102",
+      "source": "UTIL-HEAT",
+      "target": "E-102",
+      "relation": "HEAT_IN",
+      "layer": "ENERGY_DUTY",
+      "label": "18.5 MWth",
+      "detail": "E-102 (Stripper Kettle Reboiler) exchanges 18.5 MWth thermal duty @ 139°C"
+    },
+    {
+      "id": "E-COOL-E-103",
+      "source": "E-103",
+      "target": "UTIL-COOLING",
+      "relation": "HEAT_OUT",
+      "layer": "ENERGY_DUTY",
+      "label": "11.34 MWth",
+      "detail": "E-103 (Stripper Overhead Condenser) rejects 11.34 MWth heat @ 42°C"
+    },
+    {
+      "id": "E-PWR-P-102",
+      "source": "UTIL-ELEC",
+      "target": "P-102",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "78 kWe",
+      "detail": "P-102 (Lean Amine Booster Pump) draws 78 kWe"
+    },
+    {
+      "id": "E-COOL-E-104",
+      "source": "E-104",
+      "target": "UTIL-COOLING",
+      "relation": "HEAT_OUT",
+      "layer": "ENERGY_DUTY",
+      "label": "7.63 MWth",
+      "detail": "E-104 (Lean Amine Trim Cooler) rejects 7.63 MWth heat @ 40°C"
+    },
+    {
+      "id": "E-HEAT-K-601",
+      "source": "UTIL-HEAT",
+      "target": "K-601",
+      "relation": "HEAT_IN",
+      "layer": "ENERGY_DUTY",
+      "label": "1.4 MWth",
+      "detail": "K-601 (4-Stage Integrally Geared CO₂ Compressor) exchanges 1.4 MWth thermal duty @ 48°C"
+    },
+    {
+      "id": "E-PWR-K-601",
+      "source": "UTIL-ELEC",
+      "target": "K-601",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "1293 kWe",
+      "detail": "K-601 (4-Stage Integrally Geared CO₂ Compressor) draws 1293 kWe"
+    },
+    {
+      "id": "E-HEAT-D-601",
+      "source": "UTIL-HEAT",
+      "target": "D-601",
+      "relation": "HEAT_IN",
+      "layer": "ENERGY_DUTY",
+      "label": "0.35 MWth",
+      "detail": "D-601 (CO₂ Mol-Sieve Dehydration Skid) exchanges 0.35 MWth thermal duty @ 40°C"
+    },
+    {
+      "id": "E-PWR-D-601",
+      "source": "UTIL-ELEC",
+      "target": "D-601",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "35 kWe",
+      "detail": "D-601 (CO₂ Mol-Sieve Dehydration Skid) draws 35 kWe"
+    },
+    {
+      "id": "E-HEAT-U-601",
+      "source": "UTIL-HEAT",
+      "target": "U-601",
+      "relation": "HEAT_IN",
+      "layer": "ENERGY_DUTY",
+      "label": "0.2 MWth",
+      "detail": "P-601 (Dense-Phase CO₂ Booster Pump (900#)) exchanges 0.2 MWth thermal duty @ 38°C"
+    },
+    {
+      "id": "E-PWR-U-601",
+      "source": "UTIL-ELEC",
+      "target": "U-601",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "65 kWe",
+      "detail": "P-601 (Dense-Phase CO₂ Booster Pump (900#)) draws 65 kWe"
+    },
+    {
+      "id": "E-PWR-V-602",
+      "source": "UTIL-ELEC",
+      "target": "V-602",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "5 kWe",
+      "detail": "MS-602 (Pipeline Custody Metering & ESDV Skid) draws 5 kWe"
+    },
+    {
+      "id": "E-HEAT-BLR-201",
+      "source": "UTIL-HEAT",
+      "target": "BLR-201",
+      "relation": "HEAT_IN",
+      "layer": "ENERGY_DUTY",
+      "label": "12.03 MWth",
+      "detail": "BLR-201 (LP Steam Boiler / Letdown Skid) exchanges 12.03 MWth thermal duty @ 139°C"
+    },
+    {
+      "id": "E-PWR-BLR-201",
+      "source": "UTIL-ELEC",
+      "target": "BLR-201",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "45 kWe",
+      "detail": "BLR-201 (LP Steam Boiler / Letdown Skid) draws 45 kWe"
+    },
+    {
+      "id": "E-PWR-V-201",
+      "source": "UTIL-ELEC",
+      "target": "V-201",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "12 kWe",
+      "detail": "V-201 (Condensate Recovery Skid) draws 12 kWe"
+    },
+    {
+      "id": "E-HEAT-HP-301",
+      "source": "UTIL-HEAT",
+      "target": "HP-301",
+      "relation": "HEAT_IN",
+      "layer": "ENERGY_DUTY",
+      "label": "6.48 MWth",
+      "detail": "HP-301 (Industrial Heat Pump (MVR)) exchanges 6.48 MWth thermal duty @ 140°C"
+    },
+    {
+      "id": "E-PWR-HP-301",
+      "source": "UTIL-ELEC",
+      "target": "HP-301",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "2023 kWe",
+      "detail": "HP-301 (Industrial Heat Pump (MVR)) draws 2023 kWe"
+    },
+    {
+      "id": "E-COOL-CT-401",
+      "source": "CT-401",
+      "target": "UTIL-COOLING",
+      "relation": "HEAT_OUT",
+      "layer": "ENERGY_DUTY",
+      "label": "21.26 MWth",
+      "detail": "CT-401 (Induced-Draft Cooling Tower) rejects 21.26 MWth heat @ 38°C"
+    },
+    {
+      "id": "E-PWR-CT-401",
+      "source": "UTIL-ELEC",
+      "target": "CT-401",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "308 kWe",
+      "detail": "CT-401 (Induced-Draft Cooling Tower) draws 308 kWe"
+    },
+    {
+      "id": "E-PWR-P-401",
+      "source": "UTIL-ELEC",
+      "target": "P-401",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "212 kWe",
+      "detail": "P-401 (CW Circulation Pump Skid) draws 212 kWe"
+    },
+    {
+      "id": "E-PWR-TK-501",
+      "source": "UTIL-ELEC",
+      "target": "TK-501",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "5 kWe",
+      "detail": "TK-501 (Amine Make-Up & Storage Tank) draws 5 kWe"
+    },
+    {
+      "id": "E-PWR-SWG-501",
+      "source": "UTIL-ELEC",
+      "target": "SWG-501",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "4809 kWe",
+      "detail": "SWG-501 (Electrical Substation & MCC) draws 4809 kWe"
+    },
+    {
+      "id": "E-MFLOW-S-01",
+      "source": "B-101",
+      "target": "C-101",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-01",
+      "label": "S-01 (125 t/h)",
+      "detail": "Boosted Flue Gas to DCC · 125 t/h @ 124°C, 1.15 bara (Gas, 17.45 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-02",
+      "source": "C-101",
+      "target": "C-102",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-02",
+      "label": "S-02 (121.13 t/h)",
+      "detail": "Cooled Flue Gas to Absorber · 121.13 t/h @ 40°C, 1.1 bara (Gas, 18.15 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-03",
+      "source": "C-102",
+      "target": "P-101",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-03",
+      "label": "S-03 (408.74 t/h)",
+      "detail": "Rich Amine to Pump P-101 · 408.74 t/h @ 52°C, 1.4 bara (Liquid, 1.19 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-04",
+      "source": "P-101",
+      "target": "E-101",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-04",
+      "label": "S-04 (408.74 t/h)",
+      "detail": "Pressurized Rich Amine to Cross-HX · 408.74 t/h @ 52.5°C, 5.6 bara (Liquid, 1.62 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-05",
+      "source": "E-101",
+      "target": "C-103",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-05",
+      "label": "S-05 (408.74 t/h)",
+      "detail": "Hot Rich Amine to Stripper · 408.74 t/h @ 110°C, 2.4 bara (Two-Phase, 1.8 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-06",
+      "source": "C-103",
+      "target": "E-102",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-06",
+      "label": "S-06 (174.57 t/h)",
+      "detail": "Stripper Reboiler Boil-Up Loop · 174.57 t/h @ 120°C, 2.15 bara (Two-Phase, 1.5 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-07",
+      "source": "C-103",
+      "target": "E-103",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-07",
+      "label": "S-07 (38.5 t/h)",
+      "detail": "Stripper Overhead Wet CO₂ Vapor · 38.5 t/h @ 98°C, 1.9 bara (Gas, 13.97 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-08",
+      "source": "E-103",
+      "target": "V-101",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-08",
+      "label": "S-08 (38.5 t/h)",
+      "detail": "Condensed Overhead to Reflux Drum · 38.5 t/h @ 42°C, 1.8 bara (Two-Phase, 13.27 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-09",
+      "source": "C-103",
+      "target": "P-102",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-09",
+      "label": "S-09 (387.93 t/h)",
+      "detail": "Hot Lean Amine to Lean Pump · 387.93 t/h @ 120°C, 2.25 bara (Liquid, 1.62 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-10",
+      "source": "P-102",
+      "target": "E-101",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-10",
+      "label": "S-10 (387.93 t/h)",
+      "detail": "Hot Lean Amine to Cross-HX · 387.93 t/h @ 120.4°C, 6.2 bara (Liquid, 1.62 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-11",
+      "source": "E-101",
+      "target": "E-104",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-11",
+      "label": "S-11 (387.93 t/h)",
+      "detail": "Warm Lean Amine to Trim Cooler · 387.93 t/h @ 61°C, 4.9 bara (Liquid, 1.58 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-12",
+      "source": "E-104",
+      "target": "C-102",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-12",
+      "label": "S-12 (387.93 t/h)",
+      "detail": "Cooled Lean Amine to Absorber · 387.93 t/h @ 40°C, 3.8 bara (Liquid, 1.55 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-13",
+      "source": "BLR-201",
+      "target": "E-102",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-13",
+      "label": "S-13 (20.15 t/h)",
+      "detail": "LP Steam Supply to Reboiler · 20.15 t/h @ 139°C, 3.5 bara (Steam, 20.31 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-14",
+      "source": "E-102",
+      "target": "V-201",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-14",
+      "label": "S-14 (20.15 t/h)",
+      "detail": "Steam Condensate Return · 20.15 t/h @ 123°C, 2.4 bara (Liquid, 1.48 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-15",
+      "source": "HP-301",
+      "target": "E-102",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-15",
+      "label": "S-15 (10.85 t/h)",
+      "detail": "Heat Pump Upgraded Steam to Reboiler · 10.85 t/h @ 140°C, 3.5 bara (Steam, 18.08 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-16",
+      "source": "E-103",
+      "target": "HP-301",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-16",
+      "label": "S-16 (255.59 t/h)",
+      "detail": "Waste Heat Recovery to Heat Pump · 255.59 t/h @ 88°C, 3 bara (Utility, 1.63 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-17",
+      "source": "P-401",
+      "target": "E-104",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-17",
+      "label": "S-17 (1828.91 t/h)",
+      "detail": "Cooling Water Supply Header · 1828.91 t/h @ 28°C, 4.2 bara (Utility, 1.98 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-18",
+      "source": "C-101",
+      "target": "CT-401",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-18",
+      "label": "S-18 (1828.91 t/h)",
+      "detail": "Cooling Water Return to Tower · 1828.91 t/h @ 38°C, 2.1 bara (Utility, 1.98 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-19",
+      "source": "TK-501",
+      "target": "P-102",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-19",
+      "label": "S-19 (0.08 t/h)",
+      "detail": "Amine Make-Up Feed · 0.08 t/h @ 25°C, 2.5 bara (Liquid, 0.01 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-20",
+      "source": "C-103",
+      "target": "PSV-103",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-20",
+      "label": "S-20 (0 t/h)",
+      "detail": "Stripper PSV Relief Discharge · 0 t/h @ 120°C, 3.87 bara (Gas, 0 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-21",
+      "source": "V-101",
+      "target": "K-601",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-21",
+      "label": "S-21 (21.23 t/h)",
+      "detail": "Wet CO₂ Feed to Compressor K-601 · 21.23 t/h @ 42°C, 1.75 bara (Gas, 16.6 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-22",
+      "source": "K-601",
+      "target": "D-601",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-22",
+      "label": "S-22 (20.81 t/h)",
+      "detail": "Compressed CO₂ (85 bara) to Dryer · 20.81 t/h @ 44°C, 85 bara (Dense-Phase, 1.92 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-23",
+      "source": "D-601",
+      "target": "U-601",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-23",
+      "label": "S-23 (20.81 t/h)",
+      "detail": "Dry CO₂ to Dense-Phase Pump P-601 · 20.81 t/h @ 36°C, 84 bara (Dense-Phase, 1.3 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-24",
+      "source": "U-601",
+      "target": "V-602",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-24",
+      "label": "S-24 (20.81 t/h)",
+      "detail": "Dense-Phase CO₂ (150 bara) Export · 20.81 t/h @ 38°C, 150 bara (Dense-Phase, 1.89 m/s)"
+    }
+  ],
+  "caseComparison": [
+    {
+      "caseId": "TURNDOWN_50",
+      "label": "50% Turndown",
+      "massIn_tph": 0,
+      "massOut_tph": 0,
+      "heating_MW": 32.41,
+      "cooling_MW": 22.93,
+      "power_kW": 4511,
+      "maxVel_ms": 10.3
+    },
+    {
+      "caseId": "NOMINAL",
+      "label": "100% Nominal",
+      "massIn_tph": 0,
+      "massOut_tph": 0,
+      "heating_MW": 63.65,
+      "cooling_MW": 45.37,
+      "power_kW": 9598,
+      "maxVel_ms": 20.3
+    },
+    {
+      "caseId": "TURNUP_120",
+      "label": "120% Turnup",
+      "massIn_tph": 0,
+      "massOut_tph": 0,
+      "heating_MW": 75.03,
+      "cooling_MW": 53.74,
+      "power_kW": 11952,
+      "maxVel_ms": 24
+    }
+  ],
+  "balance": {
+    "massIn_tph": 0,
+    "massOut_tph": 0,
+    "heating_MW": 63.65,
+    "cooling_MW": 45.37,
+    "netPower_kW": 9598,
+    "maxTemp_C": 140,
+    "maxPress_bara": 150
+  },
+  "stats": {
+    "equipmentCount": 23,
+    "internalStreamCount": 24,
+    "opcCount": 0,
+    "nodeCount": 26,
+    "edgeCount": 50
+  }
+}

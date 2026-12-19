@@ -1,0 +1,304 @@
+{
+  "plantId": "AMINE_CO2CCS",
+  "plantCode": "Amine-CO2CCS",
+  "primaryMetricLabel": "Levelized Cost of Capture (LCOC)",
+  "primaryMetricUnit": "$/tCO₂",
+  "primaryMetricGross": 88.16,
+  "primaryMetricNet": 15.16,
+  "mspAt10PctIRR_Gross": 101.05,
+  "mspAt10PctIRR_Net": 28.05,
+  "npvAt10Pct_MUSD": -30.95,
+  "secondaryMetricLabel": "CO₂ Avoided Cost (LCA-Adjusted)",
+  "secondaryMetricValue": "$115.05 /tCO₂ avoided (Full-Chain: $100.16/t)",
+  "effectiveCapex_MUSD": 63.04,
+  "annualizedCapex_MUSD": 6.42,
+  "annualFixedOpex_MUSD": 2.52,
+  "annualVarOpex_MUSD": 5.52,
+  "annualCreditsRevenue_MUSD": 13.95,
+  "annualGrossRevenue_MUSD": 13.95,
+  "annualNetOperatingCF_MUSD": 3.77,
+  "crf": 0.1019,
+  "operatingHours_yr": 7884,
+  "annualPrimaryOutput": 164066,
+  "annualPrimaryOutputLabel": "164,066 tCO₂/yr (499.4 TPD)",
+  "annualCoProductText": "Heat Pump MVR saves 35% LP steam",
+  "npv_MUSD": -26.03,
+  "irr_pct": 1.8,
+  "simplePayback_yr": 16.7,
+  "discountedPayback_yr": null,
+  "costBreakdown": [
+    {
+      "id": "capex",
+      "label": "Annualized CAPEX",
+      "annual_MUSD": 6.42,
+      "unitCost": 39.14,
+      "color": "#3b82f6"
+    },
+    {
+      "id": "steam",
+      "label": "LP Steam / Thermal",
+      "annual_MUSD": 2.26,
+      "unitCost": 13.77,
+      "color": "#f97316"
+    },
+    {
+      "id": "elec",
+      "label": "Electricity (Power)",
+      "annual_MUSD": 2.46,
+      "unitCost": 15.02,
+      "color": "#eab308"
+    },
+    {
+      "id": "chem",
+      "label": "MEA Solvent & Water",
+      "annual_MUSD": 0.8,
+      "unitCost": 4.87,
+      "color": "#06b6d4"
+    },
+    {
+      "id": "fom",
+      "label": "Fixed O&M & Labor",
+      "annual_MUSD": 2.52,
+      "unitCost": 15.37,
+      "color": "#8b5cf6"
+    },
+    {
+      "id": "ts",
+      "label": "CO₂ T&S (Optional)",
+      "annual_MUSD": 1.97,
+      "unitCost": 12,
+      "color": "#ec4899"
+    },
+    {
+      "id": "45q",
+      "label": "IRA 45Q / Carbon Credit",
+      "annual_MUSD": -13.95,
+      "unitCost": -85,
+      "color": "#10b981",
+      "isCredit": true
+    }
+  ],
+  "lcaMetricLabel": "Capture Energy & Upstream Penalty",
+  "lcaMetricUnit": "kgCO₂e/tCO₂",
+  "lcaMetricValue": 233.7,
+  "lcaBaselineValue": 1000,
+  "ghgReduction_pct": 76.6,
+  "annualNetAbatement_ktCO2e": 125.72,
+  "abatementCost_USD_tCO2e": 115.05,
+  "complianceBadge": "45Q / ISO 27916 Net-Negative Qualified",
+  "compliancePass": true,
+  "lcaBreakdown": [
+    {
+      "id": "s1",
+      "label": "Scope 1 — Boiler LP Steam",
+      "value": 137.3,
+      "annual_ktCO2e": 22.52,
+      "color": "#f97316"
+    },
+    {
+      "id": "s2",
+      "label": "Scope 2 — Plant Electricity",
+      "value": 80.9,
+      "annual_ktCO2e": 13.27,
+      "color": "#eab308"
+    },
+    {
+      "id": "s3c",
+      "label": "Scope 3 — MEA & Chemicals",
+      "value": 12.1,
+      "annual_ktCO2e": 1.99,
+      "color": "#06b6d4"
+    },
+    {
+      "id": "s3e",
+      "label": "Scope 3 — Embodied CAPEX",
+      "value": 3.5,
+      "annual_ktCO2e": 0.57,
+      "color": "#64748b"
+    }
+  ],
+  "cashFlows": [
+    {
+      "year": 0,
+      "cashFlow_MUSD": -63.04,
+      "cumCashFlow_MUSD": -63.04,
+      "cumDiscounted_MUSD": -63.04
+    },
+    {
+      "year": 1,
+      "cashFlow_MUSD": 3.77,
+      "cumCashFlow_MUSD": -59.27,
+      "cumDiscounted_MUSD": -59.55
+    },
+    {
+      "year": 2,
+      "cashFlow_MUSD": 3.77,
+      "cumCashFlow_MUSD": -55.5,
+      "cumDiscounted_MUSD": -56.32
+    },
+    {
+      "year": 3,
+      "cashFlow_MUSD": 3.77,
+      "cumCashFlow_MUSD": -51.73,
+      "cumDiscounted_MUSD": -53.33
+    },
+    {
+      "year": 4,
+      "cashFlow_MUSD": 3.77,
+      "cumCashFlow_MUSD": -47.96,
+      "cumDiscounted_MUSD": -50.56
+    },
+    {
+      "year": 5,
+      "cashFlow_MUSD": 3.77,
+      "cumCashFlow_MUSD": -44.19,
+      "cumDiscounted_MUSD": -47.99
+    },
+    {
+      "year": 6,
+      "cashFlow_MUSD": 3.77,
+      "cumCashFlow_MUSD": -40.42,
+      "cumDiscounted_MUSD": -45.62
+    },
+    {
+      "year": 7,
+      "cashFlow_MUSD": 3.77,
+      "cumCashFlow_MUSD": -36.65,
+      "cumDiscounted_MUSD": -43.42
+    },
+    {
+      "year": 8,
+      "cashFlow_MUSD": 3.77,
+      "cumCashFlow_MUSD": -32.89,
+      "cumDiscounted_MUSD": -41.38
+    },
+    {
+      "year": 9,
+      "cashFlow_MUSD": 3.77,
+      "cumCashFlow_MUSD": -29.12,
+      "cumDiscounted_MUSD": -39.49
+    },
+    {
+      "year": 10,
+      "cashFlow_MUSD": 3.77,
+      "cumCashFlow_MUSD": -25.35,
+      "cumDiscounted_MUSD": -37.75
+    },
+    {
+      "year": 11,
+      "cashFlow_MUSD": 3.77,
+      "cumCashFlow_MUSD": -21.58,
+      "cumDiscounted_MUSD": -36.13
+    },
+    {
+      "year": 12,
+      "cashFlow_MUSD": 3.77,
+      "cumCashFlow_MUSD": -17.81,
+      "cumDiscounted_MUSD": -34.63
+    },
+    {
+      "year": 13,
+      "cashFlow_MUSD": 3.77,
+      "cumCashFlow_MUSD": -14.04,
+      "cumDiscounted_MUSD": -33.25
+    },
+    {
+      "year": 14,
+      "cashFlow_MUSD": 3.77,
+      "cumCashFlow_MUSD": -10.27,
+      "cumDiscounted_MUSD": -31.97
+    },
+    {
+      "year": 15,
+      "cashFlow_MUSD": 3.77,
+      "cumCashFlow_MUSD": -6.5,
+      "cumDiscounted_MUSD": -30.78
+    },
+    {
+      "year": 16,
+      "cashFlow_MUSD": 3.77,
+      "cumCashFlow_MUSD": -2.73,
+      "cumDiscounted_MUSD": -29.68
+    },
+    {
+      "year": 17,
+      "cashFlow_MUSD": 3.77,
+      "cumCashFlow_MUSD": 1.04,
+      "cumDiscounted_MUSD": -28.66
+    },
+    {
+      "year": 18,
+      "cashFlow_MUSD": 3.77,
+      "cumCashFlow_MUSD": 4.81,
+      "cumDiscounted_MUSD": -27.71
+    },
+    {
+      "year": 19,
+      "cashFlow_MUSD": 3.77,
+      "cumCashFlow_MUSD": 8.58,
+      "cumDiscounted_MUSD": -26.84
+    },
+    {
+      "year": 20,
+      "cashFlow_MUSD": 3.77,
+      "cumCashFlow_MUSD": 12.35,
+      "cumDiscounted_MUSD": -26.03
+    }
+  ],
+  "sensitivity": [
+    {
+      "parameter": "CAPEX / TIC (±25%)",
+      "lowLabel": "-25% CAPEX",
+      "highLabel": "+25% CAPEX",
+      "lowMetric": 74.53,
+      "highMetric": 101.79,
+      "baseMetric": 88.16,
+      "swing": 27.26
+    },
+    {
+      "parameter": "WACC / Discount Rate (±25%)",
+      "lowLabel": "6% WACC",
+      "highLabel": "10% WACC",
+      "lowMetric": 82.53,
+      "highMetric": 94.16,
+      "baseMetric": 88.16,
+      "swing": 11.63
+    },
+    {
+      "parameter": "Capacity Factor (±10% abs)",
+      "lowLabel": "98% CF",
+      "highLabel": "80% CF",
+      "lowMetric": 83.71,
+      "highMetric": 94.97,
+      "baseMetric": 88.16,
+      "swing": 11.26
+    },
+    {
+      "parameter": "Fixed O&M % CAPEX (±25%)",
+      "lowLabel": "3%/yr",
+      "highLabel": "5%/yr",
+      "lowMetric": 84.32,
+      "highMetric": 92,
+      "baseMetric": 88.16,
+      "swing": 7.68
+    },
+    {
+      "parameter": "Electricity Price (±25%)",
+      "lowLabel": "$48.8/MWh",
+      "highLabel": "$81.3/MWh",
+      "lowMetric": 84.4,
+      "highMetric": 91.92,
+      "baseMetric": 88.16,
+      "swing": 7.52
+    },
+    {
+      "parameter": "Natural Gas / Steam (±25%)",
+      "lowLabel": "$3.38/MMBtu",
+      "highLabel": "$5.63/MMBtu",
+      "lowMetric": 85.25,
+      "highMetric": 91.07,
+      "baseMetric": 88.16,
+      "swing": 5.82
+    }
+  ]
+}

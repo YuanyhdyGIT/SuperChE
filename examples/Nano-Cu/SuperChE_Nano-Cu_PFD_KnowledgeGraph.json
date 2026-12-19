@@ -1,0 +1,4617 @@
+{
+  "schema": "superche-pfd-kg/v1",
+  "plantId": "NANO_CU",
+  "plantCode": "Nano-Cu",
+  "plantTitle": "Nano Copper Particles — CuCl₂ / NaBH₄ Dual-Amine Synthesis Plant",
+  "activeCaseId": "NOMINAL",
+  "subsystemId": "ALL",
+  "subsystemName": "Full Plant (Nano-Cu)",
+  "subsystemSummary": null,
+  "generatedAt": "2026-12-19T17:43:34.398Z",
+  "equipment": [
+    {
+      "id": "V-101",
+      "tag": "V-101",
+      "name": "CuCl₂·2H₂O / Dual-Amine Dissolution Vessel",
+      "kind": "vessel",
+      "subPackage": "FEED_PREP",
+      "position": {
+        "x": -22,
+        "y": 0,
+        "z": -7
+      },
+      "pfdPos": {
+        "x": 80,
+        "y": 155
+      },
+      "material": "Hastelloy C-276",
+      "designPressure_bara": 4,
+      "designTemp_C": 90,
+      "operatingPressure_bara": 1.25,
+      "operatingTemp_C": 45,
+      "duty_MW": 0.017,
+      "power_kW": 4.5,
+      "capex_kUSD": 420,
+      "geometry": {
+        "diameter_m": 1.45,
+        "height_m": 3.4,
+        "length_m": 2.2,
+        "width_m": 2.2,
+        "boundingBox": {
+          "width": 2.2,
+          "height": 3.4,
+          "depth": 2.2
+        }
+      },
+      "governingCase": "TURNUP_120",
+      "governingReason": "Sized on TURNUP_120 with +15% mechanical design margin.",
+      "parameters": {
+        "CuCl₂·2H₂O Feed": "12.15 kg/h",
+        "Dissolution T / Time": "45 °C / 2 h (Dark Blue Complex)"
+      },
+      "formulas": [
+        {
+          "name": "US 9,378,861 B2 Synthesis Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "0.017 MWth",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "v101",
+          "label": "Argon Blanket",
+          "value": "+0.25 barg Ar",
+          "limit": "O₂ < 50 ppmv",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Hastelloy C-276 chloride-resistant jacketed prep vessel"
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "TIC-101",
+        "LIC-101",
+        "PI-101",
+        "AT-101 (O₂)"
+      ],
+      "nozzleCount": 3,
+      "status": "ok"
+    },
+    {
+      "id": "V-102",
+      "tag": "V-102",
+      "name": "Dry 2.0 M NaBH₄ / Triglyme Prep Vessel",
+      "kind": "vessel",
+      "subPackage": "FEED_PREP",
+      "position": {
+        "x": -22,
+        "y": 0,
+        "z": 2
+      },
+      "pfdPos": {
+        "x": 80,
+        "y": 315
+      },
+      "material": "SS316L / PTFE",
+      "designPressure_bara": 4,
+      "designTemp_C": 90,
+      "operatingPressure_bara": 1.25,
+      "operatingTemp_C": 45,
+      "duty_MW": 0.009,
+      "power_kW": 3,
+      "capex_kUSD": 290,
+      "geometry": {
+        "diameter_m": 1.15,
+        "height_m": 3,
+        "length_m": 1.8,
+        "width_m": 1.8,
+        "boundingBox": {
+          "width": 1.8,
+          "height": 3,
+          "depth": 1.8
+        }
+      },
+      "governingCase": "TURNUP_120",
+      "governingReason": "Sized on TURNUP_120 with +15% mechanical design margin.",
+      "parameters": {
+        "NaBH₄ Feed (2.0 M)": "9.17 kg/h",
+        "Molar Ratio NaBH₄:Cu": "3.4:1"
+      },
+      "formulas": [
+        {
+          "name": "US 9,378,861 B2 Synthesis Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "0.009 MWth",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "v102",
+          "label": "Anhydrous Guard",
+          "value": "< 50 ppm H₂O",
+          "limit": "< 100 ppm H₂O",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Prevents premature NaBH₄ hydrolysis prior to R-201"
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "TIC-102",
+        "LIC-102",
+        "AT-102 (H₂O)"
+      ],
+      "nozzleCount": 3,
+      "status": "ok"
+    },
+    {
+      "id": "P-101",
+      "tag": "P-101",
+      "name": "Heated Cu(II) Rapid-Addition Pump (<5 min)",
+      "kind": "pump",
+      "subPackage": "FEED_PREP",
+      "position": {
+        "x": -15,
+        "y": 0,
+        "z": -7
+      },
+      "pfdPos": {
+        "x": 205,
+        "y": 155
+      },
+      "material": "Hastelloy C-276",
+      "designPressure_bara": 8,
+      "designTemp_C": 90,
+      "operatingPressure_bara": 3.5,
+      "operatingTemp_C": 45,
+      "duty_MW": 0,
+      "power_kW": 4.2,
+      "capex_kUSD": 85,
+      "geometry": {
+        "diameter_m": 0.6,
+        "height_m": 1.2,
+        "length_m": 1.4,
+        "width_m": 1.2,
+        "boundingBox": {
+          "width": 1.4,
+          "height": 1.2,
+          "depth": 1.2
+        }
+      },
+      "governingCase": "TURNUP_120",
+      "governingReason": "Sized on TURNUP_120 with +15% mechanical design margin.",
+      "parameters": {
+        "Order of Addition": "CuCl₂ → NaBH₄ (< 5 min!)",
+        "Flow": "318.3 kg/h"
+      },
+      "formulas": [
+        {
+          "name": "US 9,378,861 B2 Synthesis Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "4.2 kWe",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "p101",
+          "label": "Rapid Addition Window",
+          "value": "3.5 min eq.",
+          "limit": "≤ 5.0 min (US 9,378,861)",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Critical Cu-into-NaBH₄ addition sequence"
+        }
+      ],
+      "hasBypassValve": true,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "FIC-101",
+        "PI-103"
+      ],
+      "nozzleCount": 3,
+      "status": "ok"
+    },
+    {
+      "id": "P-102",
+      "tag": "P-102",
+      "name": "Heated NaBH₄ Transfer Metering Pump",
+      "kind": "pump",
+      "subPackage": "FEED_PREP",
+      "position": {
+        "x": -15,
+        "y": 0,
+        "z": 2
+      },
+      "pfdPos": {
+        "x": 205,
+        "y": 315
+      },
+      "material": "SS316L Mag-Drive",
+      "designPressure_bara": 8,
+      "designTemp_C": 90,
+      "operatingPressure_bara": 3.2,
+      "operatingTemp_C": 45,
+      "duty_MW": 0,
+      "power_kW": 2.5,
+      "capex_kUSD": 68,
+      "geometry": {
+        "diameter_m": 0.55,
+        "height_m": 1.2,
+        "length_m": 1.4,
+        "width_m": 1.2,
+        "boundingBox": {
+          "width": 1.4,
+          "height": 1.2,
+          "depth": 1.2
+        }
+      },
+      "governingCase": "TURNUP_120",
+      "governingReason": "Sized on TURNUP_120 with +15% mechanical design margin.",
+      "parameters": {
+        "NaBH₄ Sol. Flow": "118.3 kg/h",
+        "Seal": "Sealless Mag-Drive"
+      },
+      "formulas": [
+        {
+          "name": "US 9,378,861 B2 Synthesis Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "2.5 kWe",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "p102",
+          "label": "Zero-Leak Containment",
+          "value": "Mag-Drive",
+          "limit": "ATEX Zone 1",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Eliminates moisture/air ingress into NaBH₄"
+        }
+      ],
+      "hasBypassValve": true,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "FIC-102",
+        "PI-104"
+      ],
+      "nozzleCount": 3,
+      "status": "ok"
+    },
+    {
+      "id": "R-201",
+      "tag": "R-201",
+      "name": "Jacketed Nano-Cu Reduction Reactor (40 °C)",
+      "kind": "reactor",
+      "subPackage": "NANO_REACT",
+      "position": {
+        "x": -7,
+        "y": 0,
+        "z": -2
+      },
+      "pfdPos": {
+        "x": 345,
+        "y": 235
+      },
+      "material": "Hastelloy C-276",
+      "designPressure_bara": 6,
+      "designTemp_C": 120,
+      "operatingPressure_bara": 1.35,
+      "operatingTemp_C": 40,
+      "duty_MW": 0.012,
+      "power_kW": 12,
+      "capex_kUSD": 780,
+      "geometry": {
+        "diameter_m": 1.75,
+        "height_m": 4.5,
+        "length_m": 2.8,
+        "width_m": 2.8,
+        "boundingBox": {
+          "width": 2.8,
+          "height": 4.5,
+          "depth": 2.8
+        }
+      },
+      "governingCase": "TURNUP_120",
+      "governingReason": "Sized on TURNUP_120 with +15% mechanical design margin.",
+      "parameters": {
+        "Cu NP Diameter": "3.1 nm (Target 1–5 nm)",
+        "Fusion Temp": "118 °C",
+        "Reaction T": "40 °C (20 min)"
+      },
+      "formulas": [
+        {
+          "name": "US 9,378,861 B2 Synthesis Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "0.012 MWth",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "r201",
+          "label": "Particle Size Temp Control",
+          "value": "40 °C → 3.1 nm",
+          "limit": "30–45 °C (1–5 nm) / ≤50 °C",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Monodisperse Cu(0) nucleation & ligand capping"
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "TIC-201",
+        "TAHH-201 (SIL-2)",
+        "PAHH-201 (SIL-2)",
+        "AT-201 (O₂/H₂)"
+      ],
+      "nozzleCount": 6,
+      "status": "ok"
+    },
+    {
+      "id": "E-201",
+      "tag": "E-201",
+      "name": "Cryo Quench Heat Exchanger (40 → -10 °C)",
+      "kind": "exchanger",
+      "subPackage": "NANO_REACT",
+      "position": {
+        "x": -1,
+        "y": 0,
+        "z": -2
+      },
+      "pfdPos": {
+        "x": 465,
+        "y": 235
+      },
+      "material": "SS316L Plate/Spiral",
+      "designPressure_bara": 8,
+      "designTemp_C": 90,
+      "operatingPressure_bara": 2.5,
+      "operatingTemp_C": -10,
+      "duty_MW": 0.033,
+      "power_kW": 0,
+      "capex_kUSD": 195,
+      "geometry": {
+        "diameter_m": 0.85,
+        "height_m": 2,
+        "length_m": 2.2,
+        "width_m": 1.8,
+        "boundingBox": {
+          "width": 2.2,
+          "height": 2,
+          "depth": 1.8
+        }
+      },
+      "governingCase": "TURNUP_120",
+      "governingReason": "Sized on TURNUP_120 with +15% mechanical design margin.",
+      "parameters": {
+        "Quench Outlet": "-10 °C",
+        "Duty": "32.9 kWth"
+      },
+      "formulas": [
+        {
+          "name": "US 9,378,861 B2 Synthesis Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "0.033 MWth",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "e201",
+          "label": "Ostwald Ripening Arrest",
+          "value": "-10 °C",
+          "limit": "≤ -5 °C",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Rapidly cools colloid from 40 °C to -10 °C"
+        }
+      ],
+      "hasBypassValve": true,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "TIC-202",
+        "PDI-201"
+      ],
+      "nozzleCount": 3,
+      "status": "ok"
+    },
+    {
+      "id": "V-202",
+      "tag": "V-202",
+      "name": "Quenched Cu NP Colloid Surge Tank (-10 °C)",
+      "kind": "vessel",
+      "subPackage": "NANO_REACT",
+      "position": {
+        "x": 5,
+        "y": 0,
+        "z": -2
+      },
+      "pfdPos": {
+        "x": 575,
+        "y": 235
+      },
+      "material": "SS316L Insulated",
+      "designPressure_bara": 5,
+      "designTemp_C": 80,
+      "operatingPressure_bara": 1.25,
+      "operatingTemp_C": -10,
+      "duty_MW": 0,
+      "power_kW": 2,
+      "capex_kUSD": 165,
+      "geometry": {
+        "diameter_m": 1.3,
+        "height_m": 3.2,
+        "length_m": 2,
+        "width_m": 2,
+        "boundingBox": {
+          "width": 2,
+          "height": 3.2,
+          "depth": 2
+        }
+      },
+      "governingCase": "NOMINAL",
+      "governingReason": "Sized on NOMINAL with +15% mechanical design margin.",
+      "parameters": {
+        "Quench Hold": "10 min @ -10 °C",
+        "Blanket": "99.999% Argon"
+      },
+      "formulas": [
+        {
+          "name": "US 9,378,861 B2 Synthesis Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "2 kWe",
+          "governingCase": "NOMINAL"
+        }
+      ],
+      "checks": [
+        {
+          "id": "v202",
+          "label": "Colloid Stability",
+          "value": "Stabilized",
+          "limit": "≤ 0 °C",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Feed surge for Stage-1 Centrifuge CF-301"
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "LI-202",
+        "TI-203"
+      ],
+      "nozzleCount": 3,
+      "status": "ok"
+    },
+    {
+      "id": "PSV-201",
+      "tag": "PSV-201",
+      "name": "Reactor H₂ / Solvent Safety Relief Valve",
+      "kind": "psv",
+      "subPackage": "NANO_REACT",
+      "position": {
+        "x": -7,
+        "y": 7.5,
+        "z": -2
+      },
+      "pfdPos": {
+        "x": 345,
+        "y": 120
+      },
+      "material": "Hastelloy C-276",
+      "designPressure_bara": 6,
+      "designTemp_C": 140,
+      "operatingPressure_bara": 6.6,
+      "operatingTemp_C": 65,
+      "duty_MW": 0,
+      "power_kW": 0,
+      "capex_kUSD": 48,
+      "geometry": {
+        "diameter_m": 0.55,
+        "height_m": 1.3,
+        "length_m": 0.7,
+        "width_m": 0.7,
+        "boundingBox": {
+          "width": 0.7,
+          "height": 1.3,
+          "depth": 0.7
+        }
+      },
+      "governingCase": "SAFETY_FIRE",
+      "governingReason": "Sized on SAFETY_FIRE with +15% mechanical design margin.",
+      "parameters": {
+        "API 526 Orifice": "H",
+        "Relief Load": "0 t/h"
+      },
+      "formulas": [
+        {
+          "name": "US 9,378,861 B2 Synthesis Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "0 kWe",
+          "governingCase": "SAFETY_FIRE"
+        }
+      ],
+      "checks": [
+        {
+          "id": "psv201",
+          "label": "H₂ Relief State",
+          "value": "Seated",
+          "limit": "Orifice H",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Discharges closed-header to H₂ Oxidizer V-501"
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "ZS-201",
+        "PI-205"
+      ],
+      "nozzleCount": 3,
+      "status": "ok"
+    },
+    {
+      "id": "CF-301",
+      "tag": "CF-301",
+      "name": "Stage-1 Triglyme Separation Centrifuge",
+      "kind": "vessel",
+      "subPackage": "PURIFY_WASH",
+      "position": {
+        "x": 11,
+        "y": 0,
+        "z": -2
+      },
+      "pfdPos": {
+        "x": 690,
+        "y": 235
+      },
+      "material": "Duplex SS / Ex-Proof",
+      "designPressure_bara": 3,
+      "designTemp_C": 80,
+      "operatingPressure_bara": 1.15,
+      "operatingTemp_C": 5,
+      "duty_MW": 0,
+      "power_kW": 20.4,
+      "capex_kUSD": 440,
+      "geometry": {
+        "diameter_m": 1.1,
+        "height_m": 2.4,
+        "length_m": 2.4,
+        "width_m": 2.2,
+        "boundingBox": {
+          "width": 2.4,
+          "height": 2.4,
+          "depth": 2.2
+        }
+      },
+      "governingCase": "TURNUP_120",
+      "governingReason": "Sized on TURNUP_120 with +15% mechanical design margin.",
+      "parameters": {
+        "Speed / Time": "1,000 RPM / 20 min",
+        "Cut": "Dark Brown Cu Cake / Triglyme Supernatant"
+      },
+      "formulas": [
+        {
+          "name": "US 9,378,861 B2 Synthesis Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "20.4 kWe",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "cf301",
+          "label": "Inertized Ex-Proof Bowl",
+          "value": "ATEX Zone 1 Ar",
+          "limit": "O₂ < 50 ppmv",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Routes clear triglyme supernatant to C-401"
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "SI-301",
+        "VI-301",
+        "AT-301 (O₂)"
+      ],
+      "nozzleCount": 3,
+      "status": "ok"
+    },
+    {
+      "id": "M-301",
+      "tag": "M-301",
+      "name": "Stage-2 Ultrasonic Hexane + DCHA Wash Tank",
+      "kind": "vessel",
+      "subPackage": "PURIFY_WASH",
+      "position": {
+        "x": 17,
+        "y": 0,
+        "z": -2
+      },
+      "pfdPos": {
+        "x": 805,
+        "y": 235
+      },
+      "material": "SS316L / Ti Horn",
+      "designPressure_bara": 3.5,
+      "designTemp_C": 80,
+      "operatingPressure_bara": 1.2,
+      "operatingTemp_C": 18,
+      "duty_MW": 0,
+      "power_kW": 9.5,
+      "capex_kUSD": 230,
+      "geometry": {
+        "diameter_m": 1.3,
+        "height_m": 3,
+        "length_m": 2,
+        "width_m": 2,
+        "boundingBox": {
+          "width": 2,
+          "height": 3,
+          "depth": 2
+        }
+      },
+      "governingCase": "TURNUP_120",
+      "governingReason": "Sized on TURNUP_120 with +15% mechanical design margin.",
+      "parameters": {
+        "Wash Solvent": "Degassed Hexane + DCHA (8:1)",
+        "Sonication": "20 kHz / 10 min"
+      },
+      "formulas": [
+        {
+          "name": "US 9,378,861 B2 Synthesis Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "9.5 kWe",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "m301",
+          "label": "Dispersion Redispersion",
+          "value": "Ultrasonic Online",
+          "limit": "No Agglomerates",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Removes residual triglyme & excess amine"
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "TI-302",
+        "LI-302"
+      ],
+      "nozzleCount": 3,
+      "status": "ok"
+    },
+    {
+      "id": "CF-302",
+      "tag": "CF-302",
+      "name": "Stage-2 Hexane Wash Centrifuge",
+      "kind": "vessel",
+      "subPackage": "PURIFY_WASH",
+      "position": {
+        "x": 17,
+        "y": 0,
+        "z": 5
+      },
+      "pfdPos": {
+        "x": 915,
+        "y": 235
+      },
+      "material": "Duplex SS / Ex-Proof",
+      "designPressure_bara": 3,
+      "designTemp_C": 80,
+      "operatingPressure_bara": 1.15,
+      "operatingTemp_C": 18,
+      "duty_MW": 0,
+      "power_kW": 15,
+      "capex_kUSD": 390,
+      "geometry": {
+        "diameter_m": 1.05,
+        "height_m": 2.4,
+        "length_m": 2.4,
+        "width_m": 2.2,
+        "boundingBox": {
+          "width": 2.4,
+          "height": 2.4,
+          "depth": 2.2
+        }
+      },
+      "governingCase": "TURNUP_120",
+      "governingReason": "Sized on TURNUP_120 with +15% mechanical design margin.",
+      "parameters": {
+        "Speed / Time": "1,000 RPM / 10 min",
+        "Supernatant": "Hexane/DCHA → C-402"
+      },
+      "formulas": [
+        {
+          "name": "US 9,378,861 B2 Synthesis Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "15 kWe",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "cf302",
+          "label": "Cake Solids Recovery",
+          "value": "98.5% Cu",
+          "limit": "≥ 96%",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Recovers Cu NP cake for Stage-3 Toluene/H₂O wash"
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "SI-302",
+        "VI-302"
+      ],
+      "nozzleCount": 3,
+      "status": "ok"
+    },
+    {
+      "id": "M-302",
+      "tag": "M-302",
+      "name": "Stage-3 Toluene/DCHA/DI H₂O 3-Phase Extractor",
+      "kind": "vessel",
+      "subPackage": "PURIFY_WASH",
+      "position": {
+        "x": 23,
+        "y": 0,
+        "z": 7.5
+      },
+      "pfdPos": {
+        "x": 1020,
+        "y": 235
+      },
+      "material": "Hastelloy C-276",
+      "designPressure_bara": 4.5,
+      "designTemp_C": 80,
+      "operatingPressure_bara": 1.2,
+      "operatingTemp_C": 20,
+      "duty_MW": 0,
+      "power_kW": 9.5,
+      "capex_kUSD": 310,
+      "geometry": {
+        "diameter_m": 1.4,
+        "height_m": 3.2,
+        "length_m": 2.2,
+        "width_m": 2.2,
+        "boundingBox": {
+          "width": 2.2,
+          "height": 3.2,
+          "depth": 2.2
+        }
+      },
+      "governingCase": "TURNUP_120",
+      "governingReason": "Sized on TURNUP_120 with +15% mechanical design margin.",
+      "parameters": {
+        "Extraction": "Toluene + DCHA + Degassed DI H₂O",
+        "H₂ Quench Vent": "0.95 kg/h → V-501"
+      },
+      "formulas": [
+        {
+          "name": "US 9,378,861 B2 Synthesis Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "9.5 kWe",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "m302",
+          "label": "Quench H₂ Dilution",
+          "value": "< 1.0% H₂ in Ar",
+          "limit": "< 25% LEL (1.0% H₂)",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "DI water safely quenches residual NaBH₄ & extracts NaCl/NaBO₂"
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "AT-303 (H₂ LEL)",
+        "PI-303",
+        "TI-303"
+      ],
+      "nozzleCount": 3,
+      "status": "ok"
+    },
+    {
+      "id": "CF-303",
+      "tag": "CF-303",
+      "name": "Stage-3 3-Phase Separator Centrifuge",
+      "kind": "vessel",
+      "subPackage": "PURIFY_WASH",
+      "position": {
+        "x": 23,
+        "y": 0,
+        "z": 12.5
+      },
+      "pfdPos": {
+        "x": 1110,
+        "y": 235
+      },
+      "material": "Duplex SS / Ex-Proof",
+      "designPressure_bara": 3,
+      "designTemp_C": 80,
+      "operatingPressure_bara": 1.15,
+      "operatingTemp_C": 18,
+      "duty_MW": 0,
+      "power_kW": 13.6,
+      "capex_kUSD": 460,
+      "geometry": {
+        "diameter_m": 1.15,
+        "height_m": 2.5,
+        "length_m": 2.5,
+        "width_m": 2.3,
+        "boundingBox": {
+          "width": 2.5,
+          "height": 2.5,
+          "depth": 2.3
+        }
+      },
+      "governingCase": "TURNUP_120",
+      "governingReason": "Sized on TURNUP_120 with +15% mechanical design margin.",
+      "parameters": {
+        "3-Phase Cut": "Organic Cu Ink / Aq NaCl-NaBO₂ / Cu Cake",
+        "Purity": "XRD 100% Metallic Cu(0)"
+      },
+      "formulas": [
+        {
+          "name": "US 9,378,861 B2 Synthesis Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "13.6 kWe",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "cf303",
+          "label": "Phase Separation",
+          "value": "3-Phase Clean",
+          "limit": "No Cu₂O / CuCl₂",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Isolates organic Cu NP dispersion & pure precipitate"
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "SI-303",
+        "AT-304 (Cond.)"
+      ],
+      "nozzleCount": 3,
+      "status": "ok"
+    },
+    {
+      "id": "TK-301",
+      "tag": "TK-301",
+      "name": "Cold Argon Cu NP Product Storage (-5 °C)",
+      "kind": "tank",
+      "subPackage": "PURIFY_WASH",
+      "position": {
+        "x": 29,
+        "y": 0,
+        "z": 12.5
+      },
+      "pfdPos": {
+        "x": 1185,
+        "y": 235
+      },
+      "material": "SS316L Cold-Jacket",
+      "designPressure_bara": 2.5,
+      "designTemp_C": 50,
+      "operatingPressure_bara": 1.15,
+      "operatingTemp_C": -5,
+      "duty_MW": 0.005,
+      "power_kW": 3.5,
+      "capex_kUSD": 240,
+      "geometry": {
+        "diameter_m": 1.6,
+        "height_m": 3.4,
+        "length_m": 2.4,
+        "width_m": 2.4,
+        "boundingBox": {
+          "width": 2.4,
+          "height": 3.4,
+          "depth": 2.4
+        }
+      },
+      "governingCase": "NOMINAL",
+      "governingReason": "Sized on NOMINAL with +15% mechanical design margin.",
+      "parameters": {
+        "Cu NP Output": "100 kg/d (3.1 nm)",
+        "Storage": "-5 °C Argon (Organic Ink)"
+      },
+      "formulas": [
+        {
+          "name": "US 9,378,861 B2 Synthesis Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "0.005 MWth",
+          "governingCase": "NOMINAL"
+        }
+      ],
+      "checks": [
+        {
+          "id": "tk301",
+          "label": "Cold Shelf Stability",
+          "value": "-5 °C / Ar",
+          "limit": "≤ 0 °C & O₂ < 20 ppm",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "US 9,378,861 B2 Col. 7: stored under Argon at -5 °C"
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "TI-305",
+        "LI-305",
+        "AT-305 (O₂)"
+      ],
+      "nozzleCount": 3,
+      "status": "ok"
+    },
+    {
+      "id": "C-401",
+      "tag": "C-401",
+      "name": "Vacuum Triglyme & Ligand Recovery Column",
+      "kind": "column",
+      "subPackage": "SOLVENT_REC",
+      "position": {
+        "x": 10,
+        "y": 0,
+        "z": -15.5
+      },
+      "pfdPos": {
+        "x": 560,
+        "y": 85
+      },
+      "material": "SS316L Struct. Pack",
+      "designPressure_bara": 2.5,
+      "designTemp_C": 220,
+      "operatingPressure_bara": 0.15,
+      "operatingTemp_C": 145,
+      "duty_MW": 0.135,
+      "power_kW": 5,
+      "capex_kUSD": 520,
+      "geometry": {
+        "diameter_m": 1.15,
+        "height_m": 8.5,
+        "length_m": 2.2,
+        "width_m": 2.2,
+        "boundingBox": {
+          "width": 2.2,
+          "height": 8.5,
+          "depth": 2.2
+        }
+      },
+      "governingCase": "TURNUP_120",
+      "governingReason": "Sized on TURNUP_120 with +15% mechanical design margin.",
+      "parameters": {
+        "Vacuum Recovery": "0.15 bara (BP Triglyme 216°C → 145°C)",
+        "Solvent Recovery": "92%"
+      },
+      "formulas": [
+        {
+          "name": "US 9,378,861 B2 Synthesis Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "0.135 MWth",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "c401",
+          "label": "Amine Thermal Limit",
+          "value": "145 °C @ 0.15b",
+          "limit": "≤ 170 °C",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Vacuum distillation preserves DBEDA & n-nonylamine"
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "PIC-401",
+        "TIC-401",
+        "LIC-401"
+      ],
+      "nozzleCount": 6,
+      "status": "ok"
+    },
+    {
+      "id": "E-401",
+      "tag": "E-401",
+      "name": "Solvent Recovery Overhead Condenser",
+      "kind": "exchanger",
+      "subPackage": "SOLVENT_REC",
+      "position": {
+        "x": 3,
+        "y": 0,
+        "z": -10.5
+      },
+      "pfdPos": {
+        "x": 700,
+        "y": 85
+      },
+      "material": "SS316L",
+      "designPressure_bara": 5,
+      "designTemp_C": 190,
+      "operatingPressure_bara": 0.15,
+      "operatingTemp_C": 42,
+      "duty_MW": 0.126,
+      "power_kW": 0,
+      "capex_kUSD": 160,
+      "geometry": {
+        "diameter_m": 0.75,
+        "height_m": 1.8,
+        "length_m": 2.4,
+        "width_m": 1.6,
+        "boundingBox": {
+          "width": 2.4,
+          "height": 1.8,
+          "depth": 1.6
+        }
+      },
+      "governingCase": "TURNUP_120",
+      "governingReason": "Sized on TURNUP_120 with +15% mechanical design margin.",
+      "parameters": {
+        "Condensation Duty": "126.5 kWth",
+        "CW Supply": "28 °C"
+      },
+      "formulas": [
+        {
+          "name": "US 9,378,861 B2 Synthesis Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "0.126 MWth",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "e401",
+          "label": "Condenser Margin",
+          "value": "OK",
+          "limit": "LMTD ≥ 5.0 °C",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Condenses recovered triglyme/amines & hexane/toluene"
+        }
+      ],
+      "hasBypassValve": true,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "TI-402",
+        "PI-402"
+      ],
+      "nozzleCount": 3,
+      "status": "ok"
+    },
+    {
+      "id": "C-402",
+      "tag": "C-402",
+      "name": "Hexane / Toluene Wash Solvent Column",
+      "kind": "column",
+      "subPackage": "SOLVENT_REC",
+      "position": {
+        "x": 19,
+        "y": 0,
+        "z": -13
+      },
+      "pfdPos": {
+        "x": 840,
+        "y": 85
+      },
+      "material": "SS316L",
+      "designPressure_bara": 3.5,
+      "designTemp_C": 150,
+      "operatingPressure_bara": 1.15,
+      "operatingTemp_C": 92,
+      "duty_MW": 0.083,
+      "power_kW": 3,
+      "capex_kUSD": 440,
+      "geometry": {
+        "diameter_m": 1.05,
+        "height_m": 7.8,
+        "length_m": 2,
+        "width_m": 2,
+        "boundingBox": {
+          "width": 2,
+          "height": 7.8,
+          "depth": 2
+        }
+      },
+      "governingCase": "TURNUP_120",
+      "governingReason": "Sized on TURNUP_120 with +15% mechanical design margin.",
+      "parameters": {
+        "Overhead / Bottoms": "Hexane (69 °C) / Toluene (111 °C)",
+        "Recovery": "94% Wash Recycle"
+      },
+      "formulas": [
+        {
+          "name": "US 9,378,861 B2 Synthesis Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "0.083 MWth",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "c402",
+          "label": "Column Hydraulics",
+          "value": "62% Flood",
+          "limit": "≤ 80%",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Separates wash hexane & toluene for closed-loop reuse"
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "TIC-403",
+        "PIC-403",
+        "LIC-403"
+      ],
+      "nozzleCount": 6,
+      "status": "ok"
+    },
+    {
+      "id": "TK-401",
+      "tag": "TK-401",
+      "name": "Anhydrous Recycled Solvent & 4A Dryer Farm",
+      "kind": "dryer",
+      "subPackage": "SOLVENT_REC",
+      "position": {
+        "x": -12,
+        "y": 0,
+        "z": -13.5
+      },
+      "pfdPos": {
+        "x": 420,
+        "y": 85
+      },
+      "material": "SS304L / 4A Sieve",
+      "designPressure_bara": 3.5,
+      "designTemp_C": 80,
+      "operatingPressure_bara": 1.3,
+      "operatingTemp_C": 28,
+      "duty_MW": 0,
+      "power_kW": 4,
+      "capex_kUSD": 270,
+      "geometry": {
+        "diameter_m": 1.6,
+        "height_m": 4.2,
+        "length_m": 3,
+        "width_m": 2.6,
+        "boundingBox": {
+          "width": 3,
+          "height": 4.2,
+          "depth": 2.6
+        }
+      },
+      "governingCase": "SAFETY_FIRE",
+      "governingReason": "Sized on SAFETY_FIRE with +15% mechanical design margin.",
+      "parameters": {
+        "4A Mol-Sieve Drying": "< 30 ppm H₂O (Anhydrous)",
+        "Recycle Rate": "1365 kg/h"
+      },
+      "formulas": [
+        {
+          "name": "US 9,378,861 B2 Synthesis Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "4 kWe",
+          "governingCase": "SAFETY_FIRE"
+        }
+      ],
+      "checks": [
+        {
+          "id": "tk401",
+          "label": "Solvent Dryness",
+          "value": "< 30 ppm H₂O",
+          "limit": "< 50 ppm H₂O",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Degassed anhydrous solvent return to V-101/V-102/M-301"
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "AT-404 (H₂O)",
+        "LI-404"
+      ],
+      "nozzleCount": 3,
+      "status": "ok"
+    },
+    {
+      "id": "CH-501",
+      "tag": "CH-501",
+      "name": "Low-Temp Brine Chiller Skid (-20 °C)",
+      "kind": "heatpump",
+      "subPackage": "CHILL_COOL",
+      "position": {
+        "x": -1,
+        "y": 0,
+        "z": 12
+      },
+      "pfdPos": {
+        "x": 185,
+        "y": 495
+      },
+      "material": "CS / Glycol-Brine",
+      "designPressure_bara": 12,
+      "designTemp_C": 60,
+      "operatingPressure_bara": 4.5,
+      "operatingTemp_C": -20,
+      "duty_MW": 0.033,
+      "power_kW": 14.9,
+      "capex_kUSD": 380,
+      "geometry": {
+        "diameter_m": 1.4,
+        "height_m": 2.8,
+        "length_m": 4,
+        "width_m": 2.6,
+        "boundingBox": {
+          "width": 4,
+          "height": 2.8,
+          "depth": 2.6
+        }
+      },
+      "governingCase": "TURNUP_120",
+      "governingReason": "Sized on TURNUP_120 with +15% mechanical design margin.",
+      "parameters": {
+        "Brine Supply": "-20 °C Glycol-Brine",
+        "Quench + Cold Store": "32.9 kWth"
+      },
+      "formulas": [
+        {
+          "name": "US 9,378,861 B2 Synthesis Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "0.033 MWth",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "ch501",
+          "label": "Chiller Availability",
+          "value": "ONLINE (-20 °C)",
+          "limit": "≤ -18 °C",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Serves E-201 (-10 °C quench) & TK-301 (-5 °C freezer)"
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "TIC-501",
+        "PALL-501 (SIL-1)"
+      ],
+      "nozzleCount": 3,
+      "status": "ok"
+    },
+    {
+      "id": "CT-501",
+      "tag": "CT-501",
+      "name": "Closed-Loop Cooling Tower & CW Skid",
+      "kind": "coolingtower",
+      "subPackage": "CHILL_COOL",
+      "position": {
+        "x": -9,
+        "y": 0,
+        "z": 11.5
+      },
+      "pfdPos": {
+        "x": 375,
+        "y": 495
+      },
+      "material": "FRP / SS316L",
+      "designPressure_bara": 2,
+      "designTemp_C": 55,
+      "operatingPressure_bara": 1.01,
+      "operatingTemp_C": 28,
+      "duty_MW": 0.248,
+      "power_kW": 4.5,
+      "capex_kUSD": 220,
+      "geometry": {
+        "height_m": 4.2,
+        "length_m": 4.4,
+        "width_m": 3.6,
+        "cells": 1,
+        "boundingBox": {
+          "width": 4.4,
+          "height": 4.2,
+          "depth": 3.6
+        }
+      },
+      "governingCase": "TURNUP_120",
+      "governingReason": "Sized on TURNUP_120 with +15% mechanical design margin.",
+      "parameters": {
+        "Heat Rejection": "248 kWth",
+        "CW Circ": "21.4 m³/h"
+      },
+      "formulas": [
+        {
+          "name": "US 9,378,861 B2 Synthesis Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "0.248 MWth",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "ct501",
+          "label": "CW Availability",
+          "value": "ONLINE",
+          "limit": "100% Supply",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Closed-loop CW for E-401 & CH-501 condenser"
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "TI-502",
+        "LI-502"
+      ],
+      "nozzleCount": 3,
+      "status": "ok"
+    },
+    {
+      "id": "V-501",
+      "tag": "V-501",
+      "name": "H₂ Vent Scrubber & Thermal Oxidizer",
+      "kind": "vessel",
+      "subPackage": "CHILL_COOL",
+      "position": {
+        "x": 10,
+        "y": 0,
+        "z": 15.5
+      },
+      "pfdPos": {
+        "x": 610,
+        "y": 495
+      },
+      "material": "Inconel 625 / CS",
+      "designPressure_bara": 4,
+      "designTemp_C": 350,
+      "operatingPressure_bara": 1.05,
+      "operatingTemp_C": 180,
+      "duty_MW": 0.022,
+      "power_kW": 8,
+      "capex_kUSD": 295,
+      "geometry": {
+        "diameter_m": 1.3,
+        "height_m": 5.5,
+        "length_m": 2.6,
+        "width_m": 2.6,
+        "boundingBox": {
+          "width": 2.6,
+          "height": 5.5,
+          "depth": 2.6
+        }
+      },
+      "governingCase": "SAFETY_BLOCKED_OUTLET",
+      "governingReason": "Sized on SAFETY_BLOCKED_OUTLET with +15% mechanical design margin.",
+      "parameters": {
+        "H₂ Abatement": "0.95 kg/h H₂ + VOCs",
+        "Destruction Eff": "99.9% DRE"
+      },
+      "formulas": [
+        {
+          "name": "US 9,378,861 B2 Synthesis Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "0.022 MWth",
+          "governingCase": "SAFETY_BLOCKED_OUTLET"
+        }
+      ],
+      "checks": [
+        {
+          "id": "v501",
+          "label": "LEL Guard",
+          "value": "< 1% H₂ (<25% LEL)",
+          "limit": "< 25% LEL",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Safely abates NaBH₄ quench H₂ & hexane/toluene vapors"
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": true,
+      "instruments": [
+        "AT-501 (H₂ LEL SIL-2)",
+        "TI-503"
+      ],
+      "nozzleCount": 3,
+      "status": "ok"
+    },
+    {
+      "id": "V-601",
+      "tag": "V-601",
+      "name": "99.999% Argon Blanketing & Degassing Skid",
+      "kind": "vessel",
+      "subPackage": "INERT_BOP",
+      "position": {
+        "x": 16,
+        "y": 0,
+        "z": 17.5
+      },
+      "pfdPos": {
+        "x": 825,
+        "y": 495
+      },
+      "material": "SS304L Cryo / CS",
+      "designPressure_bara": 16,
+      "designTemp_C": 50,
+      "operatingPressure_bara": 10,
+      "operatingTemp_C": 20,
+      "duty_MW": 0,
+      "power_kW": 14,
+      "capex_kUSD": 260,
+      "geometry": {
+        "diameter_m": 1.4,
+        "height_m": 4.5,
+        "length_m": 2.2,
+        "width_m": 2.2,
+        "boundingBox": {
+          "width": 2.2,
+          "height": 4.5,
+          "depth": 2.2
+        }
+      },
+      "governingCase": "SAFETY_COMP_TRIP",
+      "governingReason": "Sized on SAFETY_COMP_TRIP with +15% mechanical design margin.",
+      "parameters": {
+        "Argon Purity": "99.999% UHP Ar",
+        "Sweep Rate": "2161.1 kg/h"
+      },
+      "formulas": [
+        {
+          "name": "US 9,378,861 B2 Synthesis Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "14 kWe",
+          "governingCase": "SAFETY_COMP_TRIP"
+        }
+      ],
+      "checks": [
+        {
+          "id": "v601",
+          "label": "UHP Argon Header",
+          "value": "10.0 bara",
+          "limit": "≥ 6.0 bara",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Positive Ar pressure prevents CuCl₂ hydrolysis & Cu NP oxidation"
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "PI-601",
+        "PALL-601 (SIL-2)",
+        "AT-601 (O₂)"
+      ],
+      "nozzleCount": 3,
+      "status": "ok"
+    },
+    {
+      "id": "SWG-601",
+      "tag": "SWG-601",
+      "name": "Class I Div 1 Pressurized E-House",
+      "kind": "substation",
+      "subPackage": "INERT_BOP",
+      "position": {
+        "x": 24,
+        "y": 0,
+        "z": 16.5
+      },
+      "pfdPos": {
+        "x": 1030,
+        "y": 505
+      },
+      "material": "ATEX Pressurized",
+      "designPressure_bara": 1,
+      "designTemp_C": 45,
+      "operatingPressure_bara": 1,
+      "operatingTemp_C": 25,
+      "duty_MW": 0,
+      "power_kW": 129.4,
+      "capex_kUSD": 340,
+      "geometry": {
+        "height_m": 3.4,
+        "length_m": 4.6,
+        "width_m": 3.2,
+        "boundingBox": {
+          "width": 4.6,
+          "height": 3.4,
+          "depth": 3.2
+        }
+      },
+      "governingCase": "TURNUP_120",
+      "governingReason": "Sized on TURNUP_120 with +15% mechanical design margin.",
+      "parameters": {
+        "Total Plant Load": "129.4 kWe",
+        "Area Class": "Class I Div 1 (H₂/Hexane)"
+      },
+      "formulas": [
+        {
+          "name": "US 9,378,861 B2 Synthesis Sizing",
+          "expression": "Q_120 × (1 + 15% margin)",
+          "result": "129.4 kWe",
+          "governingCase": "TURNUP_120"
+        }
+      ],
+      "checks": [
+        {
+          "id": "swg601",
+          "label": "E-House Pressurization",
+          "value": "+50 Pa Safe Air",
+          "limit": "NFPA 496 Purge",
+          "severity": "ok",
+          "caseId": "NOMINAL",
+          "detail": "Explosion-proof MCC & SIL-2 safety PLC"
+        }
+      ],
+      "hasBypassValve": false,
+      "hasControlLoop": true,
+      "insulation": false,
+      "instruments": [
+        "JI-601",
+        "PDI-601"
+      ],
+      "nozzleCount": 3,
+      "status": "ok"
+    }
+  ],
+  "internalStreams": [
+    {
+      "id": "S-01",
+      "lineNumber": "400-CU-2\"-HC276-150",
+      "name": "Heated CuCl₂·2H₂O / Dual-Amine Triglyme Feed (45 °C)",
+      "fromId": "V-101",
+      "toId": "P-101",
+      "phase": "Liquid",
+      "pipeSpec": "HC276-150",
+      "nominalSize_in": 2,
+      "nominalDN": 50,
+      "insulation_mm": 0,
+      "massFlow_tph": 0.3183,
+      "volFlow_m3h": 0.33,
+      "temp_C": 45,
+      "pressure_bara": 1.3,
+      "velocity_ms": 0.05,
+      "pressureDrop_bar": 0,
+      "length_m": 10.6,
+      "elbowCount": 3,
+      "waypoints": [
+        {
+          "x": -22,
+          "y": 2.2,
+          "z": -7
+        },
+        {
+          "x": -22,
+          "y": 3.28,
+          "z": -7
+        },
+        {
+          "x": -18.5,
+          "y": 3.28,
+          "z": -7
+        },
+        {
+          "x": -15,
+          "y": 3.28,
+          "z": -7
+        },
+        {
+          "x": -15,
+          "y": 0.78,
+          "z": -7
+        }
+      ],
+      "supports": [],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-01",
+        "thermalGrowth_mm": 3,
+        "sustainedStress_MPa": 31.1,
+        "allowableHot_MPa": 138,
+        "sustainedRatio": 0.23,
+        "expansionStress_MPa": 17.1,
+        "allowableExpansion_MPa": 207,
+        "expansionRatio": 0.08,
+        "nozzleLoadRatio": 0.12,
+        "maxSpan_m": 3.5,
+        "allowableSpan_m": 5.1,
+        "governingRatio": 0.23,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 3.8,
+      "h2o_wtPct": 0.8,
+      "amine_wtPct": 11.4,
+      "other_wtPct": 84,
+      "enthalpy_MW": 0.017,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "ok"
+    },
+    {
+      "id": "S-02",
+      "lineNumber": "400-BH-2\"-SS316L-150",
+      "name": "Heated 2.0 M NaBH₄ / Dual-Amine Triglyme Feed (45 °C)",
+      "fromId": "V-102",
+      "toId": "P-102",
+      "phase": "Liquid",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 2,
+      "nominalDN": 50,
+      "insulation_mm": 0,
+      "massFlow_tph": 0.1183,
+      "volFlow_m3h": 0.13,
+      "temp_C": 45,
+      "pressure_bara": 1.3,
+      "velocity_ms": 0.02,
+      "pressureDrop_bar": 0,
+      "length_m": 12,
+      "elbowCount": 3,
+      "waypoints": [
+        {
+          "x": -22,
+          "y": 1.95,
+          "z": 2
+        },
+        {
+          "x": -22,
+          "y": 3.86,
+          "z": 2
+        },
+        {
+          "x": -17.75,
+          "y": 3.86,
+          "z": 2
+        },
+        {
+          "x": -15,
+          "y": 3.86,
+          "z": 2
+        },
+        {
+          "x": -15,
+          "y": 0.78,
+          "z": 2
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-02-SUP-1",
+          "streamId": "S-02",
+          "type": "SHOE",
+          "position": {
+            "x": -19.87,
+            "y": 3.86,
+            "z": 2
+          },
+          "segmentIndex": 1,
+          "t": 0.5,
+          "load_kN": 0.6
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-02",
+        "thermalGrowth_mm": 4.8,
+        "sustainedStress_MPa": 22.8,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.17,
+        "expansionStress_MPa": 20.7,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.1,
+        "nozzleLoadRatio": 0.14,
+        "maxSpan_m": 3,
+        "allowableSpan_m": 5.1,
+        "governingRatio": 0.17,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 7.8,
+      "h2o_wtPct": 0,
+      "amine_wtPct": 37.2,
+      "other_wtPct": 55,
+      "enthalpy_MW": 0.009,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "ok"
+    },
+    {
+      "id": "S-03",
+      "lineNumber": "400-CU-2\"-HC276-150",
+      "name": "Rapid-Addition Cu(II) Solution (<5 min) to R-201",
+      "fromId": "P-101",
+      "toId": "R-201",
+      "phase": "Liquid",
+      "pipeSpec": "HC276-150",
+      "nominalSize_in": 2,
+      "nominalDN": 50,
+      "insulation_mm": 0,
+      "massFlow_tph": 0.3183,
+      "volFlow_m3h": 0.33,
+      "temp_C": 45,
+      "pressure_bara": 3.5,
+      "velocity_ms": 0.05,
+      "pressureDrop_bar": 0,
+      "length_m": 18.9,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": -15,
+          "y": 0.78,
+          "z": -7
+        },
+        {
+          "x": -15,
+          "y": 4.44,
+          "z": -7
+        },
+        {
+          "x": -11.75,
+          "y": 4.44,
+          "z": -7
+        },
+        {
+          "x": -11.75,
+          "y": 4.44,
+          "z": -2
+        },
+        {
+          "x": -7,
+          "y": 4.44,
+          "z": -2
+        },
+        {
+          "x": -7,
+          "y": 2.2,
+          "z": -2
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-03-SUP-1",
+          "streamId": "S-03",
+          "type": "SHOE",
+          "position": {
+            "x": -11.75,
+            "y": 4.44,
+            "z": -4.5
+          },
+          "segmentIndex": 2,
+          "t": 0.5,
+          "load_kN": 0.7
+        },
+        {
+          "id": "S-03-SUP-2",
+          "streamId": "S-03",
+          "type": "SHOE",
+          "position": {
+            "x": -9.37,
+            "y": 4.44,
+            "z": -2
+          },
+          "segmentIndex": 3,
+          "t": 0.5,
+          "load_kN": 0.7
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-03",
+        "thermalGrowth_mm": 5.3,
+        "sustainedStress_MPa": 27.6,
+        "allowableHot_MPa": 138,
+        "sustainedRatio": 0.2,
+        "expansionStress_MPa": 9.5,
+        "allowableExpansion_MPa": 207,
+        "expansionRatio": 0.05,
+        "nozzleLoadRatio": 0.09,
+        "maxSpan_m": 3.3,
+        "allowableSpan_m": 5.1,
+        "governingRatio": 0.2,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 3.8,
+      "h2o_wtPct": 0.8,
+      "amine_wtPct": 11.4,
+      "other_wtPct": 84,
+      "enthalpy_MW": 0.01,
+      "isTiePoint": true,
+      "activeInCase": true,
+      "status": "ok",
+      "controlValveTag": "FIC-101",
+      "tiePointId": "TP-01"
+    },
+    {
+      "id": "S-04",
+      "lineNumber": "400-BH-2\"-SS316L-150",
+      "name": "Metered NaBH₄ Reducing Solution to R-201",
+      "fromId": "P-102",
+      "toId": "R-201",
+      "phase": "Liquid",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 2,
+      "nominalDN": 50,
+      "insulation_mm": 0,
+      "massFlow_tph": 0.1183,
+      "volFlow_m3h": 0.13,
+      "temp_C": 45,
+      "pressure_bara": 3.2,
+      "velocity_ms": 0.02,
+      "pressureDrop_bar": 0,
+      "length_m": 19.1,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": -15,
+          "y": 0.78,
+          "z": 2
+        },
+        {
+          "x": -15,
+          "y": 5.02,
+          "z": 2
+        },
+        {
+          "x": -11,
+          "y": 5.02,
+          "z": 2
+        },
+        {
+          "x": -11,
+          "y": 5.02,
+          "z": -2
+        },
+        {
+          "x": -7,
+          "y": 5.02,
+          "z": -2
+        },
+        {
+          "x": -7,
+          "y": 2.2,
+          "z": -2
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-04-SUP-1",
+          "streamId": "S-04",
+          "type": "SHOE",
+          "position": {
+            "x": -13,
+            "y": 5.02,
+            "z": 2
+          },
+          "segmentIndex": 1,
+          "t": 0.5,
+          "load_kN": 0.6
+        },
+        {
+          "id": "S-04-SUP-2",
+          "streamId": "S-04",
+          "type": "SHOE",
+          "position": {
+            "x": -11,
+            "y": 5.02,
+            "z": 0
+          },
+          "segmentIndex": 2,
+          "t": 0.5,
+          "load_kN": 0.6
+        },
+        {
+          "id": "S-04-SUP-3",
+          "streamId": "S-04",
+          "type": "SHOE",
+          "position": {
+            "x": -9,
+            "y": 5.02,
+            "z": -2
+          },
+          "segmentIndex": 3,
+          "t": 0.5,
+          "load_kN": 0.6
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-04",
+        "thermalGrowth_mm": 7.6,
+        "sustainedStress_MPa": 23.5,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.17,
+        "expansionStress_MPa": 12.9,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.06,
+        "nozzleLoadRatio": 0.1,
+        "maxSpan_m": 3,
+        "allowableSpan_m": 5.1,
+        "governingRatio": 0.17,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 7.8,
+      "h2o_wtPct": 0,
+      "amine_wtPct": 37.2,
+      "other_wtPct": 55,
+      "enthalpy_MW": 0.01,
+      "isTiePoint": true,
+      "activeInCase": true,
+      "status": "ok",
+      "controlValveTag": "FIC-102",
+      "tiePointId": "TP-02"
+    },
+    {
+      "id": "S-05",
+      "lineNumber": "400-NP-2\"-HC276-150",
+      "name": "Reacted Dark-Brown Nano-Cu Colloid (40 °C) to Quench",
+      "fromId": "R-201",
+      "toId": "E-201",
+      "phase": "Liquid",
+      "pipeSpec": "HC276-150",
+      "nominalSize_in": 2,
+      "nominalDN": 50,
+      "insulation_mm": 0,
+      "massFlow_tph": 0.4366,
+      "volFlow_m3h": 0.46,
+      "temp_C": 40,
+      "pressure_bara": 2.6,
+      "velocity_ms": 0.07,
+      "pressureDrop_bar": 0,
+      "length_m": 7.9,
+      "elbowCount": 3,
+      "waypoints": [
+        {
+          "x": -7,
+          "y": 2.2,
+          "z": -2
+        },
+        {
+          "x": -7,
+          "y": 2.7,
+          "z": -2
+        },
+        {
+          "x": -3.25,
+          "y": 2.7,
+          "z": -2
+        },
+        {
+          "x": -1,
+          "y": 2.7,
+          "z": -2
+        },
+        {
+          "x": -1,
+          "y": 1.3,
+          "z": -2
+        }
+      ],
+      "supports": [],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-05",
+        "thermalGrowth_mm": 1.8,
+        "sustainedStress_MPa": 36.1,
+        "allowableHot_MPa": 138,
+        "sustainedRatio": 0.26,
+        "expansionStress_MPa": 11.6,
+        "allowableExpansion_MPa": 207,
+        "expansionRatio": 0.06,
+        "nozzleLoadRatio": 0.1,
+        "maxSpan_m": 3.8,
+        "allowableSpan_m": 5.1,
+        "governingRatio": 0.26,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 1,
+      "h2o_wtPct": 0.6,
+      "amine_wtPct": 18.4,
+      "other_wtPct": 80,
+      "enthalpy_MW": 0.033,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "ok"
+    },
+    {
+      "id": "S-06",
+      "lineNumber": "400-NP-2\"-SS316L-150",
+      "name": "Cryo-Quenched Nano-Cu Slurry (-10 °C) to V-202",
+      "fromId": "E-201",
+      "toId": "V-202",
+      "phase": "Liquid",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 2,
+      "nominalDN": 50,
+      "insulation_mm": 65,
+      "massFlow_tph": 0.4366,
+      "volFlow_m3h": 0.45,
+      "temp_C": -10,
+      "pressure_bara": 2.2,
+      "velocity_ms": 0.07,
+      "pressureDrop_bar": 0,
+      "length_m": 9.2,
+      "elbowCount": 3,
+      "waypoints": [
+        {
+          "x": -1,
+          "y": 1.3,
+          "z": -2
+        },
+        {
+          "x": -1,
+          "y": 3.28,
+          "z": -2
+        },
+        {
+          "x": 1.25,
+          "y": 3.28,
+          "z": -2
+        },
+        {
+          "x": 5,
+          "y": 3.28,
+          "z": -2
+        },
+        {
+          "x": 5,
+          "y": 2.08,
+          "z": -2
+        }
+      ],
+      "supports": [],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-06",
+        "thermalGrowth_mm": -4.7,
+        "sustainedStress_MPa": 36,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.27,
+        "expansionStress_MPa": 29.1,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.14,
+        "nozzleLoadRatio": 0.17,
+        "maxSpan_m": 3.8,
+        "allowableSpan_m": 5.1,
+        "governingRatio": 0.27,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 1,
+      "h2o_wtPct": 0.6,
+      "amine_wtPct": 18.4,
+      "other_wtPct": 80,
+      "enthalpy_MW": 0.01,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "ok"
+    },
+    {
+      "id": "S-07",
+      "lineNumber": "400-NP-2\"-SS316L-150",
+      "name": "Cold Stabilized Cu NP Slurry to Stage-1 Centrifuge",
+      "fromId": "V-202",
+      "toId": "CF-301",
+      "phase": "Liquid",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 2,
+      "nominalDN": 50,
+      "insulation_mm": 50,
+      "massFlow_tph": 0.4366,
+      "volFlow_m3h": 0.45,
+      "temp_C": -5,
+      "pressure_bara": 2,
+      "velocity_ms": 0.07,
+      "pressureDrop_bar": 0,
+      "length_m": 10.1,
+      "elbowCount": 3,
+      "waypoints": [
+        {
+          "x": 5,
+          "y": 2.08,
+          "z": -2
+        },
+        {
+          "x": 5,
+          "y": 3.86,
+          "z": -2
+        },
+        {
+          "x": 8,
+          "y": 3.86,
+          "z": -2
+        },
+        {
+          "x": 11,
+          "y": 3.86,
+          "z": -2
+        },
+        {
+          "x": 11,
+          "y": 1.56,
+          "z": -2
+        }
+      ],
+      "supports": [],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-07",
+        "thermalGrowth_mm": -4.3,
+        "sustainedStress_MPa": 23.1,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.17,
+        "expansionStress_MPa": 26.1,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.13,
+        "nozzleLoadRatio": 0.16,
+        "maxSpan_m": 3,
+        "allowableSpan_m": 5.1,
+        "governingRatio": 0.17,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 1,
+      "h2o_wtPct": 0.6,
+      "amine_wtPct": 18.4,
+      "other_wtPct": 80,
+      "enthalpy_MW": 0.01,
+      "isTiePoint": true,
+      "activeInCase": true,
+      "status": "ok",
+      "controlValveTag": "LCV-202",
+      "tiePointId": "TP-03"
+    },
+    {
+      "id": "S-08",
+      "lineNumber": "400-SOL-2\"-SS316L-150",
+      "name": "Triglyme / Amine Supernatant to Vacuum Column C-401",
+      "fromId": "CF-301",
+      "toId": "C-401",
+      "phase": "Hydrocarbon",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 2,
+      "nominalDN": 50,
+      "insulation_mm": 0,
+      "massFlow_tph": 0.4104,
+      "volFlow_m3h": 0.43,
+      "temp_C": 10,
+      "pressure_bara": 1.8,
+      "velocity_ms": 0.07,
+      "pressureDrop_bar": 0,
+      "length_m": 19,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": 11,
+          "y": 1.56,
+          "z": -2
+        },
+        {
+          "x": 11,
+          "y": 4.44,
+          "z": -2
+        },
+        {
+          "x": 11.25,
+          "y": 4.44,
+          "z": -2
+        },
+        {
+          "x": 11.25,
+          "y": 4.44,
+          "z": -15.5
+        },
+        {
+          "x": 10,
+          "y": 4.44,
+          "z": -15.5
+        },
+        {
+          "x": 10,
+          "y": 5.53,
+          "z": -15.5
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-08-SUP-1",
+          "streamId": "S-08",
+          "type": "SHOE",
+          "position": {
+            "x": 11.25,
+            "y": 4.44,
+            "z": -6.5
+          },
+          "segmentIndex": 2,
+          "t": 0.3333333333333333,
+          "load_kN": 1.3
+        },
+        {
+          "id": "S-08-SUP-2",
+          "streamId": "S-08",
+          "type": "GUIDE",
+          "position": {
+            "x": 11.25,
+            "y": 4.44,
+            "z": -11
+          },
+          "segmentIndex": 2,
+          "t": 0.6666666666666666,
+          "load_kN": 1.3
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-08",
+        "thermalGrowth_mm": -3.4,
+        "sustainedStress_MPa": 51.4,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.38,
+        "expansionStress_MPa": 5.8,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.03,
+        "nozzleLoadRatio": 0.08,
+        "maxSpan_m": 4.5,
+        "allowableSpan_m": 5.1,
+        "governingRatio": 0.38,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 0.1,
+      "h2o_wtPct": 0.5,
+      "amine_wtPct": 18.4,
+      "other_wtPct": 81,
+      "enthalpy_MW": 0.02,
+      "isTiePoint": true,
+      "activeInCase": true,
+      "status": "ok",
+      "tiePointId": "TP-04"
+    },
+    {
+      "id": "S-09",
+      "lineNumber": "400-NP-2\"-SS316L-150",
+      "name": "Stage-1 Cu NP Cake to Ultrasonic Hexane/DCHA Wash",
+      "fromId": "CF-301",
+      "toId": "M-301",
+      "phase": "Liquid",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 2,
+      "nominalDN": 50,
+      "insulation_mm": 0,
+      "massFlow_tph": 0.0262,
+      "volFlow_m3h": 0.02,
+      "temp_C": 10,
+      "pressure_bara": 1.5,
+      "velocity_ms": 0,
+      "pressureDrop_bar": 0,
+      "length_m": 12.5,
+      "elbowCount": 3,
+      "waypoints": [
+        {
+          "x": 11,
+          "y": 1.56,
+          "z": -2
+        },
+        {
+          "x": 11,
+          "y": 5.02,
+          "z": -2
+        },
+        {
+          "x": 13.25,
+          "y": 5.02,
+          "z": -2
+        },
+        {
+          "x": 17,
+          "y": 5.02,
+          "z": -2
+        },
+        {
+          "x": 17,
+          "y": 1.95,
+          "z": -2
+        }
+      ],
+      "supports": [],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-09",
+        "thermalGrowth_mm": -2.3,
+        "sustainedStress_MPa": 35.7,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.26,
+        "expansionStress_MPa": 9.1,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.04,
+        "nozzleLoadRatio": 0.09,
+        "maxSpan_m": 3.8,
+        "allowableSpan_m": 5.1,
+        "governingRatio": 0.26,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 18,
+      "h2o_wtPct": 0.5,
+      "amine_wtPct": 21.5,
+      "other_wtPct": 60,
+      "enthalpy_MW": 0.005,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "ok"
+    },
+    {
+      "id": "S-10",
+      "lineNumber": "400-NP-2\"-SS316L-150",
+      "name": "Sonicated Hexane/DCHA Cu Slurry to Centrifuge CF-302",
+      "fromId": "M-301",
+      "toId": "CF-302",
+      "phase": "Hydrocarbon",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 2,
+      "nominalDN": 50,
+      "insulation_mm": 0,
+      "massFlow_tph": 0.4512,
+      "volFlow_m3h": 0.63,
+      "temp_C": 18,
+      "pressure_bara": 1.6,
+      "velocity_ms": 0.1,
+      "pressureDrop_bar": 0,
+      "length_m": 8.9,
+      "elbowCount": 2,
+      "waypoints": [
+        {
+          "x": 17,
+          "y": 1.95,
+          "z": -2
+        },
+        {
+          "x": 17,
+          "y": 2.7,
+          "z": -2
+        },
+        {
+          "x": 17,
+          "y": 2.7,
+          "z": 5
+        },
+        {
+          "x": 17,
+          "y": 1.56,
+          "z": 5
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-10-SUP-1",
+          "streamId": "S-10",
+          "type": "SHOE",
+          "position": {
+            "x": 17,
+            "y": 2.7,
+            "z": 1.5
+          },
+          "segmentIndex": 1,
+          "t": 0.5,
+          "load_kN": 1
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-10",
+        "thermalGrowth_mm": -0.4,
+        "sustainedStress_MPa": 31.2,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.23,
+        "expansionStress_MPa": 2.5,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.01,
+        "nozzleLoadRatio": 0.06,
+        "maxSpan_m": 3.5,
+        "allowableSpan_m": 5.1,
+        "governingRatio": 0.23,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 1,
+      "h2o_wtPct": 0.1,
+      "amine_wtPct": 11.9,
+      "other_wtPct": 87,
+      "enthalpy_MW": 0.01,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "ok"
+    },
+    {
+      "id": "S-11",
+      "lineNumber": "400-SOL-2\"-SS316L-150",
+      "name": "Spent Hexane/DCHA Wash to Recovery Column C-402",
+      "fromId": "CF-302",
+      "toId": "C-402",
+      "phase": "Hydrocarbon",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 2,
+      "nominalDN": 50,
+      "insulation_mm": 0,
+      "massFlow_tph": 0.408,
+      "volFlow_m3h": 0.59,
+      "temp_C": 20,
+      "pressure_bara": 1.8,
+      "velocity_ms": 0.09,
+      "pressureDrop_bar": 0,
+      "length_m": 23.5,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": 17,
+          "y": 1.56,
+          "z": 5
+        },
+        {
+          "x": 17,
+          "y": 3.28,
+          "z": 5
+        },
+        {
+          "x": 18.75,
+          "y": 3.28,
+          "z": 5
+        },
+        {
+          "x": 18.75,
+          "y": 3.28,
+          "z": -13
+        },
+        {
+          "x": 19,
+          "y": 3.28,
+          "z": -13
+        },
+        {
+          "x": 19,
+          "y": 5.07,
+          "z": -13
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-11-SUP-1",
+          "streamId": "S-11",
+          "type": "SHOE",
+          "position": {
+            "x": 18.75,
+            "y": 3.28,
+            "z": 0.5
+          },
+          "segmentIndex": 2,
+          "t": 0.25,
+          "load_kN": 1.3
+        },
+        {
+          "id": "S-11-SUP-2",
+          "streamId": "S-11",
+          "type": "GUIDE",
+          "position": {
+            "x": 18.75,
+            "y": 3.28,
+            "z": -4
+          },
+          "segmentIndex": 2,
+          "t": 0.5,
+          "load_kN": 1.3
+        },
+        {
+          "id": "S-11-SUP-3",
+          "streamId": "S-11",
+          "type": "SHOE",
+          "position": {
+            "x": 18.75,
+            "y": 3.28,
+            "z": -8.5
+          },
+          "segmentIndex": 2,
+          "t": 0.75,
+          "load_kN": 1.3
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-11",
+        "thermalGrowth_mm": -0.4,
+        "sustainedStress_MPa": 51.4,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.38,
+        "expansionStress_MPa": 0.4,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0,
+        "nozzleLoadRatio": 0.05,
+        "maxSpan_m": 4.5,
+        "allowableSpan_m": 5.1,
+        "governingRatio": 0.38,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 0,
+      "h2o_wtPct": 0.1,
+      "amine_wtPct": 11.4,
+      "other_wtPct": 88.5,
+      "enthalpy_MW": 0.01,
+      "isTiePoint": true,
+      "activeInCase": true,
+      "status": "ok",
+      "tiePointId": "TP-05"
+    },
+    {
+      "id": "S-12",
+      "lineNumber": "400-NP-2\"-HC276-150",
+      "name": "Washed Cu Cake to Stage-3 Toluene/DCHA/DI H₂O Extractor",
+      "fromId": "CF-302",
+      "toId": "M-302",
+      "phase": "Liquid",
+      "pipeSpec": "HC276-150",
+      "nominalSize_in": 2,
+      "nominalDN": 50,
+      "insulation_mm": 0,
+      "massFlow_tph": 0.0175,
+      "volFlow_m3h": 0.01,
+      "temp_C": 18,
+      "pressure_bara": 1.5,
+      "velocity_ms": 0,
+      "pressureDrop_bar": 0,
+      "length_m": 12.6,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": 17,
+          "y": 1.56,
+          "z": 5
+        },
+        {
+          "x": 17,
+          "y": 3.86,
+          "z": 5
+        },
+        {
+          "x": 19.25,
+          "y": 3.86,
+          "z": 5
+        },
+        {
+          "x": 19.25,
+          "y": 3.86,
+          "z": 7.5
+        },
+        {
+          "x": 23,
+          "y": 3.86,
+          "z": 7.5
+        },
+        {
+          "x": 23,
+          "y": 2.08,
+          "z": 7.5
+        }
+      ],
+      "supports": [],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-12",
+        "thermalGrowth_mm": -0.4,
+        "sustainedStress_MPa": 35.7,
+        "allowableHot_MPa": 138,
+        "sustainedRatio": 0.26,
+        "expansionStress_MPa": 1.6,
+        "allowableExpansion_MPa": 207,
+        "expansionRatio": 0.01,
+        "nozzleLoadRatio": 0.06,
+        "maxSpan_m": 3.8,
+        "allowableSpan_m": 5.1,
+        "governingRatio": 0.26,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 24,
+      "h2o_wtPct": 0.1,
+      "amine_wtPct": 25.9,
+      "other_wtPct": 50,
+      "enthalpy_MW": 0.005,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "ok"
+    },
+    {
+      "id": "S-13",
+      "lineNumber": "400-NP-2\"-HC276-150",
+      "name": "3-Phase Toluene/Aqueous/Cu Emulsion to CF-303",
+      "fromId": "M-302",
+      "toId": "CF-303",
+      "phase": "Two-Phase",
+      "pipeSpec": "HC276-150",
+      "nominalSize_in": 2,
+      "nominalDN": 50,
+      "insulation_mm": 0,
+      "massFlow_tph": 0.8341,
+      "volFlow_m3h": 0.92,
+      "temp_C": 20,
+      "pressure_bara": 1.6,
+      "velocity_ms": 0.14,
+      "pressureDrop_bar": 0,
+      "length_m": 10.2,
+      "elbowCount": 2,
+      "waypoints": [
+        {
+          "x": 23,
+          "y": 2.08,
+          "z": 7.5
+        },
+        {
+          "x": 23,
+          "y": 4.44,
+          "z": 7.5
+        },
+        {
+          "x": 23,
+          "y": 4.44,
+          "z": 12.5
+        },
+        {
+          "x": 23,
+          "y": 1.63,
+          "z": 12.5
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-13-SUP-1",
+          "streamId": "S-13",
+          "type": "SHOE",
+          "position": {
+            "x": 23,
+            "y": 4.44,
+            "z": 10
+          },
+          "segmentIndex": 1,
+          "t": 0.5,
+          "load_kN": 0.7
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-13",
+        "thermalGrowth_mm": -0.1,
+        "sustainedStress_MPa": 22.9,
+        "allowableHot_MPa": 138,
+        "sustainedRatio": 0.17,
+        "expansionStress_MPa": 0.6,
+        "allowableExpansion_MPa": 207,
+        "expansionRatio": 0,
+        "nozzleLoadRatio": 0.05,
+        "maxSpan_m": 3,
+        "allowableSpan_m": 5.1,
+        "governingRatio": 0.17,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 0.5,
+      "h2o_wtPct": 24,
+      "amine_wtPct": 9.5,
+      "other_wtPct": 66,
+      "enthalpy_MW": 0.01,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "ok"
+    },
+    {
+      "id": "S-14",
+      "lineNumber": "400-PRD-2\"-SS316L-150",
+      "name": "Stabilized Cu NP Organic Ink (3.1 nm) to -5 °C TK-301",
+      "fromId": "CF-303",
+      "toId": "TK-301",
+      "phase": "Hydrocarbon",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 2,
+      "nominalDN": 50,
+      "insulation_mm": 50,
+      "massFlow_tph": 0.0189,
+      "volFlow_m3h": 0.02,
+      "temp_C": -5,
+      "pressure_bara": 1.4,
+      "velocity_ms": 0,
+      "pressureDrop_bar": 0,
+      "length_m": 12.2,
+      "elbowCount": 3,
+      "waypoints": [
+        {
+          "x": 23,
+          "y": 1.63,
+          "z": 12.5
+        },
+        {
+          "x": 23,
+          "y": 5.02,
+          "z": 12.5
+        },
+        {
+          "x": 26.75,
+          "y": 5.02,
+          "z": 12.5
+        },
+        {
+          "x": 29,
+          "y": 5.02,
+          "z": 12.5
+        },
+        {
+          "x": 29,
+          "y": 2.2,
+          "z": 12.5
+        }
+      ],
+      "supports": [],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-14",
+        "thermalGrowth_mm": -5.2,
+        "sustainedStress_MPa": 35.7,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.26,
+        "expansionStress_MPa": 21.7,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.11,
+        "nozzleLoadRatio": 0.15,
+        "maxSpan_m": 3.8,
+        "allowableSpan_m": 5.1,
+        "governingRatio": 0.26,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 22,
+      "h2o_wtPct": 0,
+      "amine_wtPct": 12,
+      "other_wtPct": 66,
+      "enthalpy_MW": 0.005,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "ok",
+      "controlValveTag": "ESDV-301"
+    },
+    {
+      "id": "S-15",
+      "lineNumber": "400-SOL-4\"-SS316L-150",
+      "name": "Recovered Vacuum Triglyme Overhead to E-401",
+      "fromId": "C-401",
+      "toId": "E-401",
+      "phase": "Gas",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 4,
+      "nominalDN": 100,
+      "insulation_mm": 50,
+      "massFlow_tph": 0.3856,
+      "volFlow_m3h": 308.48,
+      "temp_C": 145,
+      "pressure_bara": 0.15,
+      "velocity_ms": 11.96,
+      "pressureDrop_bar": 0.005,
+      "length_m": 19.5,
+      "elbowCount": 8,
+      "waypoints": [
+        {
+          "x": 10,
+          "y": 4.68,
+          "z": -15.5
+        },
+        {
+          "x": 10,
+          "y": 4.1,
+          "z": -15.5
+        },
+        {
+          "x": 5.75,
+          "y": 4.1,
+          "z": -15.5
+        },
+        {
+          "x": 5.75,
+          "y": 4.1,
+          "z": -13.9
+        },
+        {
+          "x": 7.75,
+          "y": 4.1,
+          "z": -13.9
+        },
+        {
+          "x": 7.75,
+          "y": 4.1,
+          "z": -12.1
+        },
+        {
+          "x": 5.75,
+          "y": 4.1,
+          "z": -12.1
+        },
+        {
+          "x": 5.75,
+          "y": 4.1,
+          "z": -10.5
+        },
+        {
+          "x": 3,
+          "y": 4.1,
+          "z": -10.5
+        },
+        {
+          "x": 3,
+          "y": 1.17,
+          "z": -10.5
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-15-SUP-1",
+          "streamId": "S-15",
+          "type": "SPRING",
+          "position": {
+            "x": 7.88,
+            "y": 4.1,
+            "z": -15.5
+          },
+          "segmentIndex": 1,
+          "t": 0.5,
+          "load_kN": 1.2
+        }
+      ],
+      "hasExpansionLoop": true,
+      "stress": {
+        "streamId": "S-15",
+        "thermalGrowth_mm": 39.9,
+        "sustainedStress_MPa": 12.6,
+        "allowableHot_MPa": 124,
+        "sustainedRatio": 0.1,
+        "expansionStress_MPa": 27.4,
+        "allowableExpansion_MPa": 203.5,
+        "expansionRatio": 0.13,
+        "nozzleLoadRatio": 0.05,
+        "maxSpan_m": 3,
+        "allowableSpan_m": 5.9,
+        "governingRatio": 0.13,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 0,
+      "h2o_wtPct": 0.2,
+      "amine_wtPct": 16.8,
+      "other_wtPct": 83,
+      "enthalpy_MW": 0.135,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "ok"
+    },
+    {
+      "id": "S-16",
+      "lineNumber": "400-SOL-2\"-SS316L-150",
+      "name": "Condensed Anhydrous Triglyme/Ligands to TK-401",
+      "fromId": "E-401",
+      "toId": "TK-401",
+      "phase": "Hydrocarbon",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 2,
+      "nominalDN": 50,
+      "insulation_mm": 0,
+      "massFlow_tph": 0.3856,
+      "volFlow_m3h": 0.41,
+      "temp_C": 38,
+      "pressure_bara": 1.5,
+      "velocity_ms": 0.06,
+      "pressureDrop_bar": 0,
+      "length_m": 22.8,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": 3,
+          "y": 1.17,
+          "z": -10.5
+        },
+        {
+          "x": 3,
+          "y": 4.08,
+          "z": -10.5
+        },
+        {
+          "x": -4.5,
+          "y": 4.08,
+          "z": -10.5
+        },
+        {
+          "x": -4.5,
+          "y": 4.08,
+          "z": -13.5
+        },
+        {
+          "x": -12,
+          "y": 4.08,
+          "z": -13.5
+        },
+        {
+          "x": -12,
+          "y": 2.2,
+          "z": -13.5
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-16-SUP-1",
+          "streamId": "S-16",
+          "type": "SHOE",
+          "position": {
+            "x": -0.75,
+            "y": 4.08,
+            "z": -10.5
+          },
+          "segmentIndex": 1,
+          "t": 0.5,
+          "load_kN": 1.1
+        },
+        {
+          "id": "S-16-SUP-2",
+          "streamId": "S-16",
+          "type": "SHOE",
+          "position": {
+            "x": -8.25,
+            "y": 4.08,
+            "z": -13.5
+          },
+          "segmentIndex": 3,
+          "t": 0.5,
+          "load_kN": 1.1
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-16",
+        "thermalGrowth_mm": 6.4,
+        "sustainedStress_MPa": 35.7,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.26,
+        "expansionStress_MPa": 7.6,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.04,
+        "nozzleLoadRatio": 0.09,
+        "maxSpan_m": 3.8,
+        "allowableSpan_m": 5.1,
+        "governingRatio": 0.26,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 0,
+      "h2o_wtPct": 0,
+      "amine_wtPct": 17,
+      "other_wtPct": 83,
+      "enthalpy_MW": 0.02,
+      "isTiePoint": false,
+      "activeInCase": true,
+      "status": "ok"
+    },
+    {
+      "id": "S-17",
+      "lineNumber": "400-SOL-2\"-SS316L-150",
+      "name": "Recycled Dry Triglyme / Solvents Back to V-101",
+      "fromId": "TK-401",
+      "toId": "V-101",
+      "phase": "Hydrocarbon",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 2,
+      "nominalDN": 50,
+      "insulation_mm": 0,
+      "massFlow_tph": 0.3856,
+      "volFlow_m3h": 0.41,
+      "temp_C": 28,
+      "pressure_bara": 2.5,
+      "velocity_ms": 0.06,
+      "pressureDrop_bar": 0,
+      "length_m": 23,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": -12,
+          "y": 2.2,
+          "z": -13.5
+        },
+        {
+          "x": -12,
+          "y": 5.46,
+          "z": -13.5
+        },
+        {
+          "x": -16.25,
+          "y": 5.46,
+          "z": -13.5
+        },
+        {
+          "x": -16.25,
+          "y": 5.46,
+          "z": -7
+        },
+        {
+          "x": -22,
+          "y": 5.46,
+          "z": -7
+        },
+        {
+          "x": -22,
+          "y": 2.2,
+          "z": -7
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-17-SUP-1",
+          "streamId": "S-17",
+          "type": "SHOE",
+          "position": {
+            "x": -14.12,
+            "y": 5.46,
+            "z": -13.5
+          },
+          "segmentIndex": 1,
+          "t": 0.5,
+          "load_kN": 0.6
+        },
+        {
+          "id": "S-17-SUP-2",
+          "streamId": "S-17",
+          "type": "SHOE",
+          "position": {
+            "x": -16.25,
+            "y": 5.46,
+            "z": -10.25
+          },
+          "segmentIndex": 2,
+          "t": 0.5,
+          "load_kN": 0.9
+        },
+        {
+          "id": "S-17-SUP-3",
+          "streamId": "S-17",
+          "type": "SHOE",
+          "position": {
+            "x": -19.12,
+            "y": 5.46,
+            "z": -7
+          },
+          "segmentIndex": 3,
+          "t": 0.5,
+          "load_kN": 0.8
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-17",
+        "thermalGrowth_mm": 2.7,
+        "sustainedStress_MPa": 27.2,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.2,
+        "expansionStress_MPa": 3.2,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.02,
+        "nozzleLoadRatio": 0.07,
+        "maxSpan_m": 3.3,
+        "allowableSpan_m": 5.1,
+        "governingRatio": 0.2,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 0,
+      "h2o_wtPct": 0,
+      "amine_wtPct": 17,
+      "other_wtPct": 83,
+      "enthalpy_MW": 0.01,
+      "isTiePoint": true,
+      "activeInCase": true,
+      "status": "ok",
+      "controlValveTag": "FCV-401",
+      "tiePointId": "TP-06"
+    },
+    {
+      "id": "S-18",
+      "lineNumber": "400-SOL-2\"-SS316L-150",
+      "name": "Recycled Hexane/Toluene Wash Solvent to M-301",
+      "fromId": "C-402",
+      "toId": "M-301",
+      "phase": "Hydrocarbon",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 2,
+      "nominalDN": 50,
+      "insulation_mm": 0,
+      "massFlow_tph": 0.9792,
+      "volFlow_m3h": 1.26,
+      "temp_C": 28,
+      "pressure_bara": 2.4,
+      "velocity_ms": 0.2,
+      "pressureDrop_bar": 0.001,
+      "length_m": 18,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": 19,
+          "y": 4.29,
+          "z": -13
+        },
+        {
+          "x": 19,
+          "y": 5.64,
+          "z": -13
+        },
+        {
+          "x": 17.25,
+          "y": 5.64,
+          "z": -13
+        },
+        {
+          "x": 17.25,
+          "y": 5.64,
+          "z": -2
+        },
+        {
+          "x": 17,
+          "y": 5.64,
+          "z": -2
+        },
+        {
+          "x": 17,
+          "y": 1.95,
+          "z": -2
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-18-SUP-1",
+          "streamId": "S-18",
+          "type": "SHOE",
+          "position": {
+            "x": 17.25,
+            "y": 5.64,
+            "z": -9.33
+          },
+          "segmentIndex": 2,
+          "t": 0.3333333333333333,
+          "load_kN": 1
+        },
+        {
+          "id": "S-18-SUP-2",
+          "streamId": "S-18",
+          "type": "GUIDE",
+          "position": {
+            "x": 17.25,
+            "y": 5.64,
+            "z": -5.67
+          },
+          "segmentIndex": 2,
+          "t": 0.6666666666666666,
+          "load_kN": 1
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-18",
+        "thermalGrowth_mm": 2.1,
+        "sustainedStress_MPa": 34.5,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.26,
+        "expansionStress_MPa": 4,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.02,
+        "nozzleLoadRatio": 0.07,
+        "maxSpan_m": 3.7,
+        "allowableSpan_m": 5.1,
+        "governingRatio": 0.26,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 0,
+      "h2o_wtPct": 0,
+      "amine_wtPct": 10,
+      "other_wtPct": 90,
+      "enthalpy_MW": 0.02,
+      "isTiePoint": true,
+      "activeInCase": true,
+      "status": "ok",
+      "tiePointId": "TP-07"
+    },
+    {
+      "id": "S-19",
+      "lineNumber": "400-BRN-2\"-CS150",
+      "name": "Cryo Brine Supply (-20 °C) to Quench HX E-201",
+      "fromId": "CH-501",
+      "toId": "E-201",
+      "phase": "Utility",
+      "pipeSpec": "CS150",
+      "nominalSize_in": 2,
+      "nominalDN": 50,
+      "insulation_mm": 75,
+      "massFlow_tph": 4.3519,
+      "volFlow_m3h": 4.11,
+      "temp_C": -20,
+      "pressure_bara": 4,
+      "velocity_ms": 0.64,
+      "pressureDrop_bar": 0.024,
+      "length_m": 24.9,
+      "elbowCount": 2,
+      "waypoints": [
+        {
+          "x": -1,
+          "y": 1.82,
+          "z": 12
+        },
+        {
+          "x": -1,
+          "y": 7.02,
+          "z": 12
+        },
+        {
+          "x": -1,
+          "y": 7.02,
+          "z": -2
+        },
+        {
+          "x": -1,
+          "y": 1.3,
+          "z": -2
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-19-SUP-1",
+          "streamId": "S-19",
+          "type": "SHOE",
+          "position": {
+            "x": -1,
+            "y": 7.02,
+            "z": 7.33
+          },
+          "segmentIndex": 1,
+          "t": 0.3333333333333333,
+          "load_kN": 1.3
+        },
+        {
+          "id": "S-19-SUP-2",
+          "streamId": "S-19",
+          "type": "GUIDE",
+          "position": {
+            "x": -1,
+            "y": 7.02,
+            "z": 2.67
+          },
+          "segmentIndex": 1,
+          "t": 0.6666666666666666,
+          "load_kN": 1.3
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-19",
+        "thermalGrowth_mm": -11.9,
+        "sustainedStress_MPa": 56.1,
+        "allowableHot_MPa": 138,
+        "sustainedRatio": 0.41,
+        "expansionStress_MPa": 12.3,
+        "allowableExpansion_MPa": 207,
+        "expansionRatio": 0.06,
+        "nozzleLoadRatio": 0.1,
+        "maxSpan_m": 4.7,
+        "allowableSpan_m": 5.1,
+        "governingRatio": 0.41,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 0,
+      "h2o_wtPct": 55,
+      "amine_wtPct": 0,
+      "other_wtPct": 45,
+      "enthalpy_MW": 0.033,
+      "isTiePoint": true,
+      "activeInCase": true,
+      "status": "ok",
+      "tiePointId": "TP-08"
+    },
+    {
+      "id": "S-20",
+      "lineNumber": "400-CWS-3\"-CS150-LINED",
+      "name": "Cooling Water Supply Header to E-401 / CH-501",
+      "fromId": "CT-501",
+      "toId": "E-401",
+      "phase": "Utility",
+      "pipeSpec": "CS150-LINED",
+      "nominalSize_in": 3,
+      "nominalDN": 80,
+      "insulation_mm": 0,
+      "massFlow_tph": 21.3618,
+      "volFlow_m3h": 21.45,
+      "temp_C": 28,
+      "pressure_bara": 4.2,
+      "velocity_ms": 1.48,
+      "pressureDrop_bar": 0.149,
+      "length_m": 41.2,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": -9,
+          "y": 2.2,
+          "z": 11.5
+        },
+        {
+          "x": -9,
+          "y": 5.3,
+          "z": 11.5
+        },
+        {
+          "x": -2.25,
+          "y": 5.3,
+          "z": 11.5
+        },
+        {
+          "x": -2.25,
+          "y": 5.3,
+          "z": -10.5
+        },
+        {
+          "x": 3,
+          "y": 5.3,
+          "z": -10.5
+        },
+        {
+          "x": 3,
+          "y": 1.17,
+          "z": -10.5
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-20-SUP-1",
+          "streamId": "S-20",
+          "type": "SHOE",
+          "position": {
+            "x": -5.62,
+            "y": 5.3,
+            "z": 11.5
+          },
+          "segmentIndex": 1,
+          "t": 0.5,
+          "load_kN": 1.4
+        },
+        {
+          "id": "S-20-SUP-2",
+          "streamId": "S-20",
+          "type": "SHOE",
+          "position": {
+            "x": -2.25,
+            "y": 5.3,
+            "z": 7.1
+          },
+          "segmentIndex": 2,
+          "t": 0.2,
+          "load_kN": 1.8
+        },
+        {
+          "id": "S-20-SUP-3",
+          "streamId": "S-20",
+          "type": "GUIDE",
+          "position": {
+            "x": -2.25,
+            "y": 5.3,
+            "z": 2.7
+          },
+          "segmentIndex": 2,
+          "t": 0.4,
+          "load_kN": 1.8
+        },
+        {
+          "id": "S-20-SUP-4",
+          "streamId": "S-20",
+          "type": "SHOE",
+          "position": {
+            "x": -2.25,
+            "y": 5.3,
+            "z": -1.7
+          },
+          "segmentIndex": 2,
+          "t": 0.6,
+          "load_kN": 1.8
+        },
+        {
+          "id": "S-20-SUP-5",
+          "streamId": "S-20",
+          "type": "GUIDE",
+          "position": {
+            "x": -2.25,
+            "y": 5.3,
+            "z": -6.1
+          },
+          "segmentIndex": 2,
+          "t": 0.8,
+          "load_kN": 1.8
+        },
+        {
+          "id": "S-20-SUP-6",
+          "streamId": "S-20",
+          "type": "SHOE",
+          "position": {
+            "x": 0.38,
+            "y": 5.3,
+            "z": -10.5
+          },
+          "segmentIndex": 3,
+          "t": 0.5,
+          "load_kN": 1.1
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-20",
+        "thermalGrowth_mm": 3.4,
+        "sustainedStress_MPa": 36.5,
+        "allowableHot_MPa": 138,
+        "sustainedRatio": 0.26,
+        "expansionStress_MPa": 1.8,
+        "allowableExpansion_MPa": 207,
+        "expansionRatio": 0.01,
+        "nozzleLoadRatio": 0.06,
+        "maxSpan_m": 4.4,
+        "allowableSpan_m": 5.5,
+        "governingRatio": 0.26,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 0,
+      "h2o_wtPct": 100,
+      "amine_wtPct": 0,
+      "other_wtPct": 0,
+      "enthalpy_MW": 0.248,
+      "isTiePoint": true,
+      "activeInCase": true,
+      "status": "ok",
+      "tiePointId": "TP-09"
+    },
+    {
+      "id": "S-21",
+      "lineNumber": "400-H2V-10\"-SS316L-150",
+      "name": "Argon-Diluted H₂ Off-Gas (<1% H₂) to Oxidizer V-501",
+      "fromId": "M-302",
+      "toId": "V-501",
+      "phase": "Hydrogen",
+      "pipeSpec": "SS316L-150",
+      "nominalSize_in": 10,
+      "nominalDN": 250,
+      "insulation_mm": 0,
+      "massFlow_tph": 2.162,
+      "volFlow_m3h": 1394.86,
+      "temp_C": 25,
+      "pressure_bara": 1.15,
+      "velocity_ms": 8.65,
+      "pressureDrop_bar": 0.002,
+      "length_m": 27.7,
+      "elbowCount": 4,
+      "waypoints": [
+        {
+          "x": 23,
+          "y": 2.08,
+          "z": 7.5
+        },
+        {
+          "x": 23,
+          "y": 5.48,
+          "z": 7.5
+        },
+        {
+          "x": 15.75,
+          "y": 5.48,
+          "z": 7.5
+        },
+        {
+          "x": 15.75,
+          "y": 5.48,
+          "z": 15.5
+        },
+        {
+          "x": 10,
+          "y": 5.48,
+          "z": 15.5
+        },
+        {
+          "x": 10,
+          "y": 2.2,
+          "z": 15.5
+        }
+      ],
+      "supports": [
+        {
+          "id": "S-21-SUP-1",
+          "streamId": "S-21",
+          "type": "SHOE",
+          "position": {
+            "x": 19.38,
+            "y": 5.48,
+            "z": 7.5
+          },
+          "segmentIndex": 1,
+          "t": 0.5,
+          "load_kN": 5.1
+        },
+        {
+          "id": "S-21-SUP-2",
+          "streamId": "S-21",
+          "type": "SHOE",
+          "position": {
+            "x": 15.75,
+            "y": 5.48,
+            "z": 11.5
+          },
+          "segmentIndex": 2,
+          "t": 0.5,
+          "load_kN": 5.6
+        },
+        {
+          "id": "S-21-SUP-3",
+          "streamId": "S-21",
+          "type": "SHOE",
+          "position": {
+            "x": 12.88,
+            "y": 5.48,
+            "z": 15.5
+          },
+          "segmentIndex": 3,
+          "t": 0.5,
+          "load_kN": 4
+        }
+      ],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-21",
+        "thermalGrowth_mm": 1.8,
+        "sustainedStress_MPa": 9.7,
+        "allowableHot_MPa": 135,
+        "sustainedRatio": 0.07,
+        "expansionStress_MPa": 6.2,
+        "allowableExpansion_MPa": 206.3,
+        "expansionRatio": 0.03,
+        "nozzleLoadRatio": 0.08,
+        "maxSpan_m": 4,
+        "allowableSpan_m": 7.5,
+        "governingRatio": 0.08,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 0,
+      "h2o_wtPct": 0.5,
+      "amine_wtPct": 0,
+      "other_wtPct": 99.5,
+      "enthalpy_MW": 0.02,
+      "isTiePoint": true,
+      "activeInCase": true,
+      "status": "ok",
+      "tiePointId": "TP-10"
+    },
+    {
+      "id": "S-22",
+      "lineNumber": "400-RV-6\"-HC276-300",
+      "name": "Reactor R-201 H₂/Solvent Relief to PSV-201",
+      "fromId": "R-201",
+      "toId": "PSV-201",
+      "phase": "Hydrogen",
+      "pipeSpec": "HC276-300",
+      "nominalSize_in": 6,
+      "nominalDN": 150,
+      "insulation_mm": 0,
+      "massFlow_tph": 0,
+      "volFlow_m3h": 0,
+      "temp_C": 65,
+      "pressure_bara": 6.6,
+      "velocity_ms": 0,
+      "pressureDrop_bar": 0,
+      "length_m": 5.6,
+      "elbowCount": 0,
+      "waypoints": [
+        {
+          "x": -7,
+          "y": 2.2,
+          "z": -2
+        },
+        {
+          "x": -7,
+          "y": 7.8,
+          "z": -2
+        }
+      ],
+      "supports": [],
+      "hasExpansionLoop": false,
+      "stress": {
+        "streamId": "S-22",
+        "thermalGrowth_mm": 2.9,
+        "sustainedStress_MPa": 10.5,
+        "allowableHot_MPa": 138,
+        "sustainedRatio": 0.08,
+        "expansionStress_MPa": 48.8,
+        "allowableExpansion_MPa": 207,
+        "expansionRatio": 0.24,
+        "nozzleLoadRatio": 0.26,
+        "maxSpan_m": 3,
+        "allowableSpan_m": 6.5,
+        "governingRatio": 0.26,
+        "status": "ok",
+        "recommendation": "Passes ASME B31.3 sustained, thermal expansion, and WRC-107 nozzle checks."
+      },
+      "co2_wtPct": 0,
+      "h2o_wtPct": 0.5,
+      "amine_wtPct": 2.5,
+      "other_wtPct": 97,
+      "enthalpy_MW": 0.1,
+      "isTiePoint": false,
+      "isReliefLine": true,
+      "activeInCase": false,
+      "status": "ok"
+    }
+  ],
+  "incomingOPCs": [],
+  "outgoingOPCs": [],
+  "nodes": [
+    {
+      "id": "V-101",
+      "tag": "V-101",
+      "label": "CuCl₂·2H₂O / Dual-Amine Dissolution Vessel",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "FEED_PREP",
+      "metadata": {
+        "kind": "vessel",
+        "temp_C": 45,
+        "press_bara": 1.25,
+        "duty_MW": 0.017,
+        "power_kW": 4.5
+      }
+    },
+    {
+      "id": "UTIL-HEAT",
+      "tag": "STEAM / HEAT",
+      "label": "Thermal Energy Supply",
+      "nodeType": "UTILITY_SINK",
+      "layer": "ENERGY_DUTY",
+      "subPackage": "UTILITIES",
+      "metadata": {}
+    },
+    {
+      "id": "UTIL-ELEC",
+      "tag": "ELEC BUS",
+      "label": "Plant Electrical Bus",
+      "nodeType": "UTILITY_SINK",
+      "layer": "ENERGY_DUTY",
+      "subPackage": "UTILITIES",
+      "metadata": {}
+    },
+    {
+      "id": "V-102",
+      "tag": "V-102",
+      "label": "Dry 2.0 M NaBH₄ / Triglyme Prep Vessel",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "FEED_PREP",
+      "metadata": {
+        "kind": "vessel",
+        "temp_C": 45,
+        "press_bara": 1.25,
+        "duty_MW": 0.009,
+        "power_kW": 3
+      }
+    },
+    {
+      "id": "P-101",
+      "tag": "P-101",
+      "label": "Heated Cu(II) Rapid-Addition Pump (<5 min)",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "FEED_PREP",
+      "metadata": {
+        "kind": "pump",
+        "temp_C": 45,
+        "press_bara": 3.5,
+        "duty_MW": 0,
+        "power_kW": 4.2
+      }
+    },
+    {
+      "id": "P-102",
+      "tag": "P-102",
+      "label": "Heated NaBH₄ Transfer Metering Pump",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "FEED_PREP",
+      "metadata": {
+        "kind": "pump",
+        "temp_C": 45,
+        "press_bara": 3.2,
+        "duty_MW": 0,
+        "power_kW": 2.5
+      }
+    },
+    {
+      "id": "R-201",
+      "tag": "R-201",
+      "label": "Jacketed Nano-Cu Reduction Reactor (40 °C)",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "NANO_REACT",
+      "metadata": {
+        "kind": "reactor",
+        "temp_C": 40,
+        "press_bara": 1.35,
+        "duty_MW": 0.012,
+        "power_kW": 12
+      }
+    },
+    {
+      "id": "E-201",
+      "tag": "E-201",
+      "label": "Cryo Quench Heat Exchanger (40 → -10 °C)",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "NANO_REACT",
+      "metadata": {
+        "kind": "exchanger",
+        "temp_C": -10,
+        "press_bara": 2.5,
+        "duty_MW": 0.033,
+        "power_kW": 0
+      }
+    },
+    {
+      "id": "V-202",
+      "tag": "V-202",
+      "label": "Quenched Cu NP Colloid Surge Tank (-10 °C)",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "NANO_REACT",
+      "metadata": {
+        "kind": "vessel",
+        "temp_C": -10,
+        "press_bara": 1.25,
+        "duty_MW": 0,
+        "power_kW": 2
+      }
+    },
+    {
+      "id": "PSV-201",
+      "tag": "PSV-201",
+      "label": "Reactor H₂ / Solvent Safety Relief Valve",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "NANO_REACT",
+      "metadata": {
+        "kind": "psv",
+        "temp_C": 65,
+        "press_bara": 6.6,
+        "duty_MW": 0,
+        "power_kW": 0
+      }
+    },
+    {
+      "id": "CF-301",
+      "tag": "CF-301",
+      "label": "Stage-1 Triglyme Separation Centrifuge",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "PURIFY_WASH",
+      "metadata": {
+        "kind": "vessel",
+        "temp_C": 5,
+        "press_bara": 1.15,
+        "duty_MW": 0,
+        "power_kW": 20.4
+      }
+    },
+    {
+      "id": "M-301",
+      "tag": "M-301",
+      "label": "Stage-2 Ultrasonic Hexane + DCHA Wash Tank",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "PURIFY_WASH",
+      "metadata": {
+        "kind": "vessel",
+        "temp_C": 18,
+        "press_bara": 1.2,
+        "duty_MW": 0,
+        "power_kW": 9.5
+      }
+    },
+    {
+      "id": "CF-302",
+      "tag": "CF-302",
+      "label": "Stage-2 Hexane Wash Centrifuge",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "PURIFY_WASH",
+      "metadata": {
+        "kind": "vessel",
+        "temp_C": 18,
+        "press_bara": 1.15,
+        "duty_MW": 0,
+        "power_kW": 15
+      }
+    },
+    {
+      "id": "M-302",
+      "tag": "M-302",
+      "label": "Stage-3 Toluene/DCHA/DI H₂O 3-Phase Extractor",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "PURIFY_WASH",
+      "metadata": {
+        "kind": "vessel",
+        "temp_C": 20,
+        "press_bara": 1.2,
+        "duty_MW": 0,
+        "power_kW": 9.5
+      }
+    },
+    {
+      "id": "CF-303",
+      "tag": "CF-303",
+      "label": "Stage-3 3-Phase Separator Centrifuge",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "PURIFY_WASH",
+      "metadata": {
+        "kind": "vessel",
+        "temp_C": 18,
+        "press_bara": 1.15,
+        "duty_MW": 0,
+        "power_kW": 13.6
+      }
+    },
+    {
+      "id": "TK-301",
+      "tag": "TK-301",
+      "label": "Cold Argon Cu NP Product Storage (-5 °C)",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "PURIFY_WASH",
+      "metadata": {
+        "kind": "tank",
+        "temp_C": -5,
+        "press_bara": 1.15,
+        "duty_MW": 0.005,
+        "power_kW": 3.5
+      }
+    },
+    {
+      "id": "C-401",
+      "tag": "C-401",
+      "label": "Vacuum Triglyme & Ligand Recovery Column",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "SOLVENT_REC",
+      "metadata": {
+        "kind": "column",
+        "temp_C": 145,
+        "press_bara": 0.15,
+        "duty_MW": 0.135,
+        "power_kW": 5
+      }
+    },
+    {
+      "id": "E-401",
+      "tag": "E-401",
+      "label": "Solvent Recovery Overhead Condenser",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "SOLVENT_REC",
+      "metadata": {
+        "kind": "exchanger",
+        "temp_C": 42,
+        "press_bara": 0.15,
+        "duty_MW": 0.126,
+        "power_kW": 0
+      }
+    },
+    {
+      "id": "UTIL-COOLING",
+      "tag": "CW / CHILL",
+      "label": "Cooling Utility Sink",
+      "nodeType": "UTILITY_SINK",
+      "layer": "ENERGY_DUTY",
+      "subPackage": "UTILITIES",
+      "metadata": {}
+    },
+    {
+      "id": "C-402",
+      "tag": "C-402",
+      "label": "Hexane / Toluene Wash Solvent Column",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "SOLVENT_REC",
+      "metadata": {
+        "kind": "column",
+        "temp_C": 92,
+        "press_bara": 1.15,
+        "duty_MW": 0.083,
+        "power_kW": 3
+      }
+    },
+    {
+      "id": "TK-401",
+      "tag": "TK-401",
+      "label": "Anhydrous Recycled Solvent & 4A Dryer Farm",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "SOLVENT_REC",
+      "metadata": {
+        "kind": "dryer",
+        "temp_C": 28,
+        "press_bara": 1.3,
+        "duty_MW": 0,
+        "power_kW": 4
+      }
+    },
+    {
+      "id": "CH-501",
+      "tag": "CH-501",
+      "label": "Low-Temp Brine Chiller Skid (-20 °C)",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "CHILL_COOL",
+      "metadata": {
+        "kind": "heatpump",
+        "temp_C": -20,
+        "press_bara": 4.5,
+        "duty_MW": 0.033,
+        "power_kW": 14.9
+      }
+    },
+    {
+      "id": "CT-501",
+      "tag": "CT-501",
+      "label": "Closed-Loop Cooling Tower & CW Skid",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "CHILL_COOL",
+      "metadata": {
+        "kind": "coolingtower",
+        "temp_C": 28,
+        "press_bara": 1.01,
+        "duty_MW": 0.248,
+        "power_kW": 4.5
+      }
+    },
+    {
+      "id": "V-501",
+      "tag": "V-501",
+      "label": "H₂ Vent Scrubber & Thermal Oxidizer",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "CHILL_COOL",
+      "metadata": {
+        "kind": "vessel",
+        "temp_C": 180,
+        "press_bara": 1.05,
+        "duty_MW": 0.022,
+        "power_kW": 8
+      }
+    },
+    {
+      "id": "V-601",
+      "tag": "V-601",
+      "label": "99.999% Argon Blanketing & Degassing Skid",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "INERT_BOP",
+      "metadata": {
+        "kind": "vessel",
+        "temp_C": 20,
+        "press_bara": 10,
+        "duty_MW": 0,
+        "power_kW": 14
+      }
+    },
+    {
+      "id": "SWG-601",
+      "tag": "SWG-601",
+      "label": "Class I Div 1 Pressurized E-House",
+      "nodeType": "EQUIPMENT",
+      "layer": "MASS_FLOW",
+      "subPackage": "INERT_BOP",
+      "metadata": {
+        "kind": "substation",
+        "temp_C": 25,
+        "press_bara": 1,
+        "duty_MW": 0,
+        "power_kW": 129.4
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "E-HEAT-V-101",
+      "source": "UTIL-HEAT",
+      "target": "V-101",
+      "relation": "HEAT_IN",
+      "layer": "ENERGY_DUTY",
+      "label": "0.02 MWth",
+      "detail": "V-101 (CuCl₂·2H₂O / Dual-Amine Dissolution Vessel) exchanges 0.02 MWth thermal duty @ 45°C"
+    },
+    {
+      "id": "E-PWR-V-101",
+      "source": "UTIL-ELEC",
+      "target": "V-101",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "5 kWe",
+      "detail": "V-101 (CuCl₂·2H₂O / Dual-Amine Dissolution Vessel) draws 5 kWe"
+    },
+    {
+      "id": "E-PWR-V-102",
+      "source": "UTIL-ELEC",
+      "target": "V-102",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "3 kWe",
+      "detail": "V-102 (Dry 2.0 M NaBH₄ / Triglyme Prep Vessel) draws 3 kWe"
+    },
+    {
+      "id": "E-PWR-P-101",
+      "source": "UTIL-ELEC",
+      "target": "P-101",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "4 kWe",
+      "detail": "P-101 (Heated Cu(II) Rapid-Addition Pump (<5 min)) draws 4 kWe"
+    },
+    {
+      "id": "E-PWR-P-102",
+      "source": "UTIL-ELEC",
+      "target": "P-102",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "3 kWe",
+      "detail": "P-102 (Heated NaBH₄ Transfer Metering Pump) draws 3 kWe"
+    },
+    {
+      "id": "E-HEAT-R-201",
+      "source": "UTIL-HEAT",
+      "target": "R-201",
+      "relation": "HEAT_IN",
+      "layer": "ENERGY_DUTY",
+      "label": "0.01 MWth",
+      "detail": "R-201 (Jacketed Nano-Cu Reduction Reactor (40 °C)) exchanges 0.01 MWth thermal duty @ 40°C"
+    },
+    {
+      "id": "E-PWR-R-201",
+      "source": "UTIL-ELEC",
+      "target": "R-201",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "12 kWe",
+      "detail": "R-201 (Jacketed Nano-Cu Reduction Reactor (40 °C)) draws 12 kWe"
+    },
+    {
+      "id": "E-HEAT-E-201",
+      "source": "UTIL-HEAT",
+      "target": "E-201",
+      "relation": "HEAT_IN",
+      "layer": "ENERGY_DUTY",
+      "label": "0.03 MWth",
+      "detail": "E-201 (Cryo Quench Heat Exchanger (40 → -10 °C)) exchanges 0.03 MWth thermal duty @ -10°C"
+    },
+    {
+      "id": "E-PWR-V-202",
+      "source": "UTIL-ELEC",
+      "target": "V-202",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "2 kWe",
+      "detail": "V-202 (Quenched Cu NP Colloid Surge Tank (-10 °C)) draws 2 kWe"
+    },
+    {
+      "id": "E-PWR-CF-301",
+      "source": "UTIL-ELEC",
+      "target": "CF-301",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "20 kWe",
+      "detail": "CF-301 (Stage-1 Triglyme Separation Centrifuge) draws 20 kWe"
+    },
+    {
+      "id": "E-PWR-M-301",
+      "source": "UTIL-ELEC",
+      "target": "M-301",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "10 kWe",
+      "detail": "M-301 (Stage-2 Ultrasonic Hexane + DCHA Wash Tank) draws 10 kWe"
+    },
+    {
+      "id": "E-PWR-CF-302",
+      "source": "UTIL-ELEC",
+      "target": "CF-302",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "15 kWe",
+      "detail": "CF-302 (Stage-2 Hexane Wash Centrifuge) draws 15 kWe"
+    },
+    {
+      "id": "E-PWR-M-302",
+      "source": "UTIL-ELEC",
+      "target": "M-302",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "10 kWe",
+      "detail": "M-302 (Stage-3 Toluene/DCHA/DI H₂O 3-Phase Extractor) draws 10 kWe"
+    },
+    {
+      "id": "E-PWR-CF-303",
+      "source": "UTIL-ELEC",
+      "target": "CF-303",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "14 kWe",
+      "detail": "CF-303 (Stage-3 3-Phase Separator Centrifuge) draws 14 kWe"
+    },
+    {
+      "id": "E-PWR-TK-301",
+      "source": "UTIL-ELEC",
+      "target": "TK-301",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "4 kWe",
+      "detail": "TK-301 (Cold Argon Cu NP Product Storage (-5 °C)) draws 4 kWe"
+    },
+    {
+      "id": "E-HEAT-C-401",
+      "source": "UTIL-HEAT",
+      "target": "C-401",
+      "relation": "HEAT_IN",
+      "layer": "ENERGY_DUTY",
+      "label": "0.14 MWth",
+      "detail": "C-401 (Vacuum Triglyme & Ligand Recovery Column) exchanges 0.14 MWth thermal duty @ 145°C"
+    },
+    {
+      "id": "E-PWR-C-401",
+      "source": "UTIL-ELEC",
+      "target": "C-401",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "5 kWe",
+      "detail": "C-401 (Vacuum Triglyme & Ligand Recovery Column) draws 5 kWe"
+    },
+    {
+      "id": "E-COOL-E-401",
+      "source": "E-401",
+      "target": "UTIL-COOLING",
+      "relation": "HEAT_OUT",
+      "layer": "ENERGY_DUTY",
+      "label": "0.13 MWth",
+      "detail": "E-401 (Solvent Recovery Overhead Condenser) rejects 0.13 MWth heat @ 42°C"
+    },
+    {
+      "id": "E-HEAT-C-402",
+      "source": "UTIL-HEAT",
+      "target": "C-402",
+      "relation": "HEAT_IN",
+      "layer": "ENERGY_DUTY",
+      "label": "0.08 MWth",
+      "detail": "C-402 (Hexane / Toluene Wash Solvent Column) exchanges 0.08 MWth thermal duty @ 92°C"
+    },
+    {
+      "id": "E-PWR-C-402",
+      "source": "UTIL-ELEC",
+      "target": "C-402",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "3 kWe",
+      "detail": "C-402 (Hexane / Toluene Wash Solvent Column) draws 3 kWe"
+    },
+    {
+      "id": "E-PWR-TK-401",
+      "source": "UTIL-ELEC",
+      "target": "TK-401",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "4 kWe",
+      "detail": "TK-401 (Anhydrous Recycled Solvent & 4A Dryer Farm) draws 4 kWe"
+    },
+    {
+      "id": "E-HEAT-CH-501",
+      "source": "UTIL-HEAT",
+      "target": "CH-501",
+      "relation": "HEAT_IN",
+      "layer": "ENERGY_DUTY",
+      "label": "0.03 MWth",
+      "detail": "CH-501 (Low-Temp Brine Chiller Skid (-20 °C)) exchanges 0.03 MWth thermal duty @ -20°C"
+    },
+    {
+      "id": "E-PWR-CH-501",
+      "source": "UTIL-ELEC",
+      "target": "CH-501",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "15 kWe",
+      "detail": "CH-501 (Low-Temp Brine Chiller Skid (-20 °C)) draws 15 kWe"
+    },
+    {
+      "id": "E-COOL-CT-501",
+      "source": "CT-501",
+      "target": "UTIL-COOLING",
+      "relation": "HEAT_OUT",
+      "layer": "ENERGY_DUTY",
+      "label": "0.25 MWth",
+      "detail": "CT-501 (Closed-Loop Cooling Tower & CW Skid) rejects 0.25 MWth heat @ 28°C"
+    },
+    {
+      "id": "E-PWR-CT-501",
+      "source": "UTIL-ELEC",
+      "target": "CT-501",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "5 kWe",
+      "detail": "CT-501 (Closed-Loop Cooling Tower & CW Skid) draws 5 kWe"
+    },
+    {
+      "id": "E-HEAT-V-501",
+      "source": "UTIL-HEAT",
+      "target": "V-501",
+      "relation": "HEAT_IN",
+      "layer": "ENERGY_DUTY",
+      "label": "0.02 MWth",
+      "detail": "V-501 (H₂ Vent Scrubber & Thermal Oxidizer) exchanges 0.02 MWth thermal duty @ 180°C"
+    },
+    {
+      "id": "E-PWR-V-501",
+      "source": "UTIL-ELEC",
+      "target": "V-501",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "8 kWe",
+      "detail": "V-501 (H₂ Vent Scrubber & Thermal Oxidizer) draws 8 kWe"
+    },
+    {
+      "id": "E-PWR-V-601",
+      "source": "UTIL-ELEC",
+      "target": "V-601",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "14 kWe",
+      "detail": "V-601 (99.999% Argon Blanketing & Degassing Skid) draws 14 kWe"
+    },
+    {
+      "id": "E-PWR-SWG-601",
+      "source": "UTIL-ELEC",
+      "target": "SWG-601",
+      "relation": "POWER_DRAW",
+      "layer": "ENERGY_DUTY",
+      "label": "129 kWe",
+      "detail": "SWG-601 (Class I Div 1 Pressurized E-House) draws 129 kWe"
+    },
+    {
+      "id": "E-MFLOW-S-01",
+      "source": "V-101",
+      "target": "P-101",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-01",
+      "label": "S-01 (0.3183 t/h)",
+      "detail": "Heated CuCl₂·2H₂O / Dual-Amine Triglyme Feed (45 °C) · 0.3183 t/h @ 45°C, 1.3 bara (Liquid, 0.05 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-02",
+      "source": "V-102",
+      "target": "P-102",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-02",
+      "label": "S-02 (0.1183 t/h)",
+      "detail": "Heated 2.0 M NaBH₄ / Dual-Amine Triglyme Feed (45 °C) · 0.1183 t/h @ 45°C, 1.3 bara (Liquid, 0.02 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-03",
+      "source": "P-101",
+      "target": "R-201",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-03",
+      "label": "S-03 (0.3183 t/h)",
+      "detail": "Rapid-Addition Cu(II) Solution (<5 min) to R-201 · 0.3183 t/h @ 45°C, 3.5 bara (Liquid, 0.05 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-04",
+      "source": "P-102",
+      "target": "R-201",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-04",
+      "label": "S-04 (0.1183 t/h)",
+      "detail": "Metered NaBH₄ Reducing Solution to R-201 · 0.1183 t/h @ 45°C, 3.2 bara (Liquid, 0.02 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-05",
+      "source": "R-201",
+      "target": "E-201",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-05",
+      "label": "S-05 (0.4366 t/h)",
+      "detail": "Reacted Dark-Brown Nano-Cu Colloid (40 °C) to Quench · 0.4366 t/h @ 40°C, 2.6 bara (Liquid, 0.07 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-06",
+      "source": "E-201",
+      "target": "V-202",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-06",
+      "label": "S-06 (0.4366 t/h)",
+      "detail": "Cryo-Quenched Nano-Cu Slurry (-10 °C) to V-202 · 0.4366 t/h @ -10°C, 2.2 bara (Liquid, 0.07 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-07",
+      "source": "V-202",
+      "target": "CF-301",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-07",
+      "label": "S-07 (0.4366 t/h)",
+      "detail": "Cold Stabilized Cu NP Slurry to Stage-1 Centrifuge · 0.4366 t/h @ -5°C, 2 bara (Liquid, 0.07 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-08",
+      "source": "CF-301",
+      "target": "C-401",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-08",
+      "label": "S-08 (0.4104 t/h)",
+      "detail": "Triglyme / Amine Supernatant to Vacuum Column C-401 · 0.4104 t/h @ 10°C, 1.8 bara (Hydrocarbon, 0.07 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-09",
+      "source": "CF-301",
+      "target": "M-301",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-09",
+      "label": "S-09 (0.0262 t/h)",
+      "detail": "Stage-1 Cu NP Cake to Ultrasonic Hexane/DCHA Wash · 0.0262 t/h @ 10°C, 1.5 bara (Liquid, 0 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-10",
+      "source": "M-301",
+      "target": "CF-302",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-10",
+      "label": "S-10 (0.4512 t/h)",
+      "detail": "Sonicated Hexane/DCHA Cu Slurry to Centrifuge CF-302 · 0.4512 t/h @ 18°C, 1.6 bara (Hydrocarbon, 0.1 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-11",
+      "source": "CF-302",
+      "target": "C-402",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-11",
+      "label": "S-11 (0.408 t/h)",
+      "detail": "Spent Hexane/DCHA Wash to Recovery Column C-402 · 0.408 t/h @ 20°C, 1.8 bara (Hydrocarbon, 0.09 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-12",
+      "source": "CF-302",
+      "target": "M-302",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-12",
+      "label": "S-12 (0.0175 t/h)",
+      "detail": "Washed Cu Cake to Stage-3 Toluene/DCHA/DI H₂O Extractor · 0.0175 t/h @ 18°C, 1.5 bara (Liquid, 0 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-13",
+      "source": "M-302",
+      "target": "CF-303",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-13",
+      "label": "S-13 (0.8341 t/h)",
+      "detail": "3-Phase Toluene/Aqueous/Cu Emulsion to CF-303 · 0.8341 t/h @ 20°C, 1.6 bara (Two-Phase, 0.14 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-14",
+      "source": "CF-303",
+      "target": "TK-301",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-14",
+      "label": "S-14 (0.0189 t/h)",
+      "detail": "Stabilized Cu NP Organic Ink (3.1 nm) to -5 °C TK-301 · 0.0189 t/h @ -5°C, 1.4 bara (Hydrocarbon, 0 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-15",
+      "source": "C-401",
+      "target": "E-401",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-15",
+      "label": "S-15 (0.3856 t/h)",
+      "detail": "Recovered Vacuum Triglyme Overhead to E-401 · 0.3856 t/h @ 145°C, 0.15 bara (Gas, 11.96 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-16",
+      "source": "E-401",
+      "target": "TK-401",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-16",
+      "label": "S-16 (0.3856 t/h)",
+      "detail": "Condensed Anhydrous Triglyme/Ligands to TK-401 · 0.3856 t/h @ 38°C, 1.5 bara (Hydrocarbon, 0.06 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-17",
+      "source": "TK-401",
+      "target": "V-101",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-17",
+      "label": "S-17 (0.3856 t/h)",
+      "detail": "Recycled Dry Triglyme / Solvents Back to V-101 · 0.3856 t/h @ 28°C, 2.5 bara (Hydrocarbon, 0.06 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-18",
+      "source": "C-402",
+      "target": "M-301",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-18",
+      "label": "S-18 (0.9792 t/h)",
+      "detail": "Recycled Hexane/Toluene Wash Solvent to M-301 · 0.9792 t/h @ 28°C, 2.4 bara (Hydrocarbon, 0.2 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-19",
+      "source": "CH-501",
+      "target": "E-201",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-19",
+      "label": "S-19 (4.3519 t/h)",
+      "detail": "Cryo Brine Supply (-20 °C) to Quench HX E-201 · 4.3519 t/h @ -20°C, 4 bara (Utility, 0.64 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-20",
+      "source": "CT-501",
+      "target": "E-401",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-20",
+      "label": "S-20 (21.3618 t/h)",
+      "detail": "Cooling Water Supply Header to E-401 / CH-501 · 21.3618 t/h @ 28°C, 4.2 bara (Utility, 1.48 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-21",
+      "source": "M-302",
+      "target": "V-501",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-21",
+      "label": "S-21 (2.162 t/h)",
+      "detail": "Argon-Diluted H₂ Off-Gas (<1% H₂) to Oxidizer V-501 · 2.162 t/h @ 25°C, 1.15 bara (Hydrogen, 8.65 m/s)"
+    },
+    {
+      "id": "E-MFLOW-S-22",
+      "source": "R-201",
+      "target": "PSV-201",
+      "relation": "MASS_FLOW",
+      "layer": "MASS_FLOW",
+      "streamId": "S-22",
+      "label": "S-22 (0 t/h)",
+      "detail": "Reactor R-201 H₂/Solvent Relief to PSV-201 · 0 t/h @ 65°C, 6.6 bara (Hydrogen, 0 m/s)"
+    }
+  ],
+  "caseComparison": [
+    {
+      "caseId": "TURNDOWN_50",
+      "label": "50% Turndown",
+      "massIn_tph": 0,
+      "massOut_tph": 0,
+      "heating_MW": 0.19,
+      "cooling_MW": 0.2,
+      "power_kW": 202,
+      "maxVel_ms": 6
+    },
+    {
+      "caseId": "NOMINAL",
+      "label": "100% Nominal",
+      "massIn_tph": 0,
+      "massOut_tph": 0,
+      "heating_MW": 0.35,
+      "cooling_MW": 0.37,
+      "power_kW": 283,
+      "maxVel_ms": 12
+    },
+    {
+      "caseId": "TURNUP_120",
+      "label": "120% Turnup",
+      "massIn_tph": 0,
+      "massOut_tph": 0,
+      "heating_MW": 0.41,
+      "cooling_MW": 0.45,
+      "power_kW": 315,
+      "maxVel_ms": 14.4
+    }
+  ],
+  "balance": {
+    "massIn_tph": 0,
+    "massOut_tph": 0,
+    "heating_MW": 0.34,
+    "cooling_MW": 0.37,
+    "netPower_kW": 283,
+    "maxTemp_C": 180,
+    "maxPress_bara": 10
+  },
+  "stats": {
+    "equipmentCount": 23,
+    "internalStreamCount": 22,
+    "opcCount": 0,
+    "nodeCount": 26,
+    "edgeCount": 51
+  }
+}

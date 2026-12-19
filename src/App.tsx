@@ -49,6 +49,8 @@ import {
 import { HMBView } from './components/HMBView';
 import { IfcDeliverablesView } from './components/IfcDeliverablesView';
 import { ParametricInspector } from './components/ParametricInspector';
+import { PfdAiView } from './components/PfdAiView';
+import { PidAiView } from './components/PidAiView';
 import { Plant3DViewer } from './components/Plant3DViewer';
 import { RevisionsView } from './components/RevisionsView';
 import { ScheduleHoursView } from './components/ScheduleHoursView';
@@ -76,10 +78,11 @@ import {
   Ruler,
   Server,
   ShieldAlert,
+  Sparkles,
   Workflow,
 } from 'lucide-react';
 
-type WorkspaceView = '3D' | 'PFD' | 'PID' | '2D' | 'PACKAGES' | 'HMB' | 'TEALCA' | 'IFC' | 'DOCS' | 'SCHEDULE' | 'REVIEWS' | 'COMPUTE' | 'REVISIONS';
+type WorkspaceView = '3D' | 'PFD' | 'PFD_AI' | 'PID' | 'PID_AI' | '2D' | 'PACKAGES' | 'HMB' | 'TEALCA' | 'IFC' | 'DOCS' | 'SCHEDULE' | 'REVIEWS' | 'COMPUTE' | 'REVISIONS';
 
 export function App() {
   const [plantId, setPlantId] = useState<PlantId>('BIOGAS_SAF');
@@ -204,12 +207,14 @@ export function App() {
   // Map each workflow view to its corresponding Perry's Review-Step
   const viewToReviewStepIdx: Record<Exclude<WorkspaceView, 'REVIEWS'>, number> = {
     PFD: 0,
+    PFD_AI: 0,
     DOCS: 0,
     SCHEDULE: 0,
     HMB: 1,
     COMPUTE: 1,
     TEALCA: 0,
     PID: 2,
+    PID_AI: 2,
     PACKAGES: 2,
     '3D': 3,
     '2D': 3,
@@ -324,7 +329,9 @@ export function App() {
   const navItems: { id: WorkspaceView; label: string; icon: React.ReactNode }[] = [
     { id: '3D', label: '3D Plant CAD', icon: <Box className="w-3.5 h-3.5" /> },
     { id: 'PFD', label: 'PFD', icon: <Workflow className="w-3.5 h-3.5" /> },
+    { id: 'PFD_AI', label: 'PFD-AI', icon: <Sparkles className="w-3.5 h-3.5" /> },
     { id: 'PID', label: 'P&ID', icon: <GitBranch className="w-3.5 h-3.5" /> },
+    { id: 'PID_AI', label: 'PID-AI', icon: <Sparkles className="w-3.5 h-3.5" /> },
     { id: '2D', label: '2D CAD', icon: <Ruler className="w-3.5 h-3.5" /> },
     { id: 'PACKAGES', label: 'Packages', icon: <Package className="w-3.5 h-3.5" /> },
     { id: 'HMB', label: 'HMB Cases', icon: <Activity className="w-3.5 h-3.5" /> },
@@ -736,6 +743,15 @@ export function App() {
               highlightPackage={highlightPackage}
             />
           )}
+          {activeView === 'PFD_AI' && (
+            <PfdAiView
+              model={model}
+              selectedId={selectedId}
+              selectedType={selectedType}
+              onSelectEquipment={selectEquipment}
+              onSelectStream={selectStream}
+            />
+          )}
           {activeView === 'PID' && (
             <SchematicView
               mode="PID"
@@ -745,6 +761,15 @@ export function App() {
               onSelectEquipment={selectEquipment}
               onSelectStream={selectStream}
               highlightPackage={highlightPackage}
+            />
+          )}
+          {activeView === 'PID_AI' && (
+            <PidAiView
+              model={model}
+              selectedId={selectedId}
+              selectedType={selectedType}
+              onSelectEquipment={selectEquipment}
+              onSelectStream={selectStream}
             />
           )}
           {activeView === '2D' && (

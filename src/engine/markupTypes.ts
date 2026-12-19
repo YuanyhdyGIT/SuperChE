@@ -280,7 +280,8 @@ export function exportCleanRedlinedPNG(
   svgEl: SVGSVGElement,
   filename: string,
   width = 1180,
-  height = 640
+  height = 640,
+  bgColor = '#070d19'
 ): void {
   const outW = width * 2;
   const outH = height * 2;
@@ -305,7 +306,7 @@ export function exportCleanRedlinedPNG(
     canvas.height = outH;
     const ctx = canvas.getContext('2d');
     if (ctx) {
-      ctx.fillStyle = '#070d19';
+      ctx.fillStyle = bgColor;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       const pngUrl = canvas.toDataURL('image/png');

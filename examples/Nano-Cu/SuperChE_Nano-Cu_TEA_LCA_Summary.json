@@ -1,0 +1,266 @@
+{
+  "plantId": "NANO_CU",
+  "plantCode": "Nano-Cu",
+  "primaryMetricLabel": "Levelized Cost of Nano-Cu",
+  "primaryMetricUnit": "$/kg Cu NP",
+  "primaryMetricGross": 281.85,
+  "primaryMetricNet": 281.85,
+  "mspAt10PctIRR_Gross": 303.92,
+  "mspAt10PctIRR_Net": 303.92,
+  "npvAt10Pct_MUSD": 9.1,
+  "secondaryMetricLabel": "Unit Cost per Gram vs. Ag/Au Nano-Ink",
+  "secondaryMetricValue": "$0.282 /g Cu NP (99.97% below $1,000/g Ag/Au benchmark — US 9,378,861 B2)",
+  "effectiveCapex_MUSD": 22.77,
+  "annualizedCapex_MUSD": 2.66,
+  "annualFixedOpex_MUSD": 1.14,
+  "annualVarOpex_MUSD": 5.47,
+  "annualCreditsRevenue_MUSD": 0,
+  "annualGrossRevenue_MUSD": 11.51,
+  "annualNetOperatingCF_MUSD": 4.19,
+  "crf": 0.1168,
+  "operatingHours_yr": 7884,
+  "annualPrimaryOutput": 32876,
+  "annualPrimaryOutputLabel": "32,876 kg/yr (100.1 kg/d)",
+  "annualCoProductText": "3.1 nm Cu(0) · 92% Solvent Recycle · Organic Ink (-5°C)",
+  "npv_MUSD": 13.1,
+  "irr_pct": 16.6,
+  "simplePayback_yr": 5.4,
+  "discountedPayback_yr": 7.4,
+  "costBreakdown": [
+    {
+      "id": "nabh4",
+      "label": "NaBH₄ Reducing Agent",
+      "annual_MUSD": 3.47,
+      "unitCost": 105.6,
+      "color": "#f97316"
+    },
+    {
+      "id": "capex",
+      "label": "Annualized CAPEX (ATEX Skid)",
+      "annual_MUSD": 2.66,
+      "unitCost": 80.92,
+      "color": "#3b82f6"
+    },
+    {
+      "id": "ligands",
+      "label": "Dual Ligands & Makeup Solvents",
+      "annual_MUSD": 1.05,
+      "unitCost": 31.9,
+      "color": "#ec4899"
+    },
+    {
+      "id": "fom",
+      "label": "Fixed O&M, QA/QC & Labor",
+      "annual_MUSD": 1.14,
+      "unitCost": 34.63,
+      "color": "#8b5cf6"
+    },
+    {
+      "id": "cucl2",
+      "label": "CuCl₂·2H₂O Precursor",
+      "annual_MUSD": 0.62,
+      "unitCost": 18.95,
+      "color": "#06b6d4"
+    },
+    {
+      "id": "util",
+      "label": "Power, Chiller, Argon & Brine",
+      "annual_MUSD": 0.32,
+      "unitCost": 9.85,
+      "color": "#eab308"
+    }
+  ],
+  "lcaMetricLabel": "Cradle-to-Gate Nano-Cu Carbon Intensity",
+  "lcaMetricUnit": "kgCO₂e/kg Cu",
+  "lcaMetricValue": 66.1,
+  "lcaBaselineValue": 195,
+  "ghgReduction_pct": 66.1,
+  "annualNetAbatement_ktCO2e": 4.24,
+  "abatementCost_USD_tCO2e": -4408,
+  "complianceBadge": "RoHS Lead-Free & ≥65% Lower CI vs. Silver Nanopaste",
+  "compliancePass": true,
+  "lcaBreakdown": [
+    {
+      "id": "prec",
+      "label": "CuCl₂ & NaBH₄ Precursors",
+      "value": 33,
+      "annual_ktCO2e": 1.084,
+      "color": "#f97316"
+    },
+    {
+      "id": "solv",
+      "label": "Makeup Ligands & Solvents",
+      "value": 5.6,
+      "annual_ktCO2e": 0.185,
+      "color": "#ec4899"
+    },
+    {
+      "id": "eng",
+      "label": "Chiller, Centrifuges & Steam",
+      "value": 19.2,
+      "annual_ktCO2e": 0.632,
+      "color": "#eab308"
+    },
+    {
+      "id": "emb",
+      "label": "Embodied Plant CAPEX",
+      "value": 8.3,
+      "annual_ktCO2e": 0.273,
+      "color": "#64748b"
+    }
+  ],
+  "cashFlows": [
+    {
+      "year": 0,
+      "cashFlow_MUSD": -22.77,
+      "cumCashFlow_MUSD": -22.77,
+      "cumDiscounted_MUSD": -22.77
+    },
+    {
+      "year": 1,
+      "cashFlow_MUSD": 4.19,
+      "cumCashFlow_MUSD": -18.58,
+      "cumDiscounted_MUSD": -18.89
+    },
+    {
+      "year": 2,
+      "cashFlow_MUSD": 4.19,
+      "cumCashFlow_MUSD": -14.39,
+      "cumDiscounted_MUSD": -15.3
+    },
+    {
+      "year": 3,
+      "cashFlow_MUSD": 4.19,
+      "cumCashFlow_MUSD": -10.2,
+      "cumDiscounted_MUSD": -11.97
+    },
+    {
+      "year": 4,
+      "cashFlow_MUSD": 4.19,
+      "cumCashFlow_MUSD": -6.01,
+      "cumDiscounted_MUSD": -8.89
+    },
+    {
+      "year": 5,
+      "cashFlow_MUSD": 4.19,
+      "cumCashFlow_MUSD": -1.82,
+      "cumDiscounted_MUSD": -6.04
+    },
+    {
+      "year": 6,
+      "cashFlow_MUSD": 4.19,
+      "cumCashFlow_MUSD": 2.37,
+      "cumDiscounted_MUSD": -3.4
+    },
+    {
+      "year": 7,
+      "cashFlow_MUSD": 4.19,
+      "cumCashFlow_MUSD": 6.56,
+      "cumDiscounted_MUSD": -0.95
+    },
+    {
+      "year": 8,
+      "cashFlow_MUSD": 4.19,
+      "cumCashFlow_MUSD": 10.75,
+      "cumDiscounted_MUSD": 1.31
+    },
+    {
+      "year": 9,
+      "cashFlow_MUSD": 4.19,
+      "cumCashFlow_MUSD": 14.94,
+      "cumDiscounted_MUSD": 3.41
+    },
+    {
+      "year": 10,
+      "cashFlow_MUSD": 4.19,
+      "cumCashFlow_MUSD": 19.13,
+      "cumDiscounted_MUSD": 5.35
+    },
+    {
+      "year": 11,
+      "cashFlow_MUSD": 4.19,
+      "cumCashFlow_MUSD": 23.32,
+      "cumDiscounted_MUSD": 7.15
+    },
+    {
+      "year": 12,
+      "cashFlow_MUSD": 4.19,
+      "cumCashFlow_MUSD": 27.52,
+      "cumDiscounted_MUSD": 8.81
+    },
+    {
+      "year": 13,
+      "cashFlow_MUSD": 4.19,
+      "cumCashFlow_MUSD": 31.71,
+      "cumDiscounted_MUSD": 10.35
+    },
+    {
+      "year": 14,
+      "cashFlow_MUSD": 4.19,
+      "cumCashFlow_MUSD": 35.9,
+      "cumDiscounted_MUSD": 11.78
+    },
+    {
+      "year": 15,
+      "cashFlow_MUSD": 4.19,
+      "cumCashFlow_MUSD": 40.09,
+      "cumDiscounted_MUSD": 13.1
+    }
+  ],
+  "sensitivity": [
+    {
+      "parameter": "CAPEX / TIC (±25%)",
+      "lowLabel": "-25% CAPEX",
+      "highLabel": "+25% CAPEX",
+      "lowMetric": 252.97,
+      "highMetric": 310.72,
+      "baseMetric": 281.85,
+      "swing": 57.75
+    },
+    {
+      "parameter": "NaBH₄ Reagent Price (±25%)",
+      "lowLabel": "$36/kg",
+      "highLabel": "$60/kg",
+      "lowMetric": 255.45,
+      "highMetric": 308.25,
+      "baseMetric": 281.85,
+      "swing": 52.8
+    },
+    {
+      "parameter": "Capacity Factor (±10% abs)",
+      "lowLabel": "98% CF",
+      "highLabel": "80% CF",
+      "lowMetric": 272.42,
+      "highMetric": 296.29,
+      "baseMetric": 281.85,
+      "swing": 23.87
+    },
+    {
+      "parameter": "WACC / Discount Rate (±25%)",
+      "lowLabel": "6% WACC",
+      "highLabel": "10% WACC",
+      "lowMetric": 272.24,
+      "highMetric": 291.99,
+      "baseMetric": 281.85,
+      "swing": 19.75
+    },
+    {
+      "parameter": "Fixed O&M % CAPEX (±25%)",
+      "lowLabel": "3.8%/yr",
+      "highLabel": "6.3%/yr",
+      "lowMetric": 273.19,
+      "highMetric": 290.51,
+      "baseMetric": 281.85,
+      "swing": 17.32
+    },
+    {
+      "parameter": "Electricity Price (±25%)",
+      "lowLabel": "$56.3/MWh",
+      "highLabel": "$93.8/MWh",
+      "lowMetric": 281.27,
+      "highMetric": 282.43,
+      "baseMetric": 281.85,
+      "swing": 1.16
+    }
+  ]
+}

@@ -1,0 +1,766 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PlantModel xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" SchemaVersion="4.1.1" OriginatingSystem="SuperChE Digital Plant Platform" ProjectName="SuperChE_CO2_Capture_CCUS" Date="2026-12-19" Time="17:44:07">
+  <PlantInformation SchemaVersion="4.1.1" OriginatingSystem="SuperChE" Date="2026-12-19" Time="17:44:07" Is3D="no" Units="Metre">
+    <UnitsOfMeasure Distance="Millimetre" Pressure="Bar" Temperature="DegreeCelsius" />
+  </PlantInformation>
+  <Equipment ID="EQ_F-101" TagName="F-101" ComponentName="Ambient Air Intake Prefilter Bank" ComponentClass="HorizontalVessel" ComponentClassURI="http://data.posccaesar.org/rdl/HorizontalVessel">
+    <Position>
+      <Location X="70" Y="220" Z="0" />
+    </Position>
+    <GenericAttributes Number="7" Set="DexpiAttributes">
+      <GenericAttribute Name="SubPackage" Value="AIR_CONTACT" Format="string" />
+      <GenericAttribute Name="MaterialOfConstruction" Value="Galv. Steel / HEPA" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignPressure_bara" Value="1.5" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignTemperature_C" Value="60" Format="string" />
+      <GenericAttribute Name="ThermalDuty_MW" Value="0" Format="string" />
+      <GenericAttribute Name="ShaftPower_kW" Value="0" Format="string" />
+      <GenericAttribute Name="GoverningCase" Value="TURNUP_120" Format="string" />
+    </GenericAttributes>
+    <Nozzle ID="NOZ_F-101_N1" TagName="F-101-N1" ComponentClass="Nozzle" />
+    <Nozzle ID="NOZ_F-101_N2" TagName="F-101-N2" ComponentClass="Nozzle" />
+  </Equipment>
+  <Equipment ID="EQ_B-101" TagName="B-101" ComponentName="Air Contactor Axial Fan Array" ComponentClass="CentrifugalBlower" ComponentClassURI="http://data.posccaesar.org/rdl/CentrifugalBlower">
+    <Position>
+      <Location X="170" Y="220" Z="0" />
+    </Position>
+    <GenericAttributes Number="7" Set="DexpiAttributes">
+      <GenericAttribute Name="SubPackage" Value="AIR_CONTACT" Format="string" />
+      <GenericAttribute Name="MaterialOfConstruction" Value="FRP / Al-Mg Alloy" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignPressure_bara" Value="1.5" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignTemperature_C" Value="60" Format="string" />
+      <GenericAttribute Name="ThermalDuty_MW" Value="0" Format="string" />
+      <GenericAttribute Name="ShaftPower_kW" Value="545.8" Format="string" />
+      <GenericAttribute Name="GoverningCase" Value="TURNUP_120" Format="string" />
+    </GenericAttributes>
+    <Nozzle ID="NOZ_B-101_N1" TagName="B-101-N1" ComponentClass="Nozzle" />
+    <Nozzle ID="NOZ_B-101_N2" TagName="B-101-N2" ComponentClass="Nozzle" />
+  </Equipment>
+  <Equipment ID="EQ_A-101" TagName="A-101" ComponentName="TVSA Contactor Bank A (Adsorption)" ComponentClass="PackedColumn" ComponentClassURI="http://data.posccaesar.org/rdl/PackedColumn">
+    <Position>
+      <Location X="290" Y="145" Z="0" />
+    </Position>
+    <GenericAttributes Number="7" Set="DexpiAttributes">
+      <GenericAttribute Name="SubPackage" Value="AIR_CONTACT" Format="string" />
+      <GenericAttribute Name="MaterialOfConstruction" Value="SS304L / Solid Amine" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignPressure_bara" Value="2" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignTemperature_C" Value="130" Format="string" />
+      <GenericAttribute Name="ThermalDuty_MW" Value="0" Format="string" />
+      <GenericAttribute Name="ShaftPower_kW" Value="0" Format="string" />
+      <GenericAttribute Name="GoverningCase" Value="NOMINAL" Format="string" />
+    </GenericAttributes>
+    <Nozzle ID="NOZ_A-101_N1" TagName="A-101-N1" ComponentClass="Nozzle" />
+    <Nozzle ID="NOZ_A-101_N2" TagName="A-101-N2" ComponentClass="Nozzle" />
+    <Nozzle ID="NOZ_A-101_N3" TagName="A-101-N3" ComponentClass="Nozzle" />
+    <Nozzle ID="NOZ_A-101_N4" TagName="A-101-N4" ComponentClass="Nozzle" />
+    <Nozzle ID="NOZ_A-101_N5" TagName="A-101-N5" ComponentClass="Nozzle" />
+  </Equipment>
+  <Equipment ID="EQ_A-102" TagName="A-102" ComponentName="TVSA Contactor Bank B (Desorption)" ComponentClass="PackedColumn" ComponentClassURI="http://data.posccaesar.org/rdl/PackedColumn">
+    <Position>
+      <Location X="290" Y="255" Z="0" />
+    </Position>
+    <GenericAttributes Number="7" Set="DexpiAttributes">
+      <GenericAttribute Name="SubPackage" Value="AIR_CONTACT" Format="string" />
+      <GenericAttribute Name="MaterialOfConstruction" Value="SS316L / Solid Amine" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignPressure_bara" Value="2.5" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignTemperature_C" Value="135" Format="string" />
+      <GenericAttribute Name="ThermalDuty_MW" Value="9.26" Format="string" />
+      <GenericAttribute Name="ShaftPower_kW" Value="0" Format="string" />
+      <GenericAttribute Name="GoverningCase" Value="TURNUP_120" Format="string" />
+    </GenericAttributes>
+    <Nozzle ID="NOZ_A-102_N1" TagName="A-102-N1" ComponentClass="Nozzle" />
+    <Nozzle ID="NOZ_A-102_N2" TagName="A-102-N2" ComponentClass="Nozzle" />
+    <Nozzle ID="NOZ_A-102_N3" TagName="A-102-N3" ComponentClass="Nozzle" />
+    <Nozzle ID="NOZ_A-102_N4" TagName="A-102-N4" ComponentClass="Nozzle" />
+    <Nozzle ID="NOZ_A-102_N5" TagName="A-102-N5" ComponentClass="Nozzle" />
+  </Equipment>
+  <Equipment ID="EQ_A-103" TagName="A-103" ComponentName="TVSA Contactor Bank C (Cool/Purge)" ComponentClass="PackedColumn" ComponentClassURI="http://data.posccaesar.org/rdl/PackedColumn">
+    <Position>
+      <Location X="290" Y="365" Z="0" />
+    </Position>
+    <GenericAttributes Number="7" Set="DexpiAttributes">
+      <GenericAttribute Name="SubPackage" Value="AIR_CONTACT" Format="string" />
+      <GenericAttribute Name="MaterialOfConstruction" Value="SS304L / Solid Amine" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignPressure_bara" Value="2" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignTemperature_C" Value="130" Format="string" />
+      <GenericAttribute Name="ThermalDuty_MW" Value="2.31" Format="string" />
+      <GenericAttribute Name="ShaftPower_kW" Value="0" Format="string" />
+      <GenericAttribute Name="GoverningCase" Value="TURNUP_120" Format="string" />
+    </GenericAttributes>
+    <Nozzle ID="NOZ_A-103_N1" TagName="A-103-N1" ComponentClass="Nozzle" />
+    <Nozzle ID="NOZ_A-103_N2" TagName="A-103-N2" ComponentClass="Nozzle" />
+    <Nozzle ID="NOZ_A-103_N3" TagName="A-103-N3" ComponentClass="Nozzle" />
+    <Nozzle ID="NOZ_A-103_N4" TagName="A-103-N4" ComponentClass="Nozzle" />
+    <Nozzle ID="NOZ_A-103_N5" TagName="A-103-N5" ComponentClass="Nozzle" />
+  </Equipment>
+  <Equipment ID="EQ_E-201" TagName="E-201" ComponentName="Desorption Overhead Steam Condenser" ComponentClass="PlateHeatExchanger" ComponentClassURI="http://data.posccaesar.org/rdl/PlateHeatExchanger">
+    <Position>
+      <Location X="430" Y="255" Z="0" />
+    </Position>
+    <GenericAttributes Number="7" Set="DexpiAttributes">
+      <GenericAttribute Name="SubPackage" Value="VACUUM_DESORB" Format="string" />
+      <GenericAttribute Name="MaterialOfConstruction" Value="SS316L Plate/Tube" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignPressure_bara" Value="3.5" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignTemperature_C" Value="130" Format="string" />
+      <GenericAttribute Name="ThermalDuty_MW" Value="5.09" Format="string" />
+      <GenericAttribute Name="ShaftPower_kW" Value="0" Format="string" />
+      <GenericAttribute Name="GoverningCase" Value="TURNUP_120" Format="string" />
+    </GenericAttributes>
+    <Nozzle ID="NOZ_E-201_N1" TagName="E-201-N1" ComponentClass="Nozzle" />
+    <Nozzle ID="NOZ_E-201_N2" TagName="E-201-N2" ComponentClass="Nozzle" />
+    <Nozzle ID="NOZ_E-201_N3" TagName="E-201-N3" ComponentClass="Nozzle" />
+    <Nozzle ID="NOZ_E-201_N4" TagName="E-201-N4" ComponentClass="Nozzle" />
+  </Equipment>
+  <Equipment ID="EQ_V-201" TagName="V-201" ComponentName="Atmospheric Water / CO₂ KO Drum" ComponentClass="HorizontalVessel" ComponentClassURI="http://data.posccaesar.org/rdl/HorizontalVessel">
+    <Position>
+      <Location X="535" Y="255" Z="0" />
+    </Position>
+    <GenericAttributes Number="7" Set="DexpiAttributes">
+      <GenericAttribute Name="SubPackage" Value="VACUUM_DESORB" Format="string" />
+      <GenericAttribute Name="MaterialOfConstruction" Value="SS316L" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignPressure_bara" Value="3.5" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignTemperature_C" Value="120" Format="string" />
+      <GenericAttribute Name="ThermalDuty_MW" Value="0" Format="string" />
+      <GenericAttribute Name="ShaftPower_kW" Value="0" Format="string" />
+      <GenericAttribute Name="GoverningCase" Value="TURNUP_120" Format="string" />
+    </GenericAttributes>
+    <Nozzle ID="NOZ_V-201_N1" TagName="V-201-N1" ComponentClass="Nozzle" />
+    <Nozzle ID="NOZ_V-201_N2" TagName="V-201-N2" ComponentClass="Nozzle" />
+  </Equipment>
+  <Equipment ID="EQ_VP-201" TagName="VP-201" ComponentName="Dry Screw Vacuum Pump Skid (0.20b)" ComponentClass="CentrifugalCompressor" ComponentClassURI="http://data.posccaesar.org/rdl/CentrifugalCompressor">
+    <Position>
+      <Location X="645" Y="255" Z="0" />
+    </Position>
+    <GenericAttributes Number="7" Set="DexpiAttributes">
+      <GenericAttribute Name="SubPackage" Value="VACUUM_DESORB" Format="string" />
+      <GenericAttribute Name="MaterialOfConstruction" Value="SS316L / PTFE Coat" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignPressure_bara" Value="5" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignTemperature_C" Value="130" Format="string" />
+      <GenericAttribute Name="ThermalDuty_MW" Value="0" Format="string" />
+      <GenericAttribute Name="ShaftPower_kW" Value="525" Format="string" />
+      <GenericAttribute Name="GoverningCase" Value="TURNUP_120" Format="string" />
+    </GenericAttributes>
+    <Nozzle ID="NOZ_VP-201_N1" TagName="VP-201-N1" ComponentClass="Nozzle" />
+    <Nozzle ID="NOZ_VP-201_N2" TagName="VP-201-N2" ComponentClass="Nozzle" />
+  </Equipment>
+  <Equipment ID="EQ_E-202" TagName="E-202" ComponentName="Vacuum Discharge Aftercooler" ComponentClass="PlateHeatExchanger" ComponentClassURI="http://data.posccaesar.org/rdl/PlateHeatExchanger">
+    <Position>
+      <Location X="745" Y="255" Z="0" />
+    </Position>
+    <GenericAttributes Number="7" Set="DexpiAttributes">
+      <GenericAttribute Name="SubPackage" Value="VACUUM_DESORB" Format="string" />
+      <GenericAttribute Name="MaterialOfConstruction" Value="SS316L" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignPressure_bara" Value="5" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignTemperature_C" Value="130" Format="string" />
+      <GenericAttribute Name="ThermalDuty_MW" Value="0.39" Format="string" />
+      <GenericAttribute Name="ShaftPower_kW" Value="0" Format="string" />
+      <GenericAttribute Name="GoverningCase" Value="TURNUP_120" Format="string" />
+    </GenericAttributes>
+    <Nozzle ID="NOZ_E-202_N1" TagName="E-202-N1" ComponentClass="Nozzle" />
+    <Nozzle ID="NOZ_E-202_N2" TagName="E-202-N2" ComponentClass="Nozzle" />
+    <Nozzle ID="NOZ_E-202_N3" TagName="E-202-N3" ComponentClass="Nozzle" />
+    <Nozzle ID="NOZ_E-202_N4" TagName="E-202-N4" ComponentClass="Nozzle" />
+  </Equipment>
+  <Equipment ID="EQ_HP-301" TagName="HP-301" ComponentName="High-Temp Heat Pump (105 °C, COP 2.8)" ComponentClass="HeatPumpPackage" ComponentClassURI="http://data.posccaesar.org/rdl/HeatPumpPackage">
+    <Position>
+      <Location X="430" Y="95" Z="0" />
+    </Position>
+    <GenericAttributes Number="7" Set="DexpiAttributes">
+      <GenericAttribute Name="SubPackage" Value="THERMAL_HP" Format="string" />
+      <GenericAttribute Name="MaterialOfConstruction" Value="Duplex SS / CS" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignPressure_bara" Value="12" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignTemperature_C" Value="145" Format="string" />
+      <GenericAttribute Name="ThermalDuty_MW" Value="8.33" Format="string" />
+      <GenericAttribute Name="ShaftPower_kW" Value="2976.2" Format="string" />
+      <GenericAttribute Name="GoverningCase" Value="TURNUP_120" Format="string" />
+    </GenericAttributes>
+    <Nozzle ID="NOZ_HP-301_N1" TagName="HP-301-N1" ComponentClass="Nozzle" />
+    <Nozzle ID="NOZ_HP-301_N2" TagName="HP-301-N2" ComponentClass="Nozzle" />
+  </Equipment>
+  <Equipment ID="EQ_BLR-301" TagName="BLR-301" ComponentName="Auxiliary LP Steam / Trim Boiler" ComponentClass="SteamBoiler" ComponentClassURI="http://data.posccaesar.org/rdl/SteamBoiler">
+    <Position>
+      <Location X="560" Y="95" Z="0" />
+    </Position>
+    <GenericAttributes Number="7" Set="DexpiAttributes">
+      <GenericAttribute Name="SubPackage" Value="THERMAL_HP" Format="string" />
+      <GenericAttribute Name="MaterialOfConstruction" Value="SA-516 Gr.70 CS" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignPressure_bara" Value="6" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignTemperature_C" Value="165" Format="string" />
+      <GenericAttribute Name="ThermalDuty_MW" Value="0.93" Format="string" />
+      <GenericAttribute Name="ShaftPower_kW" Value="0" Format="string" />
+      <GenericAttribute Name="GoverningCase" Value="TURNUP_120" Format="string" />
+    </GenericAttributes>
+    <Nozzle ID="NOZ_BLR-301_N1" TagName="BLR-301-N1" ComponentClass="Nozzle" />
+    <Nozzle ID="NOZ_BLR-301_N2" TagName="BLR-301-N2" ComponentClass="Nozzle" />
+  </Equipment>
+  <Equipment ID="EQ_TK-301" TagName="TK-301" ComponentName="Hot Water Thermal Storage (TES)" ComponentClass="FixedRoofTank" ComponentClassURI="http://data.posccaesar.org/rdl/FixedRoofTank">
+    <Position>
+      <Location X="685" Y="95" Z="0" />
+    </Position>
+    <GenericAttributes Number="7" Set="DexpiAttributes">
+      <GenericAttribute Name="SubPackage" Value="THERMAL_HP" Format="string" />
+      <GenericAttribute Name="MaterialOfConstruction" Value="SS304L Insulated" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignPressure_bara" Value="3" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignTemperature_C" Value="120" Format="string" />
+      <GenericAttribute Name="ThermalDuty_MW" Value="0" Format="string" />
+      <GenericAttribute Name="ShaftPower_kW" Value="0" Format="string" />
+      <GenericAttribute Name="GoverningCase" Value="NOMINAL" Format="string" />
+    </GenericAttributes>
+    <Nozzle ID="NOZ_TK-301_N1" TagName="TK-301-N1" ComponentClass="Nozzle" />
+    <Nozzle ID="NOZ_TK-301_N2" TagName="TK-301-N2" ComponentClass="Nozzle" />
+  </Equipment>
+  <Equipment ID="EQ_E-301" TagName="E-301" ComponentName="Sorbent Bed Thermal Manifold HX" ComponentClass="KettleReboiler" ComponentClassURI="http://data.posccaesar.org/rdl/KettleReboiler">
+    <Position>
+      <Location X="430" Y="170" Z="0" />
+    </Position>
+    <GenericAttributes Number="7" Set="DexpiAttributes">
+      <GenericAttribute Name="SubPackage" Value="THERMAL_HP" Format="string" />
+      <GenericAttribute Name="MaterialOfConstruction" Value="SS316L" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignPressure_bara" Value="6" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignTemperature_C" Value="145" Format="string" />
+      <GenericAttribute Name="ThermalDuty_MW" Value="9.26" Format="string" />
+      <GenericAttribute Name="ShaftPower_kW" Value="0" Format="string" />
+      <GenericAttribute Name="GoverningCase" Value="TURNUP_120" Format="string" />
+    </GenericAttributes>
+    <Nozzle ID="NOZ_E-301_N1" TagName="E-301-N1" ComponentClass="Nozzle" />
+    <Nozzle ID="NOZ_E-301_N2" TagName="E-301-N2" ComponentClass="Nozzle" />
+  </Equipment>
+  <Equipment ID="EQ_K-401" TagName="K-401" ComponentName="Multi-Stage CO₂ Compressor" ComponentClass="CentrifugalCompressor" ComponentClassURI="http://data.posccaesar.org/rdl/CentrifugalCompressor">
+    <Position>
+      <Location X="855" Y="255" Z="0" />
+    </Position>
+    <GenericAttributes Number="7" Set="DexpiAttributes">
+      <GenericAttribute Name="SubPackage" Value="CO2_PURIFY" Format="string" />
+      <GenericAttribute Name="MaterialOfConstruction" Value="SS316L / 17-4PH" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignPressure_bara" Value="98" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignTemperature_C" Value="155" Format="string" />
+      <GenericAttribute Name="ThermalDuty_MW" Value="0" Format="string" />
+      <GenericAttribute Name="ShaftPower_kW" Value="450" Format="string" />
+      <GenericAttribute Name="GoverningCase" Value="TURNUP_120" Format="string" />
+    </GenericAttributes>
+    <Nozzle ID="NOZ_K-401_N1" TagName="K-401-N1" ComponentClass="Nozzle" />
+    <Nozzle ID="NOZ_K-401_N2" TagName="K-401-N2" ComponentClass="Nozzle" />
+  </Equipment>
+  <Equipment ID="EQ_D-401" TagName="D-401" ComponentName="Mol-Sieve CO₂ Dryer (&lt;30 ppmv H₂O)" ComponentClass="AdsorptionDryer" ComponentClassURI="http://data.posccaesar.org/rdl/AdsorptionDryer">
+    <Position>
+      <Location X="965" Y="255" Z="0" />
+    </Position>
+    <GenericAttributes Number="7" Set="DexpiAttributes">
+      <GenericAttribute Name="SubPackage" Value="CO2_PURIFY" Format="string" />
+      <GenericAttribute Name="MaterialOfConstruction" Value="SA-516 Gr.70 / 3A" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignPressure_bara" Value="98" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignTemperature_C" Value="65" Format="string" />
+      <GenericAttribute Name="ThermalDuty_MW" Value="0" Format="string" />
+      <GenericAttribute Name="ShaftPower_kW" Value="0" Format="string" />
+      <GenericAttribute Name="GoverningCase" Value="TURNUP_120" Format="string" />
+    </GenericAttributes>
+    <Nozzle ID="NOZ_D-401_N1" TagName="D-401-N1" ComponentClass="Nozzle" />
+    <Nozzle ID="NOZ_D-401_N2" TagName="D-401-N2" ComponentClass="Nozzle" />
+  </Equipment>
+  <Equipment ID="EQ_U-401" TagName="P-401" ComponentName="Dense-Phase CO₂ Export Pump (150b)" ComponentClass="CentrifugalPump" ComponentClassURI="http://data.posccaesar.org/rdl/CentrifugalPump">
+    <Position>
+      <Location X="1065" Y="255" Z="0" />
+    </Position>
+    <GenericAttributes Number="7" Set="DexpiAttributes">
+      <GenericAttribute Name="SubPackage" Value="CO2_PURIFY" Format="string" />
+      <GenericAttribute Name="MaterialOfConstruction" Value="Duplex 2205" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignPressure_bara" Value="173" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignTemperature_C" Value="75" Format="string" />
+      <GenericAttribute Name="ThermalDuty_MW" Value="0" Format="string" />
+      <GenericAttribute Name="ShaftPower_kW" Value="66.7" Format="string" />
+      <GenericAttribute Name="GoverningCase" Value="TURNUP_120" Format="string" />
+    </GenericAttributes>
+    <Nozzle ID="NOZ_U-401_N1" TagName="P-401-N1" ComponentClass="Nozzle" />
+    <Nozzle ID="NOZ_U-401_N2" TagName="P-401-N2" ComponentClass="Nozzle" />
+  </Equipment>
+  <Equipment ID="EQ_V-402" TagName="V-402" ComponentName="CO₂ Export Surge Drum / Bullets" ComponentClass="HorizontalVessel" ComponentClassURI="http://data.posccaesar.org/rdl/HorizontalVessel">
+    <Position>
+      <Location X="1150" Y="255" Z="0" />
+    </Position>
+    <GenericAttributes Number="7" Set="DexpiAttributes">
+      <GenericAttribute Name="SubPackage" Value="CO2_PURIFY" Format="string" />
+      <GenericAttribute Name="MaterialOfConstruction" Value="LTCS SA-333 Gr.6" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignPressure_bara" Value="173" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignTemperature_C" Value="50" Format="string" />
+      <GenericAttribute Name="ThermalDuty_MW" Value="0" Format="string" />
+      <GenericAttribute Name="ShaftPower_kW" Value="0" Format="string" />
+      <GenericAttribute Name="GoverningCase" Value="SAFETY_FIRE" Format="string" />
+    </GenericAttributes>
+    <Nozzle ID="NOZ_V-402_N1" TagName="V-402-N1" ComponentClass="Nozzle" />
+    <Nozzle ID="NOZ_V-402_N2" TagName="V-402-N2" ComponentClass="Nozzle" />
+  </Equipment>
+  <Equipment ID="EQ_PSV-401" TagName="PSV-401" ComponentName="CO₂ Train Safety Relief Valve" ComponentClass="SpringLoadedSafetyValve" ComponentClassURI="http://data.posccaesar.org/rdl/SpringLoadedSafetyValve">
+    <Position>
+      <Location X="855" Y="160" Z="0" />
+    </Position>
+    <GenericAttributes Number="7" Set="DexpiAttributes">
+      <GenericAttribute Name="SubPackage" Value="CO2_PURIFY" Format="string" />
+      <GenericAttribute Name="MaterialOfConstruction" Value="SS316L / Inconel" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignPressure_bara" Value="165" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignTemperature_C" Value="140" Format="string" />
+      <GenericAttribute Name="ThermalDuty_MW" Value="0" Format="string" />
+      <GenericAttribute Name="ShaftPower_kW" Value="0" Format="string" />
+      <GenericAttribute Name="GoverningCase" Value="SAFETY_FIRE" Format="string" />
+    </GenericAttributes>
+    <Nozzle ID="NOZ_PSV-401_N1" TagName="PSV-401-N1" ComponentClass="Nozzle" />
+    <Nozzle ID="NOZ_PSV-401_N2" TagName="PSV-401-N2" ComponentClass="Nozzle" />
+  </Equipment>
+  <Equipment ID="EQ_CT-501" TagName="CT-501" ComponentName="Induced-Draft Cooling Tower" ComponentClass="CoolingTower" ComponentClassURI="http://data.posccaesar.org/rdl/CoolingTower">
+    <Position>
+      <Location X="150" Y="520" Z="0" />
+    </Position>
+    <GenericAttributes Number="7" Set="DexpiAttributes">
+      <GenericAttribute Name="SubPackage" Value="COOLING_WATER" Format="string" />
+      <GenericAttribute Name="MaterialOfConstruction" Value="FRP Structural" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignPressure_bara" Value="1.5" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignTemperature_C" Value="55" Format="string" />
+      <GenericAttribute Name="ThermalDuty_MW" Value="6.26" Format="string" />
+      <GenericAttribute Name="ShaftPower_kW" Value="90.7" Format="string" />
+      <GenericAttribute Name="GoverningCase" Value="TURNUP_120" Format="string" />
+    </GenericAttributes>
+    <Nozzle ID="NOZ_CT-501_N1" TagName="CT-501-N1" ComponentClass="Nozzle" />
+    <Nozzle ID="NOZ_CT-501_N2" TagName="CT-501-N2" ComponentClass="Nozzle" />
+  </Equipment>
+  <Equipment ID="EQ_P-501" TagName="P-501" ComponentName="CW Circulation Pump Skid" ComponentClass="CentrifugalPump" ComponentClassURI="http://data.posccaesar.org/rdl/CentrifugalPump">
+    <Position>
+      <Location X="290" Y="520" Z="0" />
+    </Position>
+    <GenericAttributes Number="7" Set="DexpiAttributes">
+      <GenericAttribute Name="SubPackage" Value="COOLING_WATER" Format="string" />
+      <GenericAttribute Name="MaterialOfConstruction" Value="Cast Iron / SS Imp." Format="string" />
+      <GenericAttribute Name="UpperLimitDesignPressure_bara" Value="6.5" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignTemperature_C" Value="55" Format="string" />
+      <GenericAttribute Name="ThermalDuty_MW" Value="0" Format="string" />
+      <GenericAttribute Name="ShaftPower_kW" Value="56.4" Format="string" />
+      <GenericAttribute Name="GoverningCase" Value="TURNUP_120" Format="string" />
+    </GenericAttributes>
+    <Nozzle ID="NOZ_P-501_N1" TagName="P-501-N1" ComponentClass="Nozzle" />
+    <Nozzle ID="NOZ_P-501_N2" TagName="P-501-N2" ComponentClass="Nozzle" />
+  </Equipment>
+  <Equipment ID="EQ_TK-601" TagName="TK-601" ComponentName="Atmospheric Water Harvest Tank" ComponentClass="FixedRoofTank" ComponentClassURI="http://data.posccaesar.org/rdl/FixedRoofTank">
+    <Position>
+      <Location X="535" Y="495" Z="0" />
+    </Position>
+    <GenericAttributes Number="7" Set="DexpiAttributes">
+      <GenericAttribute Name="SubPackage" Value="UTILITIES_DAC" Format="string" />
+      <GenericAttribute Name="MaterialOfConstruction" Value="SS304L" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignPressure_bara" Value="1.5" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignTemperature_C" Value="60" Format="string" />
+      <GenericAttribute Name="ThermalDuty_MW" Value="0" Format="string" />
+      <GenericAttribute Name="ShaftPower_kW" Value="0" Format="string" />
+      <GenericAttribute Name="GoverningCase" Value="TURNUP_120" Format="string" />
+    </GenericAttributes>
+    <Nozzle ID="NOZ_TK-601_N1" TagName="TK-601-N1" ComponentClass="Nozzle" />
+    <Nozzle ID="NOZ_TK-601_N2" TagName="TK-601-N2" ComponentClass="Nozzle" />
+  </Equipment>
+  <Equipment ID="EQ_V-601" TagName="V-601" ComponentName="N₂ Purge &amp; Oxidation Guard Skid" ComponentClass="HorizontalVessel" ComponentClassURI="http://data.posccaesar.org/rdl/HorizontalVessel">
+    <Position>
+      <Location X="745" Y="495" Z="0" />
+    </Position>
+    <GenericAttributes Number="7" Set="DexpiAttributes">
+      <GenericAttribute Name="SubPackage" Value="UTILITIES_DAC" Format="string" />
+      <GenericAttribute Name="MaterialOfConstruction" Value="SA-516 Gr.70 CS" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignPressure_bara" Value="12" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignTemperature_C" Value="50" Format="string" />
+      <GenericAttribute Name="ThermalDuty_MW" Value="0" Format="string" />
+      <GenericAttribute Name="ShaftPower_kW" Value="12" Format="string" />
+      <GenericAttribute Name="GoverningCase" Value="SAFETY_COMP_TRIP" Format="string" />
+    </GenericAttributes>
+    <Nozzle ID="NOZ_V-601_N1" TagName="V-601-N1" ComponentClass="Nozzle" />
+    <Nozzle ID="NOZ_V-601_N2" TagName="V-601-N2" ComponentClass="Nozzle" />
+  </Equipment>
+  <Equipment ID="EQ_SWG-601" TagName="SWG-601" ComponentName="MV/LV Renewable Substation E-House" ComponentClass="ElectricalSubstation" ComponentClassURI="http://data.posccaesar.org/rdl/ElectricalSubstation">
+    <Position>
+      <Location X="980" Y="515" Z="0" />
+    </Position>
+    <GenericAttributes Number="7" Set="DexpiAttributes">
+      <GenericAttribute Name="SubPackage" Value="UTILITIES_DAC" Format="string" />
+      <GenericAttribute Name="MaterialOfConstruction" Value="NEMA 3R E-House" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignPressure_bara" Value="1" Format="string" />
+      <GenericAttribute Name="UpperLimitDesignTemperature_C" Value="45" Format="string" />
+      <GenericAttribute Name="ThermalDuty_MW" Value="0" Format="string" />
+      <GenericAttribute Name="ShaftPower_kW" Value="4710.8" Format="string" />
+      <GenericAttribute Name="GoverningCase" Value="TURNUP_120" Format="string" />
+    </GenericAttributes>
+    <Nozzle ID="NOZ_SWG-601_N1" TagName="SWG-601-N1" ComponentClass="Nozzle" />
+    <Nozzle ID="NOZ_SWG-601_N2" TagName="SWG-601-N2" ComponentClass="Nozzle" />
+  </Equipment>
+  <PipingNetworkSystem ID="PNS_S-01" TagName="300-AIR-600&quot;-CS150" ComponentClass="PipingNetworkSystem">
+    <GenericAttributes Number="6" Set="DexpiAttributes">
+      <GenericAttribute Name="StreamID" Value="S-01" Format="string" />
+      <GenericAttribute Name="NominalDiameter_in" Value="600" Format="string" />
+      <GenericAttribute Name="PipingClassCode" Value="CS150" Format="string" />
+      <GenericAttribute Name="FluidPhase" Value="Gas" Format="string" />
+      <GenericAttribute Name="OperatingTemp_C" Value="15" Format="string" />
+      <GenericAttribute Name="BatteryLimitTiePoint" Value="NONE" Format="string" />
+    </GenericAttributes>
+    <PipingNetworkSegment ID="SEG_S-01" ComponentClass="PipingNetworkSegment">
+      <Connection FromID="EQ_F-101" ToID="EQ_B-101" />
+      <CenterLine NumPoints="2">
+        <Coordinate X="70" Y="220" Z="0" />
+        <Coordinate X="170" Y="220" Z="0" />
+      </CenterLine>
+    </PipingNetworkSegment>
+  </PipingNetworkSystem>
+  <PipingNetworkSystem ID="PNS_S-02" TagName="300-AIR-600&quot;-CS150" ComponentClass="PipingNetworkSystem">
+    <GenericAttributes Number="6" Set="DexpiAttributes">
+      <GenericAttribute Name="StreamID" Value="S-02" Format="string" />
+      <GenericAttribute Name="NominalDiameter_in" Value="600" Format="string" />
+      <GenericAttribute Name="PipingClassCode" Value="CS150" Format="string" />
+      <GenericAttribute Name="FluidPhase" Value="Gas" Format="string" />
+      <GenericAttribute Name="OperatingTemp_C" Value="16" Format="string" />
+      <GenericAttribute Name="BatteryLimitTiePoint" Value="NONE" Format="string" />
+    </GenericAttributes>
+    <PipingNetworkSegment ID="SEG_S-02" ComponentClass="PipingNetworkSegment">
+      <Connection FromID="EQ_B-101" ToID="EQ_A-101" />
+      <CenterLine NumPoints="2">
+        <Coordinate X="170" Y="220" Z="0" />
+        <Coordinate X="290" Y="145" Z="0" />
+      </CenterLine>
+    </PipingNetworkSegment>
+  </PipingNetworkSystem>
+  <PipingNetworkSystem ID="PNS_S-03" TagName="300-CYC-24&quot;-SS316L-150" ComponentClass="PipingNetworkSystem">
+    <GenericAttributes Number="6" Set="DexpiAttributes">
+      <GenericAttribute Name="StreamID" Value="S-03" Format="string" />
+      <GenericAttribute Name="NominalDiameter_in" Value="24" Format="string" />
+      <GenericAttribute Name="PipingClassCode" Value="SS316L-150" Format="string" />
+      <GenericAttribute Name="FluidPhase" Value="Gas" Format="string" />
+      <GenericAttribute Name="OperatingTemp_C" Value="22" Format="string" />
+      <GenericAttribute Name="BatteryLimitTiePoint" Value="NONE" Format="string" />
+    </GenericAttributes>
+    <PipingNetworkSegment ID="SEG_S-03" ComponentClass="PipingNetworkSegment">
+      <Connection FromID="EQ_A-101" ToID="EQ_A-102" />
+      <CenterLine NumPoints="2">
+        <Coordinate X="290" Y="145" Z="0" />
+        <Coordinate X="290" Y="255" Z="0" />
+      </CenterLine>
+    </PipingNetworkSegment>
+  </PipingNetworkSystem>
+  <PipingNetworkSystem ID="PNS_S-04" TagName="300-CYC-14&quot;-SS316L-150" ComponentClass="PipingNetworkSystem">
+    <GenericAttributes Number="6" Set="DexpiAttributes">
+      <GenericAttribute Name="StreamID" Value="S-04" Format="string" />
+      <GenericAttribute Name="NominalDiameter_in" Value="14" Format="string" />
+      <GenericAttribute Name="PipingClassCode" Value="SS316L-150" Format="string" />
+      <GenericAttribute Name="FluidPhase" Value="Gas" Format="string" />
+      <GenericAttribute Name="OperatingTemp_C" Value="95" Format="string" />
+      <GenericAttribute Name="BatteryLimitTiePoint" Value="NONE" Format="string" />
+    </GenericAttributes>
+    <PipingNetworkSegment ID="SEG_S-04" ComponentClass="PipingNetworkSegment">
+      <Connection FromID="EQ_A-102" ToID="EQ_A-103" />
+      <CenterLine NumPoints="2">
+        <Coordinate X="290" Y="255" Z="0" />
+        <Coordinate X="290" Y="365" Z="0" />
+      </CenterLine>
+    </PipingNetworkSegment>
+  </PipingNetworkSystem>
+  <PipingNetworkSystem ID="PNS_S-05" TagName="300-DES-42&quot;-SS316L-150" ComponentClass="PipingNetworkSystem">
+    <GenericAttributes Number="6" Set="DexpiAttributes">
+      <GenericAttribute Name="StreamID" Value="S-05" Format="string" />
+      <GenericAttribute Name="NominalDiameter_in" Value="42" Format="string" />
+      <GenericAttribute Name="PipingClassCode" Value="SS316L-150" Format="string" />
+      <GenericAttribute Name="FluidPhase" Value="Gas" Format="string" />
+      <GenericAttribute Name="OperatingTemp_C" Value="95" Format="string" />
+      <GenericAttribute Name="BatteryLimitTiePoint" Value="TP-01" Format="string" />
+    </GenericAttributes>
+    <PipingNetworkSegment ID="SEG_S-05" ComponentClass="PipingNetworkSegment">
+      <Connection FromID="EQ_A-102" ToID="EQ_E-201" />
+      <CenterLine NumPoints="2">
+        <Coordinate X="290" Y="255" Z="0" />
+        <Coordinate X="430" Y="255" Z="0" />
+      </CenterLine>
+    </PipingNetworkSegment>
+  </PipingNetworkSystem>
+  <PipingNetworkSystem ID="PNS_S-06" TagName="300-DES-12&quot;-SS316L-150" ComponentClass="PipingNetworkSystem">
+    <GenericAttributes Number="6" Set="DexpiAttributes">
+      <GenericAttribute Name="StreamID" Value="S-06" Format="string" />
+      <GenericAttribute Name="NominalDiameter_in" Value="12" Format="string" />
+      <GenericAttribute Name="PipingClassCode" Value="SS316L-150" Format="string" />
+      <GenericAttribute Name="FluidPhase" Value="Two-Phase" Format="string" />
+      <GenericAttribute Name="OperatingTemp_C" Value="35" Format="string" />
+      <GenericAttribute Name="BatteryLimitTiePoint" Value="NONE" Format="string" />
+    </GenericAttributes>
+    <PipingNetworkSegment ID="SEG_S-06" ComponentClass="PipingNetworkSegment">
+      <Connection FromID="EQ_E-201" ToID="EQ_V-201" />
+      <CenterLine NumPoints="2">
+        <Coordinate X="430" Y="255" Z="0" />
+        <Coordinate X="535" Y="255" Z="0" />
+      </CenterLine>
+    </PipingNetworkSegment>
+  </PipingNetworkSystem>
+  <PipingNetworkSystem ID="PNS_S-07" TagName="300-CO2-24&quot;-SS316L-150" ComponentClass="PipingNetworkSystem">
+    <GenericAttributes Number="6" Set="DexpiAttributes">
+      <GenericAttribute Name="StreamID" Value="S-07" Format="string" />
+      <GenericAttribute Name="NominalDiameter_in" Value="24" Format="string" />
+      <GenericAttribute Name="PipingClassCode" Value="SS316L-150" Format="string" />
+      <GenericAttribute Name="FluidPhase" Value="Gas" Format="string" />
+      <GenericAttribute Name="OperatingTemp_C" Value="35" Format="string" />
+      <GenericAttribute Name="BatteryLimitTiePoint" Value="NONE" Format="string" />
+    </GenericAttributes>
+    <PipingNetworkSegment ID="SEG_S-07" ComponentClass="PipingNetworkSegment">
+      <Connection FromID="EQ_V-201" ToID="EQ_VP-201" />
+      <CenterLine NumPoints="2">
+        <Coordinate X="535" Y="255" Z="0" />
+        <Coordinate X="645" Y="255" Z="0" />
+      </CenterLine>
+      <PipingComponent ID="CV_PIC-202" TagName="PIC-202" ComponentClass="GlobeControlValve" />
+    </PipingNetworkSegment>
+  </PipingNetworkSystem>
+  <PipingNetworkSystem ID="PNS_S-08" TagName="300-H2O-3&quot;-SS304L-150" ComponentClass="PipingNetworkSystem">
+    <GenericAttributes Number="6" Set="DexpiAttributes">
+      <GenericAttribute Name="StreamID" Value="S-08" Format="string" />
+      <GenericAttribute Name="NominalDiameter_in" Value="3" Format="string" />
+      <GenericAttribute Name="PipingClassCode" Value="SS304L-150" Format="string" />
+      <GenericAttribute Name="FluidPhase" Value="Liquid" Format="string" />
+      <GenericAttribute Name="OperatingTemp_C" Value="35" Format="string" />
+      <GenericAttribute Name="BatteryLimitTiePoint" Value="TP-02" Format="string" />
+    </GenericAttributes>
+    <PipingNetworkSegment ID="SEG_S-08" ComponentClass="PipingNetworkSegment">
+      <Connection FromID="EQ_V-201" ToID="EQ_TK-601" />
+      <CenterLine NumPoints="2">
+        <Coordinate X="535" Y="255" Z="0" />
+        <Coordinate X="535" Y="495" Z="0" />
+      </CenterLine>
+      <PipingComponent ID="CV_LCV-201" TagName="LCV-201" ComponentClass="GlobeControlValve" />
+    </PipingNetworkSegment>
+  </PipingNetworkSystem>
+  <PipingNetworkSystem ID="PNS_S-09" TagName="300-CO2-10&quot;-SS316L-150" ComponentClass="PipingNetworkSystem">
+    <GenericAttributes Number="6" Set="DexpiAttributes">
+      <GenericAttribute Name="StreamID" Value="S-09" Format="string" />
+      <GenericAttribute Name="NominalDiameter_in" Value="10" Format="string" />
+      <GenericAttribute Name="PipingClassCode" Value="SS316L-150" Format="string" />
+      <GenericAttribute Name="FluidPhase" Value="Gas" Format="string" />
+      <GenericAttribute Name="OperatingTemp_C" Value="72" Format="string" />
+      <GenericAttribute Name="BatteryLimitTiePoint" Value="NONE" Format="string" />
+    </GenericAttributes>
+    <PipingNetworkSegment ID="SEG_S-09" ComponentClass="PipingNetworkSegment">
+      <Connection FromID="EQ_VP-201" ToID="EQ_E-202" />
+      <CenterLine NumPoints="2">
+        <Coordinate X="645" Y="255" Z="0" />
+        <Coordinate X="745" Y="255" Z="0" />
+      </CenterLine>
+    </PipingNetworkSegment>
+  </PipingNetworkSystem>
+  <PipingNetworkSystem ID="PNS_S-10" TagName="300-CO2-10&quot;-SS316L-150" ComponentClass="PipingNetworkSystem">
+    <GenericAttributes Number="6" Set="DexpiAttributes">
+      <GenericAttribute Name="StreamID" Value="S-10" Format="string" />
+      <GenericAttribute Name="NominalDiameter_in" Value="10" Format="string" />
+      <GenericAttribute Name="PipingClassCode" Value="SS316L-150" Format="string" />
+      <GenericAttribute Name="FluidPhase" Value="Gas" Format="string" />
+      <GenericAttribute Name="OperatingTemp_C" Value="38" Format="string" />
+      <GenericAttribute Name="BatteryLimitTiePoint" Value="TP-03" Format="string" />
+    </GenericAttributes>
+    <PipingNetworkSegment ID="SEG_S-10" ComponentClass="PipingNetworkSegment">
+      <Connection FromID="EQ_E-202" ToID="EQ_K-401" />
+      <CenterLine NumPoints="2">
+        <Coordinate X="745" Y="255" Z="0" />
+        <Coordinate X="855" Y="255" Z="0" />
+      </CenterLine>
+    </PipingNetworkSegment>
+  </PipingNetworkSystem>
+  <PipingNetworkSystem ID="PNS_S-11" TagName="300-CO2-2&quot;-SS316L-600" ComponentClass="PipingNetworkSystem">
+    <GenericAttributes Number="6" Set="DexpiAttributes">
+      <GenericAttribute Name="StreamID" Value="S-11" Format="string" />
+      <GenericAttribute Name="NominalDiameter_in" Value="2" Format="string" />
+      <GenericAttribute Name="PipingClassCode" Value="SS316L-600" Format="string" />
+      <GenericAttribute Name="FluidPhase" Value="Dense-Phase" Format="string" />
+      <GenericAttribute Name="OperatingTemp_C" Value="38" Format="string" />
+      <GenericAttribute Name="BatteryLimitTiePoint" Value="NONE" Format="string" />
+    </GenericAttributes>
+    <PipingNetworkSegment ID="SEG_S-11" ComponentClass="PipingNetworkSegment">
+      <Connection FromID="EQ_K-401" ToID="EQ_D-401" />
+      <CenterLine NumPoints="2">
+        <Coordinate X="855" Y="255" Z="0" />
+        <Coordinate X="965" Y="255" Z="0" />
+      </CenterLine>
+    </PipingNetworkSegment>
+  </PipingNetworkSystem>
+  <PipingNetworkSystem ID="PNS_S-12" TagName="300-CO2-2&quot;-SS316L-600" ComponentClass="PipingNetworkSystem">
+    <GenericAttributes Number="6" Set="DexpiAttributes">
+      <GenericAttribute Name="StreamID" Value="S-12" Format="string" />
+      <GenericAttribute Name="NominalDiameter_in" Value="2" Format="string" />
+      <GenericAttribute Name="PipingClassCode" Value="SS316L-600" Format="string" />
+      <GenericAttribute Name="FluidPhase" Value="Dense-Phase" Format="string" />
+      <GenericAttribute Name="OperatingTemp_C" Value="38" Format="string" />
+      <GenericAttribute Name="BatteryLimitTiePoint" Value="NONE" Format="string" />
+    </GenericAttributes>
+    <PipingNetworkSegment ID="SEG_S-12" ComponentClass="PipingNetworkSegment">
+      <Connection FromID="EQ_D-401" ToID="EQ_U-401" />
+      <CenterLine NumPoints="2">
+        <Coordinate X="965" Y="255" Z="0" />
+        <Coordinate X="1065" Y="255" Z="0" />
+      </CenterLine>
+    </PipingNetworkSegment>
+  </PipingNetworkSystem>
+  <PipingNetworkSystem ID="PNS_S-13" TagName="300-CO2-2&quot;-SS316L-900" ComponentClass="PipingNetworkSystem">
+    <GenericAttributes Number="6" Set="DexpiAttributes">
+      <GenericAttribute Name="StreamID" Value="S-13" Format="string" />
+      <GenericAttribute Name="NominalDiameter_in" Value="2" Format="string" />
+      <GenericAttribute Name="PipingClassCode" Value="SS316L-900" Format="string" />
+      <GenericAttribute Name="FluidPhase" Value="Dense-Phase" Format="string" />
+      <GenericAttribute Name="OperatingTemp_C" Value="38" Format="string" />
+      <GenericAttribute Name="BatteryLimitTiePoint" Value="NONE" Format="string" />
+    </GenericAttributes>
+    <PipingNetworkSegment ID="SEG_S-13" ComponentClass="PipingNetworkSegment">
+      <Connection FromID="EQ_U-401" ToID="EQ_V-402" />
+      <CenterLine NumPoints="2">
+        <Coordinate X="1065" Y="255" Z="0" />
+        <Coordinate X="1150" Y="255" Z="0" />
+      </CenterLine>
+      <PipingComponent ID="CV_ESDV-402" TagName="ESDV-402" ComponentClass="GlobeControlValve" />
+    </PipingNetworkSegment>
+  </PipingNetworkSystem>
+  <PipingNetworkSystem ID="PNS_S-14" TagName="300-RV-2&quot;-SS316L-600" ComponentClass="PipingNetworkSystem">
+    <GenericAttributes Number="6" Set="DexpiAttributes">
+      <GenericAttribute Name="StreamID" Value="S-14" Format="string" />
+      <GenericAttribute Name="NominalDiameter_in" Value="2" Format="string" />
+      <GenericAttribute Name="PipingClassCode" Value="SS316L-600" Format="string" />
+      <GenericAttribute Name="FluidPhase" Value="Gas" Format="string" />
+      <GenericAttribute Name="OperatingTemp_C" Value="65" Format="string" />
+      <GenericAttribute Name="BatteryLimitTiePoint" Value="NONE" Format="string" />
+    </GenericAttributes>
+    <PipingNetworkSegment ID="SEG_S-14" ComponentClass="PipingNetworkSegment">
+      <Connection FromID="EQ_K-401" ToID="EQ_PSV-401" />
+      <CenterLine NumPoints="2">
+        <Coordinate X="855" Y="255" Z="0" />
+        <Coordinate X="855" Y="160" Z="0" />
+      </CenterLine>
+    </PipingNetworkSegment>
+  </PipingNetworkSystem>
+  <PipingNetworkSystem ID="PNS_S-15" TagName="300-STM-24&quot;-CS150" ComponentClass="PipingNetworkSystem">
+    <GenericAttributes Number="6" Set="DexpiAttributes">
+      <GenericAttribute Name="StreamID" Value="S-15" Format="string" />
+      <GenericAttribute Name="NominalDiameter_in" Value="24" Format="string" />
+      <GenericAttribute Name="PipingClassCode" Value="CS150" Format="string" />
+      <GenericAttribute Name="FluidPhase" Value="Steam" Format="string" />
+      <GenericAttribute Name="OperatingTemp_C" Value="105" Format="string" />
+      <GenericAttribute Name="BatteryLimitTiePoint" Value="NONE" Format="string" />
+    </GenericAttributes>
+    <PipingNetworkSegment ID="SEG_S-15" ComponentClass="PipingNetworkSegment">
+      <Connection FromID="EQ_HP-301" ToID="EQ_TK-301" />
+      <CenterLine NumPoints="2">
+        <Coordinate X="430" Y="95" Z="0" />
+        <Coordinate X="685" Y="95" Z="0" />
+      </CenterLine>
+    </PipingNetworkSegment>
+  </PipingNetworkSystem>
+  <PipingNetworkSystem ID="PNS_S-16" TagName="300-STM-6&quot;-CS150" ComponentClass="PipingNetworkSystem">
+    <GenericAttributes Number="6" Set="DexpiAttributes">
+      <GenericAttribute Name="StreamID" Value="S-16" Format="string" />
+      <GenericAttribute Name="NominalDiameter_in" Value="6" Format="string" />
+      <GenericAttribute Name="PipingClassCode" Value="CS150" Format="string" />
+      <GenericAttribute Name="FluidPhase" Value="Steam" Format="string" />
+      <GenericAttribute Name="OperatingTemp_C" Value="127" Format="string" />
+      <GenericAttribute Name="BatteryLimitTiePoint" Value="NONE" Format="string" />
+    </GenericAttributes>
+    <PipingNetworkSegment ID="SEG_S-16" ComponentClass="PipingNetworkSegment">
+      <Connection FromID="EQ_BLR-301" ToID="EQ_TK-301" />
+      <CenterLine NumPoints="2">
+        <Coordinate X="560" Y="95" Z="0" />
+        <Coordinate X="685" Y="95" Z="0" />
+      </CenterLine>
+    </PipingNetworkSegment>
+  </PipingNetworkSystem>
+  <PipingNetworkSystem ID="PNS_S-17" TagName="300-HTF-24&quot;-CS150" ComponentClass="PipingNetworkSystem">
+    <GenericAttributes Number="6" Set="DexpiAttributes">
+      <GenericAttribute Name="StreamID" Value="S-17" Format="string" />
+      <GenericAttribute Name="NominalDiameter_in" Value="24" Format="string" />
+      <GenericAttribute Name="PipingClassCode" Value="CS150" Format="string" />
+      <GenericAttribute Name="FluidPhase" Value="Steam" Format="string" />
+      <GenericAttribute Name="OperatingTemp_C" Value="103" Format="string" />
+      <GenericAttribute Name="BatteryLimitTiePoint" Value="NONE" Format="string" />
+    </GenericAttributes>
+    <PipingNetworkSegment ID="SEG_S-17" ComponentClass="PipingNetworkSegment">
+      <Connection FromID="EQ_TK-301" ToID="EQ_E-301" />
+      <CenterLine NumPoints="2">
+        <Coordinate X="685" Y="95" Z="0" />
+        <Coordinate X="430" Y="170" Z="0" />
+      </CenterLine>
+      <PipingComponent ID="CV_TCV-301" TagName="TCV-301" ComponentClass="GlobeControlValve" />
+    </PipingNetworkSegment>
+  </PipingNetworkSystem>
+  <PipingNetworkSystem ID="PNS_S-18" TagName="300-HTF-24&quot;-SS316L-150" ComponentClass="PipingNetworkSystem">
+    <GenericAttributes Number="6" Set="DexpiAttributes">
+      <GenericAttribute Name="StreamID" Value="S-18" Format="string" />
+      <GenericAttribute Name="NominalDiameter_in" Value="24" Format="string" />
+      <GenericAttribute Name="PipingClassCode" Value="SS316L-150" Format="string" />
+      <GenericAttribute Name="FluidPhase" Value="Steam" Format="string" />
+      <GenericAttribute Name="OperatingTemp_C" Value="103" Format="string" />
+      <GenericAttribute Name="BatteryLimitTiePoint" Value="TP-04" Format="string" />
+    </GenericAttributes>
+    <PipingNetworkSegment ID="SEG_S-18" ComponentClass="PipingNetworkSegment">
+      <Connection FromID="EQ_E-301" ToID="EQ_A-102" />
+      <CenterLine NumPoints="2">
+        <Coordinate X="430" Y="170" Z="0" />
+        <Coordinate X="290" Y="255" Z="0" />
+      </CenterLine>
+    </PipingNetworkSegment>
+  </PipingNetworkSystem>
+  <PipingNetworkSystem ID="PNS_S-19" TagName="300-WHR-10&quot;-CS150" ComponentClass="PipingNetworkSystem">
+    <GenericAttributes Number="6" Set="DexpiAttributes">
+      <GenericAttribute Name="StreamID" Value="S-19" Format="string" />
+      <GenericAttribute Name="NominalDiameter_in" Value="10" Format="string" />
+      <GenericAttribute Name="PipingClassCode" Value="CS150" Format="string" />
+      <GenericAttribute Name="FluidPhase" Value="Utility" Format="string" />
+      <GenericAttribute Name="OperatingTemp_C" Value="45" Format="string" />
+      <GenericAttribute Name="BatteryLimitTiePoint" Value="TP-05" Format="string" />
+    </GenericAttributes>
+    <PipingNetworkSegment ID="SEG_S-19" ComponentClass="PipingNetworkSegment">
+      <Connection FromID="EQ_E-201" ToID="EQ_HP-301" />
+      <CenterLine NumPoints="2">
+        <Coordinate X="430" Y="255" Z="0" />
+        <Coordinate X="430" Y="95" Z="0" />
+      </CenterLine>
+    </PipingNetworkSegment>
+  </PipingNetworkSystem>
+  <PipingNetworkSystem ID="PNS_S-20" TagName="300-CWS-14&quot;-CS150-LINED" ComponentClass="PipingNetworkSystem">
+    <GenericAttributes Number="6" Set="DexpiAttributes">
+      <GenericAttribute Name="StreamID" Value="S-20" Format="string" />
+      <GenericAttribute Name="NominalDiameter_in" Value="14" Format="string" />
+      <GenericAttribute Name="PipingClassCode" Value="CS150-LINED" Format="string" />
+      <GenericAttribute Name="FluidPhase" Value="Utility" Format="string" />
+      <GenericAttribute Name="OperatingTemp_C" Value="28" Format="string" />
+      <GenericAttribute Name="BatteryLimitTiePoint" Value="TP-06" Format="string" />
+    </GenericAttributes>
+    <PipingNetworkSegment ID="SEG_S-20" ComponentClass="PipingNetworkSegment">
+      <Connection FromID="EQ_P-501" ToID="EQ_E-201" />
+      <CenterLine NumPoints="2">
+        <Coordinate X="290" Y="520" Z="0" />
+        <Coordinate X="430" Y="255" Z="0" />
+      </CenterLine>
+    </PipingNetworkSegment>
+  </PipingNetworkSystem>
+  <PipingNetworkSystem ID="PNS_S-21" TagName="300-CWR-14&quot;-CS150-LINED" ComponentClass="PipingNetworkSystem">
+    <GenericAttributes Number="6" Set="DexpiAttributes">
+      <GenericAttribute Name="StreamID" Value="S-21" Format="string" />
+      <GenericAttribute Name="NominalDiameter_in" Value="14" Format="string" />
+      <GenericAttribute Name="PipingClassCode" Value="CS150-LINED" Format="string" />
+      <GenericAttribute Name="FluidPhase" Value="Utility" Format="string" />
+      <GenericAttribute Name="OperatingTemp_C" Value="38" Format="string" />
+      <GenericAttribute Name="BatteryLimitTiePoint" Value="TP-07" Format="string" />
+    </GenericAttributes>
+    <PipingNetworkSegment ID="SEG_S-21" ComponentClass="PipingNetworkSegment">
+      <Connection FromID="EQ_E-202" ToID="EQ_CT-501" />
+      <CenterLine NumPoints="2">
+        <Coordinate X="745" Y="255" Z="0" />
+        <Coordinate X="150" Y="520" Z="0" />
+      </CenterLine>
+    </PipingNetworkSegment>
+  </PipingNetworkSystem>
+  <PipingNetworkSystem ID="PNS_S-22" TagName="300-N2-6&quot;-CS150" ComponentClass="PipingNetworkSystem">
+    <GenericAttributes Number="6" Set="DexpiAttributes">
+      <GenericAttribute Name="StreamID" Value="S-22" Format="string" />
+      <GenericAttribute Name="NominalDiameter_in" Value="6" Format="string" />
+      <GenericAttribute Name="PipingClassCode" Value="CS150" Format="string" />
+      <GenericAttribute Name="FluidPhase" Value="Gas" Format="string" />
+      <GenericAttribute Name="OperatingTemp_C" Value="25" Format="string" />
+      <GenericAttribute Name="BatteryLimitTiePoint" Value="TP-08" Format="string" />
+    </GenericAttributes>
+    <PipingNetworkSegment ID="SEG_S-22" ComponentClass="PipingNetworkSegment">
+      <Connection FromID="EQ_V-601" ToID="EQ_A-102" />
+      <CenterLine NumPoints="2">
+        <Coordinate X="745" Y="495" Z="0" />
+        <Coordinate X="290" Y="255" Z="0" />
+      </CenterLine>
+      <PipingComponent ID="CV_XV-601" TagName="XV-601" ComponentClass="GlobeControlValve" />
+    </PipingNetworkSegment>
+  </PipingNetworkSystem>
+</PlantModel>

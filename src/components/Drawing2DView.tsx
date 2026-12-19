@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { getCaseDef, getPackageColor } from '../engine/plantRegistry';
+import { useDrawingTheme } from '../engine/drawingThemes';
 import { exportPlotPlanDXF } from '../engine/exporters';
+import { DrawingThemeSelector } from './DrawingThemeSelector';
 import { SolvedPlantModel } from '../engine/types';
 import {
   buildRevisionCloudPath,
@@ -87,6 +89,7 @@ export const Drawing2DView: React.FC<Drawing2DViewProps> = ({
 }) => {
   const [sheet, setSheet] = useState<SheetType>('PLOT_PLAN');
   const [isoStreamId, setIsoStreamId] = useState<string>('S-04');
+  const [theme, setThemeId] = useDrawingTheme();
 
   const svgRef = useRef<SVGSVGElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -826,6 +829,8 @@ export const Drawing2DView: React.FC<Drawing2DViewProps> = ({
               <Maximize2 className="w-3.5 h-3.5" />
             </button>
           </div>
+
+          <DrawingThemeSelector activeThemeId={theme.id} onChange={setThemeId} />
         </div>
 
         <div className="flex items-center gap-1.5">
@@ -882,7 +887,7 @@ export const Drawing2DView: React.FC<Drawing2DViewProps> = ({
                 <button
                   onClick={() => {
                     if (svgRef.current) {
-                      exportCleanRedlinedPNG(svgRef.current, `SuperChE_2D_${model.plantCode}_${sheet}_${model.activeCaseId}.png`, CAD_W, CAD_H);
+                      exportCleanRedlinedPNG(svgRef.current, `SuperChE_2D_${model.plantCode}_${sheet}_${model.activeCaseId}.png`, CAD_W, CAD_H, theme.canvasBg);
                     }
                     setExportMenuOpen(false);
                   }}
@@ -1085,7 +1090,7 @@ export const Drawing2DView: React.FC<Drawing2DViewProps> = ({
       )}
 
       {/* ================= ZOOMABLE / PANNABLE 2D CAD DRAWING CANVAS ================= */}
-      <div className="flex-1 min-h-0 relative overflow-hidden bg-[#060b16] p-1.5 flex items-center justify-center">
+      <div className="flex-1 min-h-0 relative overflow-hidden p-1.5 flex items-center justify-center" style={{ backgroundColor: theme.outerBg }}>
         <svg
           ref={svgRef}
           id="superche-2d-cad-svg"
@@ -1094,12 +1099,14 @@ export const Drawing2DView: React.FC<Drawing2DViewProps> = ({
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
-          className={`w-full h-full bg-[#0b1325] border-2 border-slate-600 rounded shadow-2xl touch-none ${cursorClass}`}
+          style={{ backgroundColor: theme.canvasBg, borderColor: theme.borderColor }}
+          className={`w-full h-full border-2 rounded shadow-2xl touch-none ${cursorClass}`}
         >
           <g data-viewport-transform="true" transform={`translate(${pan.x}, ${pan.y}) scale(${zoom})`}>
             {/* Outer CAD Drawing Border */}
-            <rect x={16} y={16} width={1128} height={628} fill="#0b1325" stroke="#94a3b8" strokeWidth={1.6} />
-            <rect x={22} y={22} width={1116} height={616} fill="none" stroke="#475569" strokeWidth={0.8} />
+            <rect x={0} y={0} width={CAD_W} height={CAD_H} fill={theme.canvasBg} />
+            <rect x={16} y={16} width={1128} height={628} fill={theme.canvasBg} stroke={theme.borderColor} strokeWidth={1.6} />
+            <rect x={22} y={22} width={1116} height={616} fill="none" stroke={theme.innerBorderColor} strokeWidth={0.8} />
 
             {/* ================= SHEET 1: 2D PLOT PLAN / GA ================= */}
             {sheet === 'PLOT_PLAN' && (
@@ -1199,7 +1206,7 @@ export const Drawing2DView: React.FC<Drawing2DViewProps> = ({
                   const cx = mapPlanX(eq.position.x);
                   const cy = mapPlanZ(eq.position.z);
                   const isSel = selectedType === 'equipment' && selectedId === eq.id;
-                  const stroke = isSel ? '#fbbf24' : '#e2e8f0';
+                  const stroke = isSel ? theme.selectedStroke : theme.equipStrokeDefault;
                   const fill = getPackageColor(model, eq.subPackage);
 
                   return (
@@ -1243,7 +1250,7 @@ export const Drawing2DView: React.FC<Drawing2DViewProps> = ({
                         x={cx}
                         y={cy - (eq.geometry.boundingBox.depth * scaleZ) / 2 - 4}
                         textAnchor="middle"
-                        fill={isSel ? '#fbbf24' : '#f8fafc'}
+                        fill={isSel ? theme.selectedStroke : theme.tagColor}
                         fontSize={9}
                         fontWeight="bold"
                         fontFamily="JetBrains Mono, monospace"
@@ -1480,36 +1487,36 @@ export const Drawing2DView: React.FC<Drawing2DViewProps> = ({
 
             {/* Standard ISO Engineering Title Block */}
             <g transform="translate(650, 566)">
-              <rect width={488} height={72} fill="#0f172a" stroke="#94a3b8" strokeWidth={1.3} />
-              <line x1={0} y1={24} x2={488} y2={24} stroke="#475569" />
-              <line x1={0} y1={48} x2={488} y2={48} stroke="#475569" />
-              <line x1={270} y1={0} x2={270} y2={72} stroke="#475569" />
-              <line x1={385} y1={24} x2={385} y2={72} stroke="#475569" />
+              <rect width={488} height={72} fill={theme.titleBlockBg} stroke={theme.borderColor} strokeWidth={1.3} />
+              <line x1={0} y1={24} x2={488} y2={24} stroke={theme.innerBorderColor} />
+              <line x1={0} y1={48} x2={488} y2={48} stroke={theme.innerBorderColor} />
+              <line x1={270} y1={0} x2={270} y2={72} stroke={theme.innerBorderColor} />
+              <line x1={385} y1={24} x2={385} y2={72} stroke={theme.innerBorderColor} />
 
-              <text x={10} y={16} fill="#38bdf8" fontSize={10.5} fontWeight="bold" fontFamily="JetBrains Mono, monospace">
+              <text x={10} y={16} fill={theme.pipeDefault} fontSize={10.5} fontWeight="bold" fontFamily="JetBrains Mono, monospace">
                 SUPERCHE DIGITAL PLANT PLATFORM
               </text>
-              <text x={278} y={16} fill="#f8fafc" fontSize={10} fontWeight="bold" fontFamily="JetBrains Mono, monospace">
+              <text x={278} y={16} fill={theme.tagColor} fontSize={10} fontWeight="bold" fontFamily="JetBrains Mono, monospace">
                 {model.plantCode.toUpperCase()} ({model.productLabel})
               </text>
 
-              <text x={10} y={40} fill="#e2e8f0" fontSize={9.5} fontFamily="JetBrains Mono, monospace">
+              <text x={10} y={40} fill={theme.tagColor} fontSize={9.5} fontFamily="JetBrains Mono, monospace">
                 TITLE: {sheet === 'PLOT_PLAN' ? '2D GENERAL ARRANGEMENT / PLOT PLAN' : sheet === 'ELEVATION' ? 'NORTH ELEVATION VIEW' : `PIPING ISO — ${isoStream.lineNumber}`}
               </text>
-              <text x={278} y={40} fill="#94a3b8" fontSize={8.5} fontFamily="JetBrains Mono, monospace">
+              <text x={278} y={40} fill={theme.subTextColor} fontSize={8.5} fontFamily="JetBrains Mono, monospace">
                 DWG: SC-{sheet.slice(0, 3)}-001
               </text>
               <text x={392} y={40} fill="#10b981" fontSize={8.5} fontFamily="JetBrains Mono, monospace">
                 {revLabel}
               </text>
 
-              <text x={10} y={63} fill="#94a3b8" fontSize={8.5} fontFamily="JetBrains Mono, monospace">
+              <text x={10} y={63} fill={theme.subTextColor} fontSize={8.5} fontFamily="JetBrains Mono, monospace">
                 SYNCED FROM 3D MODEL · CASE: {activeCase.label} · REDLINES: {markups.length}
               </text>
-              <text x={278} y={63} fill="#94a3b8" fontSize={8.5} fontFamily="JetBrains Mono, monospace">
+              <text x={278} y={63} fill={theme.subTextColor} fontSize={8.5} fontFamily="JetBrains Mono, monospace">
                 UNITS: METERS / BARA
               </text>
-              <text x={392} y={63} fill="#fbbf24" fontSize={8.5} fontFamily="JetBrains Mono, monospace">
+              <text x={392} y={63} fill="#d97706" fontSize={8.5} fontFamily="JetBrains Mono, monospace">
                 SCALE: AUTO
               </text>
             </g>
