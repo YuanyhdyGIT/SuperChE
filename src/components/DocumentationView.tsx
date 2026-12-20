@@ -14,15 +14,25 @@ import {
   exportInstrumentIndexCSV,
   exportMasterEngineeringBookMD,
 } from '../engine/exporters';
+import {
+  downloadPlantMdFile,
+  generatePlantMdDocs,
+  PLANT_MD_DOC_META,
+  PlantMdDocKey,
+} from '../engine/plantMdDocsGenerator';
+import { buildStandaloneHtmlDocument, MarkdownHtmlView } from './MarkdownHtmlView';
 import { EngineeringBranch, SolvedPlantModel } from '../engine/types';
 import {
   AlertCircle,
   BookOpen,
+  Check,
   ClipboardCheck,
   ClipboardList,
+  Copy,
   Cpu,
   DollarSign,
   Download,
+  FileCode2,
   FileText,
   Flame,
   Gauge,
@@ -45,7 +55,8 @@ type DocSectionId =
   | 'COST_EST'
   | 'OPEN_POINTS'
   | 'GAPS'
-  | 'SOPS';
+  | 'SOPS'
+  | 'MD_DOCS';
 
 interface DocumentationViewProps {
   model: SolvedPlantModel;
@@ -65,6 +76,7 @@ const DOC_SECTIONS: { id: DocSectionId; num: string; title: string; icon: React.
   { id: 'OPEN_POINTS', num: '09', title: 'Open Points Register', icon: <AlertCircle className="w-3.5 h-3.5" /> },
   { id: 'GAPS', num: '10', title: 'Engineering Gaps', icon: <ClipboardList className="w-3.5 h-3.5" /> },
   { id: 'SOPS', num: '11', title: 'Operations SOPs', icon: <ListChecks className="w-3.5 h-3.5" /> },
+  { id: 'MD_DOCS', num: '12', title: 'Plant-as-Code (.md)', icon: <FileCode2 className="w-3.5 h-3.5" /> },
 ];
 
 export const DocumentationView: React.FC<DocumentationViewProps> = ({
@@ -79,6 +91,9 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
   const [statusOverrides, setStatusOverrides] = useState<Record<string, OpenPointItem['status']>>({});
   const [newOpTitle, setNewOpTitle] = useState('');
   const [newOpDisc, setNewOpDisc] = useState<OpenPointItem['discipline']>('Process');
+  const [selectedMdFile, setSelectedMdFile] = useState<PlantMdDocKey>('design-summary.md');
+  const [mdRenderMode, setMdRenderMode] = useState<'HTML' | 'RAW'>('HTML');
+  const [copiedMd, setCopiedMd] = useState(false);
 
   const { basis, active, allCases } = model;
   const kNom = allCases.NOMINAL.kpis;
@@ -93,6 +108,8 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
   const cost = useMemo(() => buildCostEstimate(model), [model]);
   const gaps = useMemo(() => buildEngineeringGaps(model), [model]);
   const references = useMemo(() => buildDesignBasisReferences(model), [model]);
+  const activeMdDocs = useMemo(() => generatePlantMdDocs(model), [model]);
+  const activeMdDoc = activeMdDocs[selectedMdFile] ?? activeMdDocs['design-summary.md'];
 
   const openPoints = useMemo(() => {
     const base = buildDefaultOpenPoints(model);
@@ -1693,6 +1710,137 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
                 </ol>
               </div>
             ))}
+          </div>
+        )}
+
+        {/* 12. PLANT-AS-CODE MARKDOWN DOCS (.md / HTML) */}
+        {activeDoc === 'MD_DOCS' && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+              <div>
+                <div className="text-[10px] font-mono uppercase tracking-wider text-cyan-400">
+                  Section 12 · Plant-as-Code Documentation Suite ({model.plantCode}/docs/*.md)
+                </div>
+                <h2 className="text-lg font-bold text-slate-100 mt-0.5">
+                  {activeMdDoc.filename} — {activeMdDoc.title}
+                </h2>
+                <p className="text-xs text-slate-400">{activeMdDoc.subtitle}</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex rounded-lg border border-slate-700 bg-slate-900 p-0.5 text-[11px]">
+                  <button
+                    onClick={() => setMdRenderMode('HTML')}
+                    className={`px-2.5 py-1 rounded-md font-semibold transition-colors ${
+                      mdRenderMode === 'HTML'
+                        ? 'bg-emerald-500/25 text-emerald-200'
+                        : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    HTML View
+                  </button>
+                  <button
+                    onClick={() => setMdRenderMode('RAW')}
+                    className={`px-2.5 py-1 rounded-md font-semibold transition-colors ${
+                      mdRenderMode === 'RAW'
+                        ? 'bg-slate-700 text-slate-100'
+                        : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    Raw .md
+                  </button>
+                </div>
+                <button
+                  onClick={() => {
+                    navigator.clipboard?.writeText(activeMdDoc.content);
+                    setCopiedMd(true);
+                    setTimeout(() => setCopiedMd(false), 1800);
+                  }}
+                  className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5"
+                >
+                  {copiedMd ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copiedMd ? 'Copied' : 'Copy .md'}
+                </button>
+                <button
+                  onClick={() => {
+                    const htmlDoc = buildStandaloneHtmlDocument(
+                      `${model.plantCode} ${activeMdDoc.filename}`,
+                      activeMdDoc.content
+                    );
+                    const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `${model.plantCode}_${activeMdDoc.filename.replace(/\.md$/, '.html')}`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  }}
+                  className="px-2.5 py-1.5 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/35 border border-emerald-500/50 text-emerald-200 text-xs font-semibold flex items-center gap-1.5"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Download .html
+                </button>
+                <button
+                  onClick={() => downloadPlantMdFile(model.plantCode, activeMdDoc.filename, activeMdDoc.content)}
+                  className="px-2.5 py-1.5 rounded-lg bg-cyan-600/25 hover:bg-cyan-600/35 border border-cyan-500/50 text-cyan-200 text-xs font-semibold flex items-center gap-1.5"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Download .md
+                </button>
+                <button
+                  onClick={() => {
+                    PLANT_MD_DOC_META.forEach((m, idx) => {
+                      setTimeout(() => {
+                        downloadPlantMdFile(model.plantCode, m.filename, activeMdDocs[m.filename].content);
+                      }, idx * 140);
+                    });
+                  }}
+                  className="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center gap-1.5"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Download All 6 .md
+                </button>
+              </div>
+            </div>
+
+            {/* 6-File Selector Strip */}
+            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2">
+              {PLANT_MD_DOC_META.map((meta) => {
+                const isSel = selectedMdFile === meta.filename;
+                const docBytes = activeMdDocs[meta.filename]?.content.length ?? 0;
+                return (
+                  <button
+                    key={meta.filename}
+                    onClick={() => setSelectedMdFile(meta.filename)}
+                    className={`p-2.5 rounded-lg border text-left transition-all ${
+                      isSel
+                        ? 'bg-cyan-500/15 border-cyan-400/70 text-cyan-100'
+                        : 'bg-slate-900/70 border-slate-800 text-slate-300 hover:border-slate-700 hover:bg-slate-900'
+                    }`}
+                  >
+                    <div className="font-mono text-[11px] font-bold truncate">{meta.filename}</div>
+                    <div className="text-[10px] text-slate-400 mt-0.5 flex items-center justify-between">
+                      <span className="truncate">{meta.title}</span>
+                      <span className="font-mono text-[9px] text-slate-500 ml-1">{(docBytes / 1024).toFixed(1)} KB</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* HTML / Raw Document Viewer */}
+            <div className="rounded-xl border border-slate-800 bg-slate-950/90 overflow-hidden">
+              <div className="px-4 py-2 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between text-[11px] font-mono text-slate-400">
+                <span>docs/{model.plantCode}/{activeMdDoc.filename} · [Live SuperChE Model]</span>
+                <span>{activeMdDoc.content.split('\n').length} lines · {(activeMdDoc.content.length / 1024).toFixed(1)} KB</span>
+              </div>
+              {mdRenderMode === 'HTML' ? (
+                <MarkdownHtmlView markdown={activeMdDoc.content} />
+              ) : (
+                <pre className="p-4 text-[12px] leading-relaxed font-mono text-slate-200 overflow-x-auto whitespace-pre-wrap max-h-[68vh] overflow-y-auto">
+                  {activeMdDoc.content}
+                </pre>
+              )}
+            </div>
           </div>
         )}
       </div>
