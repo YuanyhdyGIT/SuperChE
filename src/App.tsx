@@ -56,7 +56,9 @@ import { RevisionsView } from './components/RevisionsView';
 import { ScheduleHoursView } from './components/ScheduleHoursView';
 import { SchematicView } from './components/SchematicView';
 import { SubPackagesView } from './components/SubPackagesView';
+import { SuperChartView } from './components/SuperChartView';
 import { TeaLcaView } from './components/TeaLcaView';
+import { DrawingThemeId } from './engine/drawingThemes';
 import { buildFinalReviewReport } from './engine/perrysReviewEngine';
 import {
   Activity,
@@ -82,7 +84,7 @@ import {
   Workflow,
 } from 'lucide-react';
 
-type WorkspaceView = '3D' | 'PFD' | 'PFD_AI' | 'PID' | 'PID_AI' | '2D' | 'PACKAGES' | 'HMB' | 'TEALCA' | 'IFC' | 'DOCS' | 'SCHEDULE' | 'REVIEWS' | 'COMPUTE' | 'REVISIONS';
+type WorkspaceView = '3D' | 'PFD' | 'PFD_AI' | 'PID' | 'PID_AI' | 'SUPERCHART' | '2D' | 'PACKAGES' | 'HMB' | 'TEALCA' | 'IFC' | 'DOCS' | 'SCHEDULE' | 'REVIEWS' | 'COMPUTE' | 'REVISIONS';
 
 export function App() {
   const [plantId, setPlantId] = useState<PlantId>('BIOGAS_SAF');
@@ -116,6 +118,7 @@ export function App() {
   const [selectedType, setSelectedType] = useState<'equipment' | 'stream' | null>('equipment');
   const [highlightPackage, setHighlightPackage] = useState<SubPackageId | null>(null);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [superChartTheme, setSuperChartTheme] = useState<DrawingThemeId>('BLACK');
   const [teaBasisByPlant, setTeaBasisByPlant] = useState<Record<PlantId, TeaLcaBasis>>({
     AMINE_CO2CCS: { ...DEFAULT_TEA_LCA_BASIS_CO2 },
     BIOGAS_SAF: { ...DEFAULT_TEA_LCA_BASIS_SAF },
@@ -208,6 +211,7 @@ export function App() {
   const viewToReviewStepIdx: Record<Exclude<WorkspaceView, 'REVIEWS'>, number> = {
     PFD: 0,
     PFD_AI: 0,
+    SUPERCHART: 3,
     DOCS: 0,
     SCHEDULE: 0,
     HMB: 1,
@@ -332,6 +336,7 @@ export function App() {
     { id: 'PFD_AI', label: 'PFD-AI', icon: <Sparkles className="w-3.5 h-3.5" /> },
     { id: 'PID', label: 'P&ID', icon: <GitBranch className="w-3.5 h-3.5" /> },
     { id: 'PID_AI', label: 'PID-AI', icon: <Sparkles className="w-3.5 h-3.5" /> },
+    { id: 'SUPERCHART', label: 'SuperChart', icon: <Workflow className="w-3.5 h-3.5" /> },
     { id: '2D', label: '2D CAD', icon: <Ruler className="w-3.5 h-3.5" /> },
     { id: 'PACKAGES', label: 'Packages', icon: <Package className="w-3.5 h-3.5" /> },
     { id: 'HMB', label: 'HMB Cases', icon: <Activity className="w-3.5 h-3.5" /> },
@@ -772,6 +777,13 @@ export function App() {
               onSelectStream={selectStream}
             />
           )}
+          {activeView === 'SUPERCHART' && (
+            <SuperChartView
+              model={model}
+              drawingThemeId={superChartTheme}
+              onChangeDrawingTheme={setSuperChartTheme}
+            />
+          )}
           {activeView === '2D' && (
             <Drawing2DView
               model={model}
@@ -867,16 +879,18 @@ export function App() {
           </div>
         </main>
 
-        <ParametricInspector
-          model={model}
-          selectedId={selectedId}
-          selectedType={selectedType}
-          routeOverrides={routeOverrides}
-          onUpdateOverride={handleUpdateOverride}
-          onUpdateRoute={handleUpdateRoute}
-          onResetRoute={handleResetRoute}
-          onJumpToView={setActiveView}
-        />
+        {activeView !== 'SUPERCHART' && (
+          <ParametricInspector
+            model={model}
+            selectedId={selectedId}
+            selectedType={selectedType}
+            routeOverrides={routeOverrides}
+            onUpdateOverride={handleUpdateOverride}
+            onUpdateRoute={handleUpdateRoute}
+            onResetRoute={handleResetRoute}
+            onJumpToView={setActiveView}
+          />
+        )}
       </div>
     </div>
   );
