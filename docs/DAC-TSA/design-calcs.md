@@ -16,7 +16,7 @@ Comprehensive calculation dossier covering **every tagged equipment unit** (meth
 | Calculation Design Hash | `DC-A4FF6277` |
 | Review Score (Perry's 9th Ed.) | 87% (FAIL) — 46 PASS · 2 WARN · 6 FAIL |
 | HX ε-NTU No-Cross Audit | 4/4 PASS · 0 Temp-Cross Flag(s) · Min Approach = 8.0 °C |
-| Reactor / Bed Dynamic DAE Audit | 2/6 PASS · Max Transient Peak T = 158.8 °C |
+| Reactor / Bed Dynamic DAE Audit | 2/4 PASS · Max Transient Peak T = 150.8 °C |
 | Signature Status | **UNSIGNED DRAFT — Pending Human Engineer Review & Signature** |
 | Selected Final Design | Active Baseline / Working Case |
 | Signed Timestamp (UTC) | — |
@@ -28,7 +28,7 @@ All heat exchangers are verified using the **Kays & London ε-NTU method** (`Q =
 
 | Tag | Service | Arrangement | Q (MWth) | T_hot (in→out °C) | T_cold (in→out °C) | C_r | ε_req | NTU_req / NTU_des | F_t | Min App (°C) | ΔT_cross (°C) | No-Cross | Recommended Config | Status |
 |---|---|---|---:|---|---|---:|---:|---|---:|---:|---:|---|---|---|
-| `E-201` | Desorption Overhead Condenser (Vacuum 0.20b) | SHELL_TUBE_1_2 | 5.090 | 95.0→36.0 | 28.0→38.0 | 0.000 | 0.881 | 2.13 / 2.44 | 1.000 | 8.0 | -2.0 | **PASS** | 1-2 TEMA E (Phase Change — no cross) | **OK** |
+| `E-201` | Desorption Overhead Condenser (Vacuum 0.20b) | SHELL_TUBE_1_2 | 5.090 | 95.0→36.0 | 28.0→38.0 | 0.000 | 0.149 | 0.16 / 0.19 | 1.000 | 8.0 | -2.0 | **PASS** | 1-2 TEMA E (Phase Change — no cross) | **OK** |
 | `E-202` | Vacuum Pump Discharge Aftercooler (CW) | SHELL_TUBE_1_2 | 0.390 | 72.0→38.0 | 28.0→38.0 | 0.294 | 0.773 | 2.14 / 2.46 | 0.811 | 10.0 | 0.0 | **PASS** | 1-2 TEMA E (1 Shell) | **OK** |
 | `BLR-301` | Aux Trim LP Steam Boiler (2.5 bara) | SHELL_TUBE_1_2 | 0.930 | 920.0→200.0 | 95.0→127.0 | 0.000 | 0.873 | 2.06 / 2.37 | 1.000 | 105.0 | 73.0 | **PASS** | 1-2 TEMA E (Phase Change — no cross) | **OK** |
 | `E-301` | TVSA Sorbent Thermal Manifold HX | SHELL_TUBE_1_2 | 9.260 | 105.0→101.0 | 83.0→95.0 | 0.333 | 0.545 | 0.92 / 1.06 | 0.954 | 10.0 | 6.0 | **PASS** | 1-2 TEMA E (1 Shell) | **OK** |
@@ -36,66 +36,234 @@ All heat exchangers are verified using the **Kays & London ε-NTU method** (`Q =
 ### 1.1 Per-Exchanger ε-NTU Verification Python Scripts
 
 #### `E-201` — Desorption Overhead Steam Condenser (Desorption Overhead Condenser (Vacuum 0.20b))
-- **Method:** TEMA E 1-2 Shell-and-Tube · ε-NTU (F_t = 1, C_r = 0) · **U_eff:** 675 W/m²·K · **A_calc / A_design:** 271.7 / 312.5 m²
+- **Method:** TEMA E 1-2 Shell-and-Tube · ε-NTU (F_t = 1, C_r = 0) · **U_eff:** 675 W/m²·K · **A_calc / A_design:** 121.9 / 140.2 m²
 - **References:** Kays, W.M. & London, A.L., Compact Heat Exchangers, 3rd Ed. (1984); Perry's Chemical Engineers' Handbook, 9th Ed., Ch. 11 (Heat-Transfer Equipment); TEMA Standards, 10th Ed. (RGP-T-2.4 Shell-and-Tube Temperature Cross & F_t)
 
 ```python
-# SuperChE ε-NTU & No-Temperature-Cross Check — E-201 (Desorption Overhead Condenser (Vacuum 0.20b))
-# Refs: Kays & London (1984); Incropera et al. Ch. 11; TEMA 10th Ed.; Perry's 9th Ed. Ch. 11
+#!/usr/bin/env python3
+"""
+E-201 Desorption Overhead Steam Condenser - epsilon-NTU rating with no-temperature-cross audit
+==============================================================================
+Plant / case : DAC-TSA / NOMINAL     design hash: DC-A4FF6277
+Purpose      : Size the exchanger area and prove that hot/cold profiles never cross (Desorption Overhead Condenser (Vacuum 0.20b)).
+Method       :
+  - Constant-cp capacity rates C = Q/dT; infinite C for condensing/boiling (isothermal) sides.
+  - eps = Q / (C_min * (T_hot,in - T_cold,in)); NTU from the closed-form inverse for the chosen arrangement.
+  - A = NTU * C_min / U_eff;  cross-checked against the LMTD method with F_t.
+  - No-cross rules: (1) terminal approach > 0 (2nd law); (2) for a single 1-2 shell no internal cross (T_hot,out >= T_cold,out) and F_t >= 0.75.
+Equations    :
+  eps = Q/(C_min*dT_max);  NTU = U_eff*A/C_min;  1/U_eff = 1/U_clean + R_f
+  counter-flow:  eps = (1-exp(-NTU(1-Cr)))/(1-Cr*exp(-NTU(1-Cr)))
+  1-2 shell:     eps = 2/(1+Cr+s*(1+exp(-NTU*s))/(1-exp(-NTU*s))),  s = sqrt(1+Cr^2)
+  n shells:      eps = (F-1)/(F-Cr),  F = ((1-eps1*Cr)/(1-eps1))^n
+References   :
+  [1] Kays, W.M. & London, A.L., Compact Heat Exchangers, 3rd Ed. (1984)
+  [2] Perry's Chemical Engineers' Handbook, 9th Ed., Sec. 11 (Heat-Transfer Equipment)
+  [3] TEMA Standards, 10th Ed., RGP-T-2.4 (fouling) and F_t charts
+  [4] Incropera, DeWitt, Bergman, Lavine, Fundamentals of Heat and Mass Transfer, Ch. 11
+Assumptions / validity limits (engineer must confirm):
+  - Constant specific heats; a phase-change side is isothermal (no desuperheat/subcool zoning). Zone the duty for wide-boiling services.
+  - Terminal temperatures and U come from the SuperChE model; shell/tube pressure drop is not recalculated here.
+  - T-Q profile is piecewise linear; true condensing curves are convex, which only increases the margin.
+Run          : python3 <this_file>.py   (standard library only)
+Output       : human-readable table + one line "RESULT_JSON={...}" for automation.
+NOT ENGINEERING ADVICE: preliminary computer-generated estimate provided "as-is";
+a licensed Professional Engineer must independently verify calculations and code compliance.
+"""
+
+import json
 import math
 
-Q_MW       = 5.09        # Heat duty [MWth]
-T_hot_in   = 95        # Hot inlet [C]
-T_hot_out  = 36        # Hot outlet [C]
-T_cold_in  = 28        # Cold inlet [C]
-T_cold_out = 38        # Cold outlet [C]
-U_base     = 780      # Clean/base U [W/m2-K]
-Rf         = 0.0002     # Fouling resistance [m2-K/W]
-margin_pct = 15       # Design area margin [%]
-n_shells   = 1           # TEMA E shells in series
-mode       = "SHELL_TUBE_1_2"
+# ============================================================================
+# 1. INPUTS (edit these; every line: [unit] meaning)
+# ============================================================================
+TAG = "E-201"            # [-] equipment tag
+SERVICE = "Desorption Overhead Condenser (Vacuum 0.20b)"  # [-] process service
+Q_duty_MW         = 5.09    # [MW] heat duty transferred hot -> cold (SuperChE HMB, active case)
+T_hot_in_C        = 95.0    # [degC] hot stream inlet temperature
+T_hot_out_C       = 36.0    # [degC] hot stream outlet temperature
+T_cold_in_C       = 28.0    # [degC] cold stream inlet temperature
+T_cold_out_C      = 38.0    # [degC] cold stream outlet temperature
+hot_phase_change  = True    # [bool] hot side condenses/is isothermal -> capacity rate C_hot = infinity
+cold_phase_change = False   # [bool] cold side boils/is isothermal -> capacity rate C_cold = infinity
+U_clean_Wm2K      = 780.0   # [W/m2/K] clean overall heat-transfer coefficient (SuperChE service default; confirm with vendor/HTRI)
+R_foul_m2KW       = 0.0002  # [m2*K/W] total fouling resistance (TEMA RGP-T-2.4 typical 1e-4..5e-4)
+area_margin_pct   = 15.0    # [%] extra area over calculated requirement (design margin)
+n_shells          = 1.0     # [-] TEMA E shells in series (1 => 1-2 exchanger, 2 => 2-4, 4 => 4-8)
+counter_current   = False   # [bool] True for pure counter-flow (plate, double-pipe, welded plate); F_t = 1
+DT_MIN_ALLOW_C    = 5.0     # [K] minimum allowed terminal approach (Perry / project rule: LMTD >= 5 degC)
+ISO_SPAN_K        = 3.0     # [K] a stream whose temperature span <= this is treated as isothermal
+EPS_CLAMP_MAX     = 0.992   # [-] upper clamp on effectiveness to keep NTU finite
+NTU_CLAMP_MAX     = 20.0    # [-] upper clamp on NTU (beyond this the exchanger is impractically large)
 
-dT_hot_end  = T_hot_in - T_cold_out
-dT_cold_end = T_hot_out - T_cold_in
-min_app     = min(dT_hot_end, dT_cold_end)
-temp_cross  = T_hot_out - T_cold_out
-phase_chg   = True
+# ============================================================================
+# 2. REFERENCE VALUES FROM THE SUPERCHE APP (for drift check)
+# ============================================================================
+APP_eps_req        = 0.1493  # [-] effectiveness shown in SuperChE
+APP_ntu_req        = 0.1616  # [-] required NTU shown in SuperChE
+APP_F_t            = 1.0     # [-] LMTD correction factor shown in SuperChE
+APP_area_calc_m2   = 121.94  # [m2] calculated area shown in SuperChE
+APP_area_design_m2 = 140.23  # [m2] design area (with margin) shown in SuperChE
+APP_min_approach_C = 8.0     # [K] minimum terminal approach shown in SuperChE
 
-C_hot  = (Q_MW * 1e3) / max(0.5, abs(T_hot_in - T_hot_out))
-C_cold = (Q_MW * 1e3) / max(0.5, abs(T_cold_out - T_cold_in))
-C_min, C_max = min(C_hot, C_cold), max(C_hot, C_cold)
-C_r = 0.0 if phase_chg else C_min / C_max
-Q_max_kW = C_min * max(0.5, T_hot_in - T_cold_in)
-eps_req = (Q_MW * 1e3) / Q_max_kW
+# ============================================================================
+# 3. MODEL FUNCTIONS
+# ============================================================================
 
-def ntu_cc(eps, cr):
+def eps_counter(ntu, cr):
+    """Counter-current effectiveness eps(NTU, Cr).  ntu [-], cr [-] -> eps [-]."""
+    if cr < 1e-4:                         # one stream isothermal (Cr -> 0): eps = 1 - exp(-NTU)
+        return 1.0 - math.exp(-ntu)
+    if abs(1.0 - cr) < 1e-4:              # balanced capacity rates
+        return ntu / (1.0 + ntu)
+    e = math.exp(-ntu * (1.0 - cr))
+    return (1.0 - e) / (1.0 - cr * e)
+
+
+def ntu_counter(eps, cr):
+    """Inverse of eps_counter: NTU required for a given effectiveness."""
     e = min(0.995, max(0.001, eps))
-    if cr < 1e-4: return -math.log(1.0 - e)
-    if abs(1.0 - cr) < 1e-4: return e / (1.0 - e)
+    if cr < 1e-4:
+        return -math.log(1.0 - e)
+    if abs(1.0 - cr) < 1e-4:
+        return e / (1.0 - e)
     return math.log((1.0 - e * cr) / (1.0 - e)) / (1.0 - cr)
 
-def ntu_12(eps, cr):
-    if cr < 1e-4: return -math.log(max(1e-6, 1.0 - eps))
+
+def eps_1_2(ntu, cr):
+    """TEMA E 1-shell/2-pass effectiveness (Kays & London)."""
+    if cr < 1e-4:
+        return 1.0 - math.exp(-ntu)
     s = math.sqrt(1.0 + cr * cr)
+    e = math.exp(-ntu * s)
+    return 2.0 / (1.0 + cr + s * (1.0 + e) / (1.0 - e))
+
+
+def ntu_1_2(eps, cr):
+    """Inverse of eps_1_2. Returns inf above the asymptotic limit eps_max = 2/(1+Cr+sqrt(1+Cr^2))."""
+    if cr < 1e-4:
+        return -math.log(max(1e-12, 1.0 - eps))
+    s = math.sqrt(1.0 + cr * cr)
+    if eps >= 2.0 / (1.0 + cr + s):
+        return math.inf
     num = 2.0 / eps - 1.0 - cr - s
     den = 2.0 / eps - 1.0 - cr + s
-    return -math.log(num / den) / s if num > 0 and den > 0 else float("inf")
+    return -math.log(num / den) / s
 
-if mode == "COUNTER_CURRENT" or C_r < 1e-4:
-    NTU_req = ntu_cc(eps_req, C_r)
-elif n_shells == 1:
-    NTU_req = ntu_12(eps_req, C_r)
-else:
-    f = ((1.0 - eps_req * C_r) / (1.0 - eps_req)) ** (1.0 / n_shells)
-    eps_1 = (f - 1.0) / (f - C_r)
-    NTU_req = n_shells * ntu_12(eps_1, C_r)
 
-U_eff = 1.0 / (1.0 / U_base + Rf)
-A_calc = (NTU_req * C_min * 1e3) / U_eff
-A_des  = A_calc * (1.0 + margin_pct / 100.0)
-F_t    = ntu_cc(eps_req, C_r) / NTU_req if math.isfinite(NTU_req) else 0.0
-cross_flag = (min_app <= 0) or ((not phase_chg) and mode == "SHELL_TUBE_1_2" and (temp_cross < 0 or F_t < 0.75))
-print(f"E-201: eps={eps_req:.3f}, Cr={C_r:.3f}, NTU_req={NTU_req:.2f}, Ft={F_t:.3f}, A_des={A_des:.1f} m2, min_app={min_app:.1f} C, cross={cross_flag}")
+def eps_n_shells(ntu_total, cr, n):
+    """n TEMA-E shells in series (total NTU split equally)."""
+    if n == 1:
+        return eps_1_2(ntu_total, cr)
+    e1 = eps_1_2(ntu_total / n, cr)
+    if cr < 1e-4:
+        return 1.0 - (1.0 - e1) ** n
+    if abs(1.0 - cr) < 1e-4:
+        return n * e1 / (1.0 + (n - 1.0) * e1)
+    f = ((1.0 - e1 * cr) / (1.0 - e1)) ** n
+    return (f - 1.0) / (f - cr)
+
+
+def ntu_n_shells(eps, cr, n):
+    """Inverse of eps_n_shells."""
+    if n == 1:
+        return ntu_1_2(eps, cr)
+    if cr < 1e-4:
+        e1 = 1.0 - (1.0 - eps) ** (1.0 / n)
+    elif abs(1.0 - cr) < 1e-4:
+        e1 = eps / (n - (n - 1.0) * eps)
+    else:
+        f = ((1.0 - eps * cr) / (1.0 - eps)) ** (1.0 / n)
+        e1 = (f - 1.0) / (f - cr)
+    return n * ntu_1_2(e1, cr)
+
+
+def lmtd(dt_a, dt_b):
+    """Log-mean temperature difference of the two terminal approaches [K]."""
+    if dt_a <= 0.0 or dt_b <= 0.0:
+        return float("nan")
+    if abs(dt_a - dt_b) < 0.1:
+        return 0.5 * (dt_a + dt_b)
+    return (dt_a - dt_b) / math.log(dt_a / dt_b)
+
+
+# ============================================================================
+# 4. RUN
+# ============================================================================
+
+def main():
+    Q_kW = Q_duty_MW * 1000.0                                  # [kW] duty
+    # ---- terminal temperature approaches (counter-current definition) ----
+    dT_hot_end = T_hot_in_C - T_cold_out_C                     # [K] approach at hot end
+    dT_cold_end = T_hot_out_C - T_cold_in_C                    # [K] approach at cold end
+    min_approach = min(dT_hot_end, dT_cold_end)                # [K] pinch
+    temp_cross = T_hot_out_C - T_cold_out_C                    # [K] <0 => internal temperature cross
+    thermo_cross = min_approach <= 0.0                         # second-law violation (impossible exchanger)
+
+    # ---- capacity rates (constant-cp, Q = C * dT; infinity for a phase-changing side) ----
+    hot_span = abs(T_hot_in_C - T_hot_out_C)
+    cold_span = abs(T_cold_out_C - T_cold_in_C)
+    hot_pc = hot_phase_change or hot_span <= ISO_SPAN_K
+    cold_pc = cold_phase_change or cold_span <= ISO_SPAN_K
+    if hot_pc and cold_pc:                                     # both flat: keep cold side as the finite one
+        cold_pc = False
+    phase_change = hot_pc or cold_pc
+    C_hot = math.inf if hot_pc else Q_kW / max(0.5, hot_span)      # [kW/K]
+    C_cold = math.inf if cold_pc else Q_kW / max(0.5, cold_span)   # [kW/K]
+    C_min, C_max = min(C_hot, C_cold), max(C_hot, C_cold)
+    Cr = 0.0 if phase_change else C_min / C_max                # [-] capacity-rate ratio
+
+    # ---- effectiveness and NTU ----
+    dT_max = max(0.5, T_hot_in_C - T_cold_in_C)                # [K] maximum possible temperature change
+    Q_max_kW = C_min * dT_max                                  # [kW] thermodynamic limit
+    eps_raw = Q_kW / Q_max_kW                                  # [-] >1 => thermodynamically impossible
+    eps_req = min(EPS_CLAMP_MAX, max(0.01, eps_raw))           # [-] required effectiveness
+    use_cc = counter_current or Cr < 1e-4
+    ntu_req_raw = ntu_counter(eps_req, Cr) if use_cc else ntu_n_shells(eps_req, Cr, n_shells)
+    beyond_asymptote = not math.isfinite(ntu_req_raw)          # eps above the multi-shell asymptote
+    ntu_req = min(NTU_CLAMP_MAX, ntu_req_raw)                  # [-] NTU = U*A/C_min
+    ntu_cc = ntu_counter(eps_req, Cr)                          # [-] NTU if pure counter-flow
+    F_t = 1.0 if (phase_change or counter_current) else min(1.0, max(0.35, ntu_cc / ntu_req))  # [-]
+
+    # ---- area ----
+    U_eff = 1.0 / (1.0 / U_clean_Wm2K + R_foul_m2KW)           # [W/m2/K] fouled U
+    A_calc = ntu_req * C_min * 1000.0 / U_eff                  # [m2] required area
+    A_design = A_calc * (1.0 + area_margin_pct / 100.0)        # [m2] with margin
+    NTU_design = U_eff * A_design / (C_min * 1000.0)           # [-]
+    eps_design = (eps_counter(NTU_design, Cr) if use_cc else eps_n_shells(NTU_design, Cr, n_shells))
+    LMTD = lmtd(dT_hot_end, dT_cold_end)                       # [K]
+    A_lmtd = Q_kW * 1000.0 / (U_eff * F_t * LMTD) if LMTD == LMTD and LMTD > 0 else float("nan")
+
+    # ---- no-temperature-cross audit ----
+    eps_max_1shell = eps_n_shells(10.0, Cr, 1)                 # [-] asymptotic limit of a single 1-2 shell
+    shell_cross = (not phase_change) and (n_shells == 1) and (not counter_current) and (
+        temp_cross < -0.5 or eps_req >= 0.96 * eps_max_1shell or F_t < 0.75)
+    n = 41                                                     # T-Q profile points (piecewise linear, constant cp)
+    prof_min = min(
+        (T_hot_out_C + (T_hot_in_C - T_hot_out_C) * i / (n - 1)) -
+        (T_cold_in_C + (T_cold_out_C - T_cold_in_C) * i / (n - 1)) for i in range(n))
+    no_cross = (not thermo_cross) and (not shell_cross) and min_approach >= DT_MIN_ALLOW_C and eps_raw <= 1.0
+    if beyond_asymptote:
+        print("WARNING: eps_req is above the asymptote of this shell arrangement -> add shells in series.")
+
+    # ---- report ----
+    print(f"{TAG}  {SERVICE}")
+    print(f"  Q={Q_duty_MW:.3f} MW  Cr={Cr:.3f}  C_min={C_min:.1f} kW/K  eps_req={eps_req:.3f}  NTU_req={ntu_req:.2f}  F_t={F_t:.3f}")
+    print(f"  U_eff={U_eff:.0f} W/m2/K  A_calc={A_calc:.1f} m2  A_design={A_design:.1f} m2  eps_design={eps_design:.3f}")
+    print(f"  dT_hot_end={dT_hot_end:.1f} K  dT_cold_end={dT_cold_end:.1f} K  T-Q profile min dT={prof_min:.1f} K  LMTD={LMTD:.1f} K")
+    print(f"  LMTD cross-check: A_lmtd={A_lmtd:.1f} m2 (differs from e-NTU by {100*abs(A_lmtd-A_calc)/A_calc:.2f}%)" if A_lmtd == A_lmtd else "  LMTD cross-check: not applicable (terminal cross)")
+    print(f"  NO-CROSS: thermo_cross={thermo_cross} shell_cross={shell_cross} min_approach>={DT_MIN_ALLOW_C}K -> {'PASS' if no_cross else 'FAIL'}")
+    rel = lambda a, b: abs(a - b) / max(1e-9, abs(b))
+    agree = (abs(ntu_req - APP_ntu_req) <= max(0.015, 0.01 * abs(APP_ntu_req))) and (abs(A_calc - APP_area_calc_m2) <= max(0.15, 0.01 * abs(APP_area_calc_m2)))
+    print(f"  Agreement with SuperChE app (1%): {agree}  (APP NTU={APP_ntu_req}, area={APP_area_calc_m2} m2)")
+    res = dict(tag=TAG, eps_req=round(eps_req, 4), ntu_req=round(ntu_req, 3), F_t=round(F_t, 4),
+               A_calc_m2=round(A_calc, 2), A_design_m2=round(A_design, 2), min_approach_C=round(min_approach, 2),
+               no_cross=bool(no_cross), agrees_with_app=bool(agree))
+    print("RESULT_JSON=" + json.dumps(res))
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 #### `E-202` — Vacuum Discharge Aftercooler (Vacuum Pump Discharge Aftercooler (CW))
@@ -103,62 +271,230 @@ print(f"E-201: eps={eps_req:.3f}, Cr={C_r:.3f}, NTU_req={NTU_req:.2f}, Ft={F_t:.
 - **References:** Kays, W.M. & London, A.L., Compact Heat Exchangers, 3rd Ed. (1984); Perry's Chemical Engineers' Handbook, 9th Ed., Ch. 11 (Heat-Transfer Equipment); TEMA Standards, 10th Ed. (RGP-T-2.4 Shell-and-Tube Temperature Cross & F_t)
 
 ```python
-# SuperChE ε-NTU & No-Temperature-Cross Check — E-202 (Vacuum Pump Discharge Aftercooler (CW))
-# Refs: Kays & London (1984); Incropera et al. Ch. 11; TEMA 10th Ed.; Perry's 9th Ed. Ch. 11
+#!/usr/bin/env python3
+"""
+E-202 Vacuum Discharge Aftercooler - epsilon-NTU rating with no-temperature-cross audit
+==============================================================================
+Plant / case : DAC-TSA / NOMINAL     design hash: DC-A4FF6277
+Purpose      : Size the exchanger area and prove that hot/cold profiles never cross (Vacuum Pump Discharge Aftercooler (CW)).
+Method       :
+  - Constant-cp capacity rates C = Q/dT; infinite C for condensing/boiling (isothermal) sides.
+  - eps = Q / (C_min * (T_hot,in - T_cold,in)); NTU from the closed-form inverse for the chosen arrangement.
+  - A = NTU * C_min / U_eff;  cross-checked against the LMTD method with F_t.
+  - No-cross rules: (1) terminal approach > 0 (2nd law); (2) for a single 1-2 shell no internal cross (T_hot,out >= T_cold,out) and F_t >= 0.75.
+Equations    :
+  eps = Q/(C_min*dT_max);  NTU = U_eff*A/C_min;  1/U_eff = 1/U_clean + R_f
+  counter-flow:  eps = (1-exp(-NTU(1-Cr)))/(1-Cr*exp(-NTU(1-Cr)))
+  1-2 shell:     eps = 2/(1+Cr+s*(1+exp(-NTU*s))/(1-exp(-NTU*s))),  s = sqrt(1+Cr^2)
+  n shells:      eps = (F-1)/(F-Cr),  F = ((1-eps1*Cr)/(1-eps1))^n
+References   :
+  [1] Kays, W.M. & London, A.L., Compact Heat Exchangers, 3rd Ed. (1984)
+  [2] Perry's Chemical Engineers' Handbook, 9th Ed., Sec. 11 (Heat-Transfer Equipment)
+  [3] TEMA Standards, 10th Ed., RGP-T-2.4 (fouling) and F_t charts
+  [4] Incropera, DeWitt, Bergman, Lavine, Fundamentals of Heat and Mass Transfer, Ch. 11
+Assumptions / validity limits (engineer must confirm):
+  - Constant specific heats; a phase-change side is isothermal (no desuperheat/subcool zoning). Zone the duty for wide-boiling services.
+  - Terminal temperatures and U come from the SuperChE model; shell/tube pressure drop is not recalculated here.
+  - T-Q profile is piecewise linear; true condensing curves are convex, which only increases the margin.
+Run          : python3 <this_file>.py   (standard library only)
+Output       : human-readable table + one line "RESULT_JSON={...}" for automation.
+NOT ENGINEERING ADVICE: preliminary computer-generated estimate provided "as-is";
+a licensed Professional Engineer must independently verify calculations and code compliance.
+"""
+
+import json
 import math
 
-Q_MW       = 0.39        # Heat duty [MWth]
-T_hot_in   = 72        # Hot inlet [C]
-T_hot_out  = 38        # Hot outlet [C]
-T_cold_in  = 28        # Cold inlet [C]
-T_cold_out = 38        # Cold outlet [C]
-U_base     = 480      # Clean/base U [W/m2-K]
-Rf         = 0.0002     # Fouling resistance [m2-K/W]
-margin_pct = 15       # Design area margin [%]
-n_shells   = 1           # TEMA E shells in series
-mode       = "SHELL_TUBE_1_2"
+# ============================================================================
+# 1. INPUTS (edit these; every line: [unit] meaning)
+# ============================================================================
+TAG = "E-202"            # [-] equipment tag
+SERVICE = "Vacuum Pump Discharge Aftercooler (CW)"  # [-] process service
+Q_duty_MW         = 0.39    # [MW] heat duty transferred hot -> cold (SuperChE HMB, active case)
+T_hot_in_C        = 72.0    # [degC] hot stream inlet temperature
+T_hot_out_C       = 38.0    # [degC] hot stream outlet temperature
+T_cold_in_C       = 28.0    # [degC] cold stream inlet temperature
+T_cold_out_C      = 38.0    # [degC] cold stream outlet temperature
+hot_phase_change  = False   # [bool] hot side condenses/is isothermal -> capacity rate C_hot = infinity
+cold_phase_change = False   # [bool] cold side boils/is isothermal -> capacity rate C_cold = infinity
+U_clean_Wm2K      = 480.0   # [W/m2/K] clean overall heat-transfer coefficient (SuperChE service default; confirm with vendor/HTRI)
+R_foul_m2KW       = 0.0002  # [m2*K/W] total fouling resistance (TEMA RGP-T-2.4 typical 1e-4..5e-4)
+area_margin_pct   = 15.0    # [%] extra area over calculated requirement (design margin)
+n_shells          = 1.0     # [-] TEMA E shells in series (1 => 1-2 exchanger, 2 => 2-4, 4 => 4-8)
+counter_current   = False   # [bool] True for pure counter-flow (plate, double-pipe, welded plate); F_t = 1
+DT_MIN_ALLOW_C    = 5.0     # [K] minimum allowed terminal approach (Perry / project rule: LMTD >= 5 degC)
+ISO_SPAN_K        = 3.0     # [K] a stream whose temperature span <= this is treated as isothermal
+EPS_CLAMP_MAX     = 0.992   # [-] upper clamp on effectiveness to keep NTU finite
+NTU_CLAMP_MAX     = 20.0    # [-] upper clamp on NTU (beyond this the exchanger is impractically large)
 
-dT_hot_end  = T_hot_in - T_cold_out
-dT_cold_end = T_hot_out - T_cold_in
-min_app     = min(dT_hot_end, dT_cold_end)
-temp_cross  = T_hot_out - T_cold_out
-phase_chg   = False
+# ============================================================================
+# 2. REFERENCE VALUES FROM THE SUPERCHE APP (for drift check)
+# ============================================================================
+APP_eps_req        = 0.7727  # [-] effectiveness shown in SuperChE
+APP_ntu_req        = 2.1374  # [-] required NTU shown in SuperChE
+APP_F_t            = 0.8111  # [-] LMTD correction factor shown in SuperChE
+APP_area_calc_m2   = 55.98   # [m2] calculated area shown in SuperChE
+APP_area_design_m2 = 64.38   # [m2] design area (with margin) shown in SuperChE
+APP_min_approach_C = 10.0    # [K] minimum terminal approach shown in SuperChE
 
-C_hot  = (Q_MW * 1e3) / max(0.5, abs(T_hot_in - T_hot_out))
-C_cold = (Q_MW * 1e3) / max(0.5, abs(T_cold_out - T_cold_in))
-C_min, C_max = min(C_hot, C_cold), max(C_hot, C_cold)
-C_r = 0.0 if phase_chg else C_min / C_max
-Q_max_kW = C_min * max(0.5, T_hot_in - T_cold_in)
-eps_req = (Q_MW * 1e3) / Q_max_kW
+# ============================================================================
+# 3. MODEL FUNCTIONS
+# ============================================================================
 
-def ntu_cc(eps, cr):
+def eps_counter(ntu, cr):
+    """Counter-current effectiveness eps(NTU, Cr).  ntu [-], cr [-] -> eps [-]."""
+    if cr < 1e-4:                         # one stream isothermal (Cr -> 0): eps = 1 - exp(-NTU)
+        return 1.0 - math.exp(-ntu)
+    if abs(1.0 - cr) < 1e-4:              # balanced capacity rates
+        return ntu / (1.0 + ntu)
+    e = math.exp(-ntu * (1.0 - cr))
+    return (1.0 - e) / (1.0 - cr * e)
+
+
+def ntu_counter(eps, cr):
+    """Inverse of eps_counter: NTU required for a given effectiveness."""
     e = min(0.995, max(0.001, eps))
-    if cr < 1e-4: return -math.log(1.0 - e)
-    if abs(1.0 - cr) < 1e-4: return e / (1.0 - e)
+    if cr < 1e-4:
+        return -math.log(1.0 - e)
+    if abs(1.0 - cr) < 1e-4:
+        return e / (1.0 - e)
     return math.log((1.0 - e * cr) / (1.0 - e)) / (1.0 - cr)
 
-def ntu_12(eps, cr):
-    if cr < 1e-4: return -math.log(max(1e-6, 1.0 - eps))
+
+def eps_1_2(ntu, cr):
+    """TEMA E 1-shell/2-pass effectiveness (Kays & London)."""
+    if cr < 1e-4:
+        return 1.0 - math.exp(-ntu)
     s = math.sqrt(1.0 + cr * cr)
+    e = math.exp(-ntu * s)
+    return 2.0 / (1.0 + cr + s * (1.0 + e) / (1.0 - e))
+
+
+def ntu_1_2(eps, cr):
+    """Inverse of eps_1_2. Returns inf above the asymptotic limit eps_max = 2/(1+Cr+sqrt(1+Cr^2))."""
+    if cr < 1e-4:
+        return -math.log(max(1e-12, 1.0 - eps))
+    s = math.sqrt(1.0 + cr * cr)
+    if eps >= 2.0 / (1.0 + cr + s):
+        return math.inf
     num = 2.0 / eps - 1.0 - cr - s
     den = 2.0 / eps - 1.0 - cr + s
-    return -math.log(num / den) / s if num > 0 and den > 0 else float("inf")
+    return -math.log(num / den) / s
 
-if mode == "COUNTER_CURRENT" or C_r < 1e-4:
-    NTU_req = ntu_cc(eps_req, C_r)
-elif n_shells == 1:
-    NTU_req = ntu_12(eps_req, C_r)
-else:
-    f = ((1.0 - eps_req * C_r) / (1.0 - eps_req)) ** (1.0 / n_shells)
-    eps_1 = (f - 1.0) / (f - C_r)
-    NTU_req = n_shells * ntu_12(eps_1, C_r)
 
-U_eff = 1.0 / (1.0 / U_base + Rf)
-A_calc = (NTU_req * C_min * 1e3) / U_eff
-A_des  = A_calc * (1.0 + margin_pct / 100.0)
-F_t    = ntu_cc(eps_req, C_r) / NTU_req if math.isfinite(NTU_req) else 0.0
-cross_flag = (min_app <= 0) or ((not phase_chg) and mode == "SHELL_TUBE_1_2" and (temp_cross < 0 or F_t < 0.75))
-print(f"E-202: eps={eps_req:.3f}, Cr={C_r:.3f}, NTU_req={NTU_req:.2f}, Ft={F_t:.3f}, A_des={A_des:.1f} m2, min_app={min_app:.1f} C, cross={cross_flag}")
+def eps_n_shells(ntu_total, cr, n):
+    """n TEMA-E shells in series (total NTU split equally)."""
+    if n == 1:
+        return eps_1_2(ntu_total, cr)
+    e1 = eps_1_2(ntu_total / n, cr)
+    if cr < 1e-4:
+        return 1.0 - (1.0 - e1) ** n
+    if abs(1.0 - cr) < 1e-4:
+        return n * e1 / (1.0 + (n - 1.0) * e1)
+    f = ((1.0 - e1 * cr) / (1.0 - e1)) ** n
+    return (f - 1.0) / (f - cr)
+
+
+def ntu_n_shells(eps, cr, n):
+    """Inverse of eps_n_shells."""
+    if n == 1:
+        return ntu_1_2(eps, cr)
+    if cr < 1e-4:
+        e1 = 1.0 - (1.0 - eps) ** (1.0 / n)
+    elif abs(1.0 - cr) < 1e-4:
+        e1 = eps / (n - (n - 1.0) * eps)
+    else:
+        f = ((1.0 - eps * cr) / (1.0 - eps)) ** (1.0 / n)
+        e1 = (f - 1.0) / (f - cr)
+    return n * ntu_1_2(e1, cr)
+
+
+def lmtd(dt_a, dt_b):
+    """Log-mean temperature difference of the two terminal approaches [K]."""
+    if dt_a <= 0.0 or dt_b <= 0.0:
+        return float("nan")
+    if abs(dt_a - dt_b) < 0.1:
+        return 0.5 * (dt_a + dt_b)
+    return (dt_a - dt_b) / math.log(dt_a / dt_b)
+
+
+# ============================================================================
+# 4. RUN
+# ============================================================================
+
+def main():
+    Q_kW = Q_duty_MW * 1000.0                                  # [kW] duty
+    # ---- terminal temperature approaches (counter-current definition) ----
+    dT_hot_end = T_hot_in_C - T_cold_out_C                     # [K] approach at hot end
+    dT_cold_end = T_hot_out_C - T_cold_in_C                    # [K] approach at cold end
+    min_approach = min(dT_hot_end, dT_cold_end)                # [K] pinch
+    temp_cross = T_hot_out_C - T_cold_out_C                    # [K] <0 => internal temperature cross
+    thermo_cross = min_approach <= 0.0                         # second-law violation (impossible exchanger)
+
+    # ---- capacity rates (constant-cp, Q = C * dT; infinity for a phase-changing side) ----
+    hot_span = abs(T_hot_in_C - T_hot_out_C)
+    cold_span = abs(T_cold_out_C - T_cold_in_C)
+    hot_pc = hot_phase_change or hot_span <= ISO_SPAN_K
+    cold_pc = cold_phase_change or cold_span <= ISO_SPAN_K
+    if hot_pc and cold_pc:                                     # both flat: keep cold side as the finite one
+        cold_pc = False
+    phase_change = hot_pc or cold_pc
+    C_hot = math.inf if hot_pc else Q_kW / max(0.5, hot_span)      # [kW/K]
+    C_cold = math.inf if cold_pc else Q_kW / max(0.5, cold_span)   # [kW/K]
+    C_min, C_max = min(C_hot, C_cold), max(C_hot, C_cold)
+    Cr = 0.0 if phase_change else C_min / C_max                # [-] capacity-rate ratio
+
+    # ---- effectiveness and NTU ----
+    dT_max = max(0.5, T_hot_in_C - T_cold_in_C)                # [K] maximum possible temperature change
+    Q_max_kW = C_min * dT_max                                  # [kW] thermodynamic limit
+    eps_raw = Q_kW / Q_max_kW                                  # [-] >1 => thermodynamically impossible
+    eps_req = min(EPS_CLAMP_MAX, max(0.01, eps_raw))           # [-] required effectiveness
+    use_cc = counter_current or Cr < 1e-4
+    ntu_req_raw = ntu_counter(eps_req, Cr) if use_cc else ntu_n_shells(eps_req, Cr, n_shells)
+    beyond_asymptote = not math.isfinite(ntu_req_raw)          # eps above the multi-shell asymptote
+    ntu_req = min(NTU_CLAMP_MAX, ntu_req_raw)                  # [-] NTU = U*A/C_min
+    ntu_cc = ntu_counter(eps_req, Cr)                          # [-] NTU if pure counter-flow
+    F_t = 1.0 if (phase_change or counter_current) else min(1.0, max(0.35, ntu_cc / ntu_req))  # [-]
+
+    # ---- area ----
+    U_eff = 1.0 / (1.0 / U_clean_Wm2K + R_foul_m2KW)           # [W/m2/K] fouled U
+    A_calc = ntu_req * C_min * 1000.0 / U_eff                  # [m2] required area
+    A_design = A_calc * (1.0 + area_margin_pct / 100.0)        # [m2] with margin
+    NTU_design = U_eff * A_design / (C_min * 1000.0)           # [-]
+    eps_design = (eps_counter(NTU_design, Cr) if use_cc else eps_n_shells(NTU_design, Cr, n_shells))
+    LMTD = lmtd(dT_hot_end, dT_cold_end)                       # [K]
+    A_lmtd = Q_kW * 1000.0 / (U_eff * F_t * LMTD) if LMTD == LMTD and LMTD > 0 else float("nan")
+
+    # ---- no-temperature-cross audit ----
+    eps_max_1shell = eps_n_shells(10.0, Cr, 1)                 # [-] asymptotic limit of a single 1-2 shell
+    shell_cross = (not phase_change) and (n_shells == 1) and (not counter_current) and (
+        temp_cross < -0.5 or eps_req >= 0.96 * eps_max_1shell or F_t < 0.75)
+    n = 41                                                     # T-Q profile points (piecewise linear, constant cp)
+    prof_min = min(
+        (T_hot_out_C + (T_hot_in_C - T_hot_out_C) * i / (n - 1)) -
+        (T_cold_in_C + (T_cold_out_C - T_cold_in_C) * i / (n - 1)) for i in range(n))
+    no_cross = (not thermo_cross) and (not shell_cross) and min_approach >= DT_MIN_ALLOW_C and eps_raw <= 1.0
+    if beyond_asymptote:
+        print("WARNING: eps_req is above the asymptote of this shell arrangement -> add shells in series.")
+
+    # ---- report ----
+    print(f"{TAG}  {SERVICE}")
+    print(f"  Q={Q_duty_MW:.3f} MW  Cr={Cr:.3f}  C_min={C_min:.1f} kW/K  eps_req={eps_req:.3f}  NTU_req={ntu_req:.2f}  F_t={F_t:.3f}")
+    print(f"  U_eff={U_eff:.0f} W/m2/K  A_calc={A_calc:.1f} m2  A_design={A_design:.1f} m2  eps_design={eps_design:.3f}")
+    print(f"  dT_hot_end={dT_hot_end:.1f} K  dT_cold_end={dT_cold_end:.1f} K  T-Q profile min dT={prof_min:.1f} K  LMTD={LMTD:.1f} K")
+    print(f"  LMTD cross-check: A_lmtd={A_lmtd:.1f} m2 (differs from e-NTU by {100*abs(A_lmtd-A_calc)/A_calc:.2f}%)" if A_lmtd == A_lmtd else "  LMTD cross-check: not applicable (terminal cross)")
+    print(f"  NO-CROSS: thermo_cross={thermo_cross} shell_cross={shell_cross} min_approach>={DT_MIN_ALLOW_C}K -> {'PASS' if no_cross else 'FAIL'}")
+    rel = lambda a, b: abs(a - b) / max(1e-9, abs(b))
+    agree = (abs(ntu_req - APP_ntu_req) <= max(0.015, 0.01 * abs(APP_ntu_req))) and (abs(A_calc - APP_area_calc_m2) <= max(0.15, 0.01 * abs(APP_area_calc_m2)))
+    print(f"  Agreement with SuperChE app (1%): {agree}  (APP NTU={APP_ntu_req}, area={APP_area_calc_m2} m2)")
+    res = dict(tag=TAG, eps_req=round(eps_req, 4), ntu_req=round(ntu_req, 3), F_t=round(F_t, 4),
+               A_calc_m2=round(A_calc, 2), A_design_m2=round(A_design, 2), min_approach_C=round(min_approach, 2),
+               no_cross=bool(no_cross), agrees_with_app=bool(agree))
+    print("RESULT_JSON=" + json.dumps(res))
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 #### `BLR-301` — Auxiliary LP Steam / Trim Boiler (Aux Trim LP Steam Boiler (2.5 bara))
@@ -166,62 +502,230 @@ print(f"E-202: eps={eps_req:.3f}, Cr={C_r:.3f}, NTU_req={NTU_req:.2f}, Ft={F_t:.
 - **References:** Kays, W.M. & London, A.L., Compact Heat Exchangers, 3rd Ed. (1984); Perry's Chemical Engineers' Handbook, 9th Ed., Ch. 11 (Heat-Transfer Equipment); TEMA Standards, 10th Ed. (RGP-T-2.4 Shell-and-Tube Temperature Cross & F_t)
 
 ```python
-# SuperChE ε-NTU & No-Temperature-Cross Check — BLR-301 (Aux Trim LP Steam Boiler (2.5 bara))
-# Refs: Kays & London (1984); Incropera et al. Ch. 11; TEMA 10th Ed.; Perry's 9th Ed. Ch. 11
+#!/usr/bin/env python3
+"""
+BLR-301 Auxiliary LP Steam / Trim Boiler - epsilon-NTU rating with no-temperature-cross audit
+==============================================================================
+Plant / case : DAC-TSA / NOMINAL     design hash: DC-A4FF6277
+Purpose      : Size the exchanger area and prove that hot/cold profiles never cross (Aux Trim LP Steam Boiler (2.5 bara)).
+Method       :
+  - Constant-cp capacity rates C = Q/dT; infinite C for condensing/boiling (isothermal) sides.
+  - eps = Q / (C_min * (T_hot,in - T_cold,in)); NTU from the closed-form inverse for the chosen arrangement.
+  - A = NTU * C_min / U_eff;  cross-checked against the LMTD method with F_t.
+  - No-cross rules: (1) terminal approach > 0 (2nd law); (2) for a single 1-2 shell no internal cross (T_hot,out >= T_cold,out) and F_t >= 0.75.
+Equations    :
+  eps = Q/(C_min*dT_max);  NTU = U_eff*A/C_min;  1/U_eff = 1/U_clean + R_f
+  counter-flow:  eps = (1-exp(-NTU(1-Cr)))/(1-Cr*exp(-NTU(1-Cr)))
+  1-2 shell:     eps = 2/(1+Cr+s*(1+exp(-NTU*s))/(1-exp(-NTU*s))),  s = sqrt(1+Cr^2)
+  n shells:      eps = (F-1)/(F-Cr),  F = ((1-eps1*Cr)/(1-eps1))^n
+References   :
+  [1] Kays, W.M. & London, A.L., Compact Heat Exchangers, 3rd Ed. (1984)
+  [2] Perry's Chemical Engineers' Handbook, 9th Ed., Sec. 11 (Heat-Transfer Equipment)
+  [3] TEMA Standards, 10th Ed., RGP-T-2.4 (fouling) and F_t charts
+  [4] Incropera, DeWitt, Bergman, Lavine, Fundamentals of Heat and Mass Transfer, Ch. 11
+Assumptions / validity limits (engineer must confirm):
+  - Constant specific heats; a phase-change side is isothermal (no desuperheat/subcool zoning). Zone the duty for wide-boiling services.
+  - Terminal temperatures and U come from the SuperChE model; shell/tube pressure drop is not recalculated here.
+  - T-Q profile is piecewise linear; true condensing curves are convex, which only increases the margin.
+Run          : python3 <this_file>.py   (standard library only)
+Output       : human-readable table + one line "RESULT_JSON={...}" for automation.
+NOT ENGINEERING ADVICE: preliminary computer-generated estimate provided "as-is";
+a licensed Professional Engineer must independently verify calculations and code compliance.
+"""
+
+import json
 import math
 
-Q_MW       = 0.93        # Heat duty [MWth]
-T_hot_in   = 920        # Hot inlet [C]
-T_hot_out  = 200        # Hot outlet [C]
-T_cold_in  = 95        # Cold inlet [C]
-T_cold_out = 127        # Cold outlet [C]
-U_base     = 65      # Clean/base U [W/m2-K]
-Rf         = 0.0002     # Fouling resistance [m2-K/W]
-margin_pct = 15       # Design area margin [%]
-n_shells   = 1           # TEMA E shells in series
-mode       = "SHELL_TUBE_1_2"
+# ============================================================================
+# 1. INPUTS (edit these; every line: [unit] meaning)
+# ============================================================================
+TAG = "BLR-301"            # [-] equipment tag
+SERVICE = "Aux Trim LP Steam Boiler (2.5 bara)"  # [-] process service
+Q_duty_MW         = 0.93    # [MW] heat duty transferred hot -> cold (SuperChE HMB, active case)
+T_hot_in_C        = 920.0   # [degC] hot stream inlet temperature
+T_hot_out_C       = 200.0   # [degC] hot stream outlet temperature
+T_cold_in_C       = 95.0    # [degC] cold stream inlet temperature
+T_cold_out_C      = 127.0   # [degC] cold stream outlet temperature
+hot_phase_change  = False   # [bool] hot side condenses/is isothermal -> capacity rate C_hot = infinity
+cold_phase_change = True    # [bool] cold side boils/is isothermal -> capacity rate C_cold = infinity
+U_clean_Wm2K      = 65.0    # [W/m2/K] clean overall heat-transfer coefficient (SuperChE service default; confirm with vendor/HTRI)
+R_foul_m2KW       = 0.0002  # [m2*K/W] total fouling resistance (TEMA RGP-T-2.4 typical 1e-4..5e-4)
+area_margin_pct   = 15.0    # [%] extra area over calculated requirement (design margin)
+n_shells          = 1.0     # [-] TEMA E shells in series (1 => 1-2 exchanger, 2 => 2-4, 4 => 4-8)
+counter_current   = False   # [bool] True for pure counter-flow (plate, double-pipe, welded plate); F_t = 1
+DT_MIN_ALLOW_C    = 5.0     # [K] minimum allowed terminal approach (Perry / project rule: LMTD >= 5 degC)
+ISO_SPAN_K        = 3.0     # [K] a stream whose temperature span <= this is treated as isothermal
+EPS_CLAMP_MAX     = 0.992   # [-] upper clamp on effectiveness to keep NTU finite
+NTU_CLAMP_MAX     = 20.0    # [-] upper clamp on NTU (beyond this the exchanger is impractically large)
 
-dT_hot_end  = T_hot_in - T_cold_out
-dT_cold_end = T_hot_out - T_cold_in
-min_app     = min(dT_hot_end, dT_cold_end)
-temp_cross  = T_hot_out - T_cold_out
-phase_chg   = True
+# ============================================================================
+# 2. REFERENCE VALUES FROM THE SUPERCHE APP (for drift check)
+# ============================================================================
+APP_eps_req        = 0.8727  # [-] effectiveness shown in SuperChE
+APP_ntu_req        = 2.0614  # [-] required NTU shown in SuperChE
+APP_F_t            = 1.0     # [-] LMTD correction factor shown in SuperChE
+APP_area_calc_m2   = 41.5    # [m2] calculated area shown in SuperChE
+APP_area_design_m2 = 47.72   # [m2] design area (with margin) shown in SuperChE
+APP_min_approach_C = 105.0   # [K] minimum terminal approach shown in SuperChE
 
-C_hot  = (Q_MW * 1e3) / max(0.5, abs(T_hot_in - T_hot_out))
-C_cold = (Q_MW * 1e3) / max(0.5, abs(T_cold_out - T_cold_in))
-C_min, C_max = min(C_hot, C_cold), max(C_hot, C_cold)
-C_r = 0.0 if phase_chg else C_min / C_max
-Q_max_kW = C_min * max(0.5, T_hot_in - T_cold_in)
-eps_req = (Q_MW * 1e3) / Q_max_kW
+# ============================================================================
+# 3. MODEL FUNCTIONS
+# ============================================================================
 
-def ntu_cc(eps, cr):
+def eps_counter(ntu, cr):
+    """Counter-current effectiveness eps(NTU, Cr).  ntu [-], cr [-] -> eps [-]."""
+    if cr < 1e-4:                         # one stream isothermal (Cr -> 0): eps = 1 - exp(-NTU)
+        return 1.0 - math.exp(-ntu)
+    if abs(1.0 - cr) < 1e-4:              # balanced capacity rates
+        return ntu / (1.0 + ntu)
+    e = math.exp(-ntu * (1.0 - cr))
+    return (1.0 - e) / (1.0 - cr * e)
+
+
+def ntu_counter(eps, cr):
+    """Inverse of eps_counter: NTU required for a given effectiveness."""
     e = min(0.995, max(0.001, eps))
-    if cr < 1e-4: return -math.log(1.0 - e)
-    if abs(1.0 - cr) < 1e-4: return e / (1.0 - e)
+    if cr < 1e-4:
+        return -math.log(1.0 - e)
+    if abs(1.0 - cr) < 1e-4:
+        return e / (1.0 - e)
     return math.log((1.0 - e * cr) / (1.0 - e)) / (1.0 - cr)
 
-def ntu_12(eps, cr):
-    if cr < 1e-4: return -math.log(max(1e-6, 1.0 - eps))
+
+def eps_1_2(ntu, cr):
+    """TEMA E 1-shell/2-pass effectiveness (Kays & London)."""
+    if cr < 1e-4:
+        return 1.0 - math.exp(-ntu)
     s = math.sqrt(1.0 + cr * cr)
+    e = math.exp(-ntu * s)
+    return 2.0 / (1.0 + cr + s * (1.0 + e) / (1.0 - e))
+
+
+def ntu_1_2(eps, cr):
+    """Inverse of eps_1_2. Returns inf above the asymptotic limit eps_max = 2/(1+Cr+sqrt(1+Cr^2))."""
+    if cr < 1e-4:
+        return -math.log(max(1e-12, 1.0 - eps))
+    s = math.sqrt(1.0 + cr * cr)
+    if eps >= 2.0 / (1.0 + cr + s):
+        return math.inf
     num = 2.0 / eps - 1.0 - cr - s
     den = 2.0 / eps - 1.0 - cr + s
-    return -math.log(num / den) / s if num > 0 and den > 0 else float("inf")
+    return -math.log(num / den) / s
 
-if mode == "COUNTER_CURRENT" or C_r < 1e-4:
-    NTU_req = ntu_cc(eps_req, C_r)
-elif n_shells == 1:
-    NTU_req = ntu_12(eps_req, C_r)
-else:
-    f = ((1.0 - eps_req * C_r) / (1.0 - eps_req)) ** (1.0 / n_shells)
-    eps_1 = (f - 1.0) / (f - C_r)
-    NTU_req = n_shells * ntu_12(eps_1, C_r)
 
-U_eff = 1.0 / (1.0 / U_base + Rf)
-A_calc = (NTU_req * C_min * 1e3) / U_eff
-A_des  = A_calc * (1.0 + margin_pct / 100.0)
-F_t    = ntu_cc(eps_req, C_r) / NTU_req if math.isfinite(NTU_req) else 0.0
-cross_flag = (min_app <= 0) or ((not phase_chg) and mode == "SHELL_TUBE_1_2" and (temp_cross < 0 or F_t < 0.75))
-print(f"BLR-301: eps={eps_req:.3f}, Cr={C_r:.3f}, NTU_req={NTU_req:.2f}, Ft={F_t:.3f}, A_des={A_des:.1f} m2, min_app={min_app:.1f} C, cross={cross_flag}")
+def eps_n_shells(ntu_total, cr, n):
+    """n TEMA-E shells in series (total NTU split equally)."""
+    if n == 1:
+        return eps_1_2(ntu_total, cr)
+    e1 = eps_1_2(ntu_total / n, cr)
+    if cr < 1e-4:
+        return 1.0 - (1.0 - e1) ** n
+    if abs(1.0 - cr) < 1e-4:
+        return n * e1 / (1.0 + (n - 1.0) * e1)
+    f = ((1.0 - e1 * cr) / (1.0 - e1)) ** n
+    return (f - 1.0) / (f - cr)
+
+
+def ntu_n_shells(eps, cr, n):
+    """Inverse of eps_n_shells."""
+    if n == 1:
+        return ntu_1_2(eps, cr)
+    if cr < 1e-4:
+        e1 = 1.0 - (1.0 - eps) ** (1.0 / n)
+    elif abs(1.0 - cr) < 1e-4:
+        e1 = eps / (n - (n - 1.0) * eps)
+    else:
+        f = ((1.0 - eps * cr) / (1.0 - eps)) ** (1.0 / n)
+        e1 = (f - 1.0) / (f - cr)
+    return n * ntu_1_2(e1, cr)
+
+
+def lmtd(dt_a, dt_b):
+    """Log-mean temperature difference of the two terminal approaches [K]."""
+    if dt_a <= 0.0 or dt_b <= 0.0:
+        return float("nan")
+    if abs(dt_a - dt_b) < 0.1:
+        return 0.5 * (dt_a + dt_b)
+    return (dt_a - dt_b) / math.log(dt_a / dt_b)
+
+
+# ============================================================================
+# 4. RUN
+# ============================================================================
+
+def main():
+    Q_kW = Q_duty_MW * 1000.0                                  # [kW] duty
+    # ---- terminal temperature approaches (counter-current definition) ----
+    dT_hot_end = T_hot_in_C - T_cold_out_C                     # [K] approach at hot end
+    dT_cold_end = T_hot_out_C - T_cold_in_C                    # [K] approach at cold end
+    min_approach = min(dT_hot_end, dT_cold_end)                # [K] pinch
+    temp_cross = T_hot_out_C - T_cold_out_C                    # [K] <0 => internal temperature cross
+    thermo_cross = min_approach <= 0.0                         # second-law violation (impossible exchanger)
+
+    # ---- capacity rates (constant-cp, Q = C * dT; infinity for a phase-changing side) ----
+    hot_span = abs(T_hot_in_C - T_hot_out_C)
+    cold_span = abs(T_cold_out_C - T_cold_in_C)
+    hot_pc = hot_phase_change or hot_span <= ISO_SPAN_K
+    cold_pc = cold_phase_change or cold_span <= ISO_SPAN_K
+    if hot_pc and cold_pc:                                     # both flat: keep cold side as the finite one
+        cold_pc = False
+    phase_change = hot_pc or cold_pc
+    C_hot = math.inf if hot_pc else Q_kW / max(0.5, hot_span)      # [kW/K]
+    C_cold = math.inf if cold_pc else Q_kW / max(0.5, cold_span)   # [kW/K]
+    C_min, C_max = min(C_hot, C_cold), max(C_hot, C_cold)
+    Cr = 0.0 if phase_change else C_min / C_max                # [-] capacity-rate ratio
+
+    # ---- effectiveness and NTU ----
+    dT_max = max(0.5, T_hot_in_C - T_cold_in_C)                # [K] maximum possible temperature change
+    Q_max_kW = C_min * dT_max                                  # [kW] thermodynamic limit
+    eps_raw = Q_kW / Q_max_kW                                  # [-] >1 => thermodynamically impossible
+    eps_req = min(EPS_CLAMP_MAX, max(0.01, eps_raw))           # [-] required effectiveness
+    use_cc = counter_current or Cr < 1e-4
+    ntu_req_raw = ntu_counter(eps_req, Cr) if use_cc else ntu_n_shells(eps_req, Cr, n_shells)
+    beyond_asymptote = not math.isfinite(ntu_req_raw)          # eps above the multi-shell asymptote
+    ntu_req = min(NTU_CLAMP_MAX, ntu_req_raw)                  # [-] NTU = U*A/C_min
+    ntu_cc = ntu_counter(eps_req, Cr)                          # [-] NTU if pure counter-flow
+    F_t = 1.0 if (phase_change or counter_current) else min(1.0, max(0.35, ntu_cc / ntu_req))  # [-]
+
+    # ---- area ----
+    U_eff = 1.0 / (1.0 / U_clean_Wm2K + R_foul_m2KW)           # [W/m2/K] fouled U
+    A_calc = ntu_req * C_min * 1000.0 / U_eff                  # [m2] required area
+    A_design = A_calc * (1.0 + area_margin_pct / 100.0)        # [m2] with margin
+    NTU_design = U_eff * A_design / (C_min * 1000.0)           # [-]
+    eps_design = (eps_counter(NTU_design, Cr) if use_cc else eps_n_shells(NTU_design, Cr, n_shells))
+    LMTD = lmtd(dT_hot_end, dT_cold_end)                       # [K]
+    A_lmtd = Q_kW * 1000.0 / (U_eff * F_t * LMTD) if LMTD == LMTD and LMTD > 0 else float("nan")
+
+    # ---- no-temperature-cross audit ----
+    eps_max_1shell = eps_n_shells(10.0, Cr, 1)                 # [-] asymptotic limit of a single 1-2 shell
+    shell_cross = (not phase_change) and (n_shells == 1) and (not counter_current) and (
+        temp_cross < -0.5 or eps_req >= 0.96 * eps_max_1shell or F_t < 0.75)
+    n = 41                                                     # T-Q profile points (piecewise linear, constant cp)
+    prof_min = min(
+        (T_hot_out_C + (T_hot_in_C - T_hot_out_C) * i / (n - 1)) -
+        (T_cold_in_C + (T_cold_out_C - T_cold_in_C) * i / (n - 1)) for i in range(n))
+    no_cross = (not thermo_cross) and (not shell_cross) and min_approach >= DT_MIN_ALLOW_C and eps_raw <= 1.0
+    if beyond_asymptote:
+        print("WARNING: eps_req is above the asymptote of this shell arrangement -> add shells in series.")
+
+    # ---- report ----
+    print(f"{TAG}  {SERVICE}")
+    print(f"  Q={Q_duty_MW:.3f} MW  Cr={Cr:.3f}  C_min={C_min:.1f} kW/K  eps_req={eps_req:.3f}  NTU_req={ntu_req:.2f}  F_t={F_t:.3f}")
+    print(f"  U_eff={U_eff:.0f} W/m2/K  A_calc={A_calc:.1f} m2  A_design={A_design:.1f} m2  eps_design={eps_design:.3f}")
+    print(f"  dT_hot_end={dT_hot_end:.1f} K  dT_cold_end={dT_cold_end:.1f} K  T-Q profile min dT={prof_min:.1f} K  LMTD={LMTD:.1f} K")
+    print(f"  LMTD cross-check: A_lmtd={A_lmtd:.1f} m2 (differs from e-NTU by {100*abs(A_lmtd-A_calc)/A_calc:.2f}%)" if A_lmtd == A_lmtd else "  LMTD cross-check: not applicable (terminal cross)")
+    print(f"  NO-CROSS: thermo_cross={thermo_cross} shell_cross={shell_cross} min_approach>={DT_MIN_ALLOW_C}K -> {'PASS' if no_cross else 'FAIL'}")
+    rel = lambda a, b: abs(a - b) / max(1e-9, abs(b))
+    agree = (abs(ntu_req - APP_ntu_req) <= max(0.015, 0.01 * abs(APP_ntu_req))) and (abs(A_calc - APP_area_calc_m2) <= max(0.15, 0.01 * abs(APP_area_calc_m2)))
+    print(f"  Agreement with SuperChE app (1%): {agree}  (APP NTU={APP_ntu_req}, area={APP_area_calc_m2} m2)")
+    res = dict(tag=TAG, eps_req=round(eps_req, 4), ntu_req=round(ntu_req, 3), F_t=round(F_t, 4),
+               A_calc_m2=round(A_calc, 2), A_design_m2=round(A_design, 2), min_approach_C=round(min_approach, 2),
+               no_cross=bool(no_cross), agrees_with_app=bool(agree))
+    print("RESULT_JSON=" + json.dumps(res))
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 #### `E-301` — Sorbent Bed Thermal Manifold HX (TVSA Sorbent Thermal Manifold HX)
@@ -229,62 +733,230 @@ print(f"BLR-301: eps={eps_req:.3f}, Cr={C_r:.3f}, NTU_req={NTU_req:.2f}, Ft={F_t
 - **References:** Kays, W.M. & London, A.L., Compact Heat Exchangers, 3rd Ed. (1984); Perry's Chemical Engineers' Handbook, 9th Ed., Ch. 11 (Heat-Transfer Equipment); TEMA Standards, 10th Ed. (RGP-T-2.4 Shell-and-Tube Temperature Cross & F_t)
 
 ```python
-# SuperChE ε-NTU & No-Temperature-Cross Check — E-301 (TVSA Sorbent Thermal Manifold HX)
-# Refs: Kays & London (1984); Incropera et al. Ch. 11; TEMA 10th Ed.; Perry's 9th Ed. Ch. 11
+#!/usr/bin/env python3
+"""
+E-301 Sorbent Bed Thermal Manifold HX - epsilon-NTU rating with no-temperature-cross audit
+==============================================================================
+Plant / case : DAC-TSA / NOMINAL     design hash: DC-A4FF6277
+Purpose      : Size the exchanger area and prove that hot/cold profiles never cross (TVSA Sorbent Thermal Manifold HX).
+Method       :
+  - Constant-cp capacity rates C = Q/dT; infinite C for condensing/boiling (isothermal) sides.
+  - eps = Q / (C_min * (T_hot,in - T_cold,in)); NTU from the closed-form inverse for the chosen arrangement.
+  - A = NTU * C_min / U_eff;  cross-checked against the LMTD method with F_t.
+  - No-cross rules: (1) terminal approach > 0 (2nd law); (2) for a single 1-2 shell no internal cross (T_hot,out >= T_cold,out) and F_t >= 0.75.
+Equations    :
+  eps = Q/(C_min*dT_max);  NTU = U_eff*A/C_min;  1/U_eff = 1/U_clean + R_f
+  counter-flow:  eps = (1-exp(-NTU(1-Cr)))/(1-Cr*exp(-NTU(1-Cr)))
+  1-2 shell:     eps = 2/(1+Cr+s*(1+exp(-NTU*s))/(1-exp(-NTU*s))),  s = sqrt(1+Cr^2)
+  n shells:      eps = (F-1)/(F-Cr),  F = ((1-eps1*Cr)/(1-eps1))^n
+References   :
+  [1] Kays, W.M. & London, A.L., Compact Heat Exchangers, 3rd Ed. (1984)
+  [2] Perry's Chemical Engineers' Handbook, 9th Ed., Sec. 11 (Heat-Transfer Equipment)
+  [3] TEMA Standards, 10th Ed., RGP-T-2.4 (fouling) and F_t charts
+  [4] Incropera, DeWitt, Bergman, Lavine, Fundamentals of Heat and Mass Transfer, Ch. 11
+Assumptions / validity limits (engineer must confirm):
+  - Constant specific heats; a phase-change side is isothermal (no desuperheat/subcool zoning). Zone the duty for wide-boiling services.
+  - Terminal temperatures and U come from the SuperChE model; shell/tube pressure drop is not recalculated here.
+  - T-Q profile is piecewise linear; true condensing curves are convex, which only increases the margin.
+Run          : python3 <this_file>.py   (standard library only)
+Output       : human-readable table + one line "RESULT_JSON={...}" for automation.
+NOT ENGINEERING ADVICE: preliminary computer-generated estimate provided "as-is";
+a licensed Professional Engineer must independently verify calculations and code compliance.
+"""
+
+import json
 import math
 
-Q_MW       = 9.26        # Heat duty [MWth]
-T_hot_in   = 105        # Hot inlet [C]
-T_hot_out  = 101        # Hot outlet [C]
-T_cold_in  = 83        # Cold inlet [C]
-T_cold_out = 95        # Cold outlet [C]
-U_base     = 1250      # Clean/base U [W/m2-K]
-Rf         = 0.0002     # Fouling resistance [m2-K/W]
-margin_pct = 15       # Design area margin [%]
-n_shells   = 1           # TEMA E shells in series
-mode       = "SHELL_TUBE_1_2"
+# ============================================================================
+# 1. INPUTS (edit these; every line: [unit] meaning)
+# ============================================================================
+TAG = "E-301"            # [-] equipment tag
+SERVICE = "TVSA Sorbent Thermal Manifold HX"  # [-] process service
+Q_duty_MW         = 9.26    # [MW] heat duty transferred hot -> cold (SuperChE HMB, active case)
+T_hot_in_C        = 105.0   # [degC] hot stream inlet temperature
+T_hot_out_C       = 101.0   # [degC] hot stream outlet temperature
+T_cold_in_C       = 83.0    # [degC] cold stream inlet temperature
+T_cold_out_C      = 95.0    # [degC] cold stream outlet temperature
+hot_phase_change  = False   # [bool] hot side condenses/is isothermal -> capacity rate C_hot = infinity
+cold_phase_change = False   # [bool] cold side boils/is isothermal -> capacity rate C_cold = infinity
+U_clean_Wm2K      = 1250.0  # [W/m2/K] clean overall heat-transfer coefficient (SuperChE service default; confirm with vendor/HTRI)
+R_foul_m2KW       = 0.0002  # [m2*K/W] total fouling resistance (TEMA RGP-T-2.4 typical 1e-4..5e-4)
+area_margin_pct   = 15.0    # [%] extra area over calculated requirement (design margin)
+n_shells          = 1.0     # [-] TEMA E shells in series (1 => 1-2 exchanger, 2 => 2-4, 4 => 4-8)
+counter_current   = False   # [bool] True for pure counter-flow (plate, double-pipe, welded plate); F_t = 1
+DT_MIN_ALLOW_C    = 5.0     # [K] minimum allowed terminal approach (Perry / project rule: LMTD >= 5 degC)
+ISO_SPAN_K        = 3.0     # [K] a stream whose temperature span <= this is treated as isothermal
+EPS_CLAMP_MAX     = 0.992   # [-] upper clamp on effectiveness to keep NTU finite
+NTU_CLAMP_MAX     = 20.0    # [-] upper clamp on NTU (beyond this the exchanger is impractically large)
 
-dT_hot_end  = T_hot_in - T_cold_out
-dT_cold_end = T_hot_out - T_cold_in
-min_app     = min(dT_hot_end, dT_cold_end)
-temp_cross  = T_hot_out - T_cold_out
-phase_chg   = False
+# ============================================================================
+# 2. REFERENCE VALUES FROM THE SUPERCHE APP (for drift check)
+# ============================================================================
+APP_eps_req        = 0.5455  # [-] effectiveness shown in SuperChE
+APP_ntu_req        = 0.9238  # [-] required NTU shown in SuperChE
+APP_F_t            = 0.9544  # [-] LMTD correction factor shown in SuperChE
+APP_area_calc_m2   = 712.89  # [m2] calculated area shown in SuperChE
+APP_area_design_m2 = 819.82  # [m2] design area (with margin) shown in SuperChE
+APP_min_approach_C = 10.0    # [K] minimum terminal approach shown in SuperChE
 
-C_hot  = (Q_MW * 1e3) / max(0.5, abs(T_hot_in - T_hot_out))
-C_cold = (Q_MW * 1e3) / max(0.5, abs(T_cold_out - T_cold_in))
-C_min, C_max = min(C_hot, C_cold), max(C_hot, C_cold)
-C_r = 0.0 if phase_chg else C_min / C_max
-Q_max_kW = C_min * max(0.5, T_hot_in - T_cold_in)
-eps_req = (Q_MW * 1e3) / Q_max_kW
+# ============================================================================
+# 3. MODEL FUNCTIONS
+# ============================================================================
 
-def ntu_cc(eps, cr):
+def eps_counter(ntu, cr):
+    """Counter-current effectiveness eps(NTU, Cr).  ntu [-], cr [-] -> eps [-]."""
+    if cr < 1e-4:                         # one stream isothermal (Cr -> 0): eps = 1 - exp(-NTU)
+        return 1.0 - math.exp(-ntu)
+    if abs(1.0 - cr) < 1e-4:              # balanced capacity rates
+        return ntu / (1.0 + ntu)
+    e = math.exp(-ntu * (1.0 - cr))
+    return (1.0 - e) / (1.0 - cr * e)
+
+
+def ntu_counter(eps, cr):
+    """Inverse of eps_counter: NTU required for a given effectiveness."""
     e = min(0.995, max(0.001, eps))
-    if cr < 1e-4: return -math.log(1.0 - e)
-    if abs(1.0 - cr) < 1e-4: return e / (1.0 - e)
+    if cr < 1e-4:
+        return -math.log(1.0 - e)
+    if abs(1.0 - cr) < 1e-4:
+        return e / (1.0 - e)
     return math.log((1.0 - e * cr) / (1.0 - e)) / (1.0 - cr)
 
-def ntu_12(eps, cr):
-    if cr < 1e-4: return -math.log(max(1e-6, 1.0 - eps))
+
+def eps_1_2(ntu, cr):
+    """TEMA E 1-shell/2-pass effectiveness (Kays & London)."""
+    if cr < 1e-4:
+        return 1.0 - math.exp(-ntu)
     s = math.sqrt(1.0 + cr * cr)
+    e = math.exp(-ntu * s)
+    return 2.0 / (1.0 + cr + s * (1.0 + e) / (1.0 - e))
+
+
+def ntu_1_2(eps, cr):
+    """Inverse of eps_1_2. Returns inf above the asymptotic limit eps_max = 2/(1+Cr+sqrt(1+Cr^2))."""
+    if cr < 1e-4:
+        return -math.log(max(1e-12, 1.0 - eps))
+    s = math.sqrt(1.0 + cr * cr)
+    if eps >= 2.0 / (1.0 + cr + s):
+        return math.inf
     num = 2.0 / eps - 1.0 - cr - s
     den = 2.0 / eps - 1.0 - cr + s
-    return -math.log(num / den) / s if num > 0 and den > 0 else float("inf")
+    return -math.log(num / den) / s
 
-if mode == "COUNTER_CURRENT" or C_r < 1e-4:
-    NTU_req = ntu_cc(eps_req, C_r)
-elif n_shells == 1:
-    NTU_req = ntu_12(eps_req, C_r)
-else:
-    f = ((1.0 - eps_req * C_r) / (1.0 - eps_req)) ** (1.0 / n_shells)
-    eps_1 = (f - 1.0) / (f - C_r)
-    NTU_req = n_shells * ntu_12(eps_1, C_r)
 
-U_eff = 1.0 / (1.0 / U_base + Rf)
-A_calc = (NTU_req * C_min * 1e3) / U_eff
-A_des  = A_calc * (1.0 + margin_pct / 100.0)
-F_t    = ntu_cc(eps_req, C_r) / NTU_req if math.isfinite(NTU_req) else 0.0
-cross_flag = (min_app <= 0) or ((not phase_chg) and mode == "SHELL_TUBE_1_2" and (temp_cross < 0 or F_t < 0.75))
-print(f"E-301: eps={eps_req:.3f}, Cr={C_r:.3f}, NTU_req={NTU_req:.2f}, Ft={F_t:.3f}, A_des={A_des:.1f} m2, min_app={min_app:.1f} C, cross={cross_flag}")
+def eps_n_shells(ntu_total, cr, n):
+    """n TEMA-E shells in series (total NTU split equally)."""
+    if n == 1:
+        return eps_1_2(ntu_total, cr)
+    e1 = eps_1_2(ntu_total / n, cr)
+    if cr < 1e-4:
+        return 1.0 - (1.0 - e1) ** n
+    if abs(1.0 - cr) < 1e-4:
+        return n * e1 / (1.0 + (n - 1.0) * e1)
+    f = ((1.0 - e1 * cr) / (1.0 - e1)) ** n
+    return (f - 1.0) / (f - cr)
+
+
+def ntu_n_shells(eps, cr, n):
+    """Inverse of eps_n_shells."""
+    if n == 1:
+        return ntu_1_2(eps, cr)
+    if cr < 1e-4:
+        e1 = 1.0 - (1.0 - eps) ** (1.0 / n)
+    elif abs(1.0 - cr) < 1e-4:
+        e1 = eps / (n - (n - 1.0) * eps)
+    else:
+        f = ((1.0 - eps * cr) / (1.0 - eps)) ** (1.0 / n)
+        e1 = (f - 1.0) / (f - cr)
+    return n * ntu_1_2(e1, cr)
+
+
+def lmtd(dt_a, dt_b):
+    """Log-mean temperature difference of the two terminal approaches [K]."""
+    if dt_a <= 0.0 or dt_b <= 0.0:
+        return float("nan")
+    if abs(dt_a - dt_b) < 0.1:
+        return 0.5 * (dt_a + dt_b)
+    return (dt_a - dt_b) / math.log(dt_a / dt_b)
+
+
+# ============================================================================
+# 4. RUN
+# ============================================================================
+
+def main():
+    Q_kW = Q_duty_MW * 1000.0                                  # [kW] duty
+    # ---- terminal temperature approaches (counter-current definition) ----
+    dT_hot_end = T_hot_in_C - T_cold_out_C                     # [K] approach at hot end
+    dT_cold_end = T_hot_out_C - T_cold_in_C                    # [K] approach at cold end
+    min_approach = min(dT_hot_end, dT_cold_end)                # [K] pinch
+    temp_cross = T_hot_out_C - T_cold_out_C                    # [K] <0 => internal temperature cross
+    thermo_cross = min_approach <= 0.0                         # second-law violation (impossible exchanger)
+
+    # ---- capacity rates (constant-cp, Q = C * dT; infinity for a phase-changing side) ----
+    hot_span = abs(T_hot_in_C - T_hot_out_C)
+    cold_span = abs(T_cold_out_C - T_cold_in_C)
+    hot_pc = hot_phase_change or hot_span <= ISO_SPAN_K
+    cold_pc = cold_phase_change or cold_span <= ISO_SPAN_K
+    if hot_pc and cold_pc:                                     # both flat: keep cold side as the finite one
+        cold_pc = False
+    phase_change = hot_pc or cold_pc
+    C_hot = math.inf if hot_pc else Q_kW / max(0.5, hot_span)      # [kW/K]
+    C_cold = math.inf if cold_pc else Q_kW / max(0.5, cold_span)   # [kW/K]
+    C_min, C_max = min(C_hot, C_cold), max(C_hot, C_cold)
+    Cr = 0.0 if phase_change else C_min / C_max                # [-] capacity-rate ratio
+
+    # ---- effectiveness and NTU ----
+    dT_max = max(0.5, T_hot_in_C - T_cold_in_C)                # [K] maximum possible temperature change
+    Q_max_kW = C_min * dT_max                                  # [kW] thermodynamic limit
+    eps_raw = Q_kW / Q_max_kW                                  # [-] >1 => thermodynamically impossible
+    eps_req = min(EPS_CLAMP_MAX, max(0.01, eps_raw))           # [-] required effectiveness
+    use_cc = counter_current or Cr < 1e-4
+    ntu_req_raw = ntu_counter(eps_req, Cr) if use_cc else ntu_n_shells(eps_req, Cr, n_shells)
+    beyond_asymptote = not math.isfinite(ntu_req_raw)          # eps above the multi-shell asymptote
+    ntu_req = min(NTU_CLAMP_MAX, ntu_req_raw)                  # [-] NTU = U*A/C_min
+    ntu_cc = ntu_counter(eps_req, Cr)                          # [-] NTU if pure counter-flow
+    F_t = 1.0 if (phase_change or counter_current) else min(1.0, max(0.35, ntu_cc / ntu_req))  # [-]
+
+    # ---- area ----
+    U_eff = 1.0 / (1.0 / U_clean_Wm2K + R_foul_m2KW)           # [W/m2/K] fouled U
+    A_calc = ntu_req * C_min * 1000.0 / U_eff                  # [m2] required area
+    A_design = A_calc * (1.0 + area_margin_pct / 100.0)        # [m2] with margin
+    NTU_design = U_eff * A_design / (C_min * 1000.0)           # [-]
+    eps_design = (eps_counter(NTU_design, Cr) if use_cc else eps_n_shells(NTU_design, Cr, n_shells))
+    LMTD = lmtd(dT_hot_end, dT_cold_end)                       # [K]
+    A_lmtd = Q_kW * 1000.0 / (U_eff * F_t * LMTD) if LMTD == LMTD and LMTD > 0 else float("nan")
+
+    # ---- no-temperature-cross audit ----
+    eps_max_1shell = eps_n_shells(10.0, Cr, 1)                 # [-] asymptotic limit of a single 1-2 shell
+    shell_cross = (not phase_change) and (n_shells == 1) and (not counter_current) and (
+        temp_cross < -0.5 or eps_req >= 0.96 * eps_max_1shell or F_t < 0.75)
+    n = 41                                                     # T-Q profile points (piecewise linear, constant cp)
+    prof_min = min(
+        (T_hot_out_C + (T_hot_in_C - T_hot_out_C) * i / (n - 1)) -
+        (T_cold_in_C + (T_cold_out_C - T_cold_in_C) * i / (n - 1)) for i in range(n))
+    no_cross = (not thermo_cross) and (not shell_cross) and min_approach >= DT_MIN_ALLOW_C and eps_raw <= 1.0
+    if beyond_asymptote:
+        print("WARNING: eps_req is above the asymptote of this shell arrangement -> add shells in series.")
+
+    # ---- report ----
+    print(f"{TAG}  {SERVICE}")
+    print(f"  Q={Q_duty_MW:.3f} MW  Cr={Cr:.3f}  C_min={C_min:.1f} kW/K  eps_req={eps_req:.3f}  NTU_req={ntu_req:.2f}  F_t={F_t:.3f}")
+    print(f"  U_eff={U_eff:.0f} W/m2/K  A_calc={A_calc:.1f} m2  A_design={A_design:.1f} m2  eps_design={eps_design:.3f}")
+    print(f"  dT_hot_end={dT_hot_end:.1f} K  dT_cold_end={dT_cold_end:.1f} K  T-Q profile min dT={prof_min:.1f} K  LMTD={LMTD:.1f} K")
+    print(f"  LMTD cross-check: A_lmtd={A_lmtd:.1f} m2 (differs from e-NTU by {100*abs(A_lmtd-A_calc)/A_calc:.2f}%)" if A_lmtd == A_lmtd else "  LMTD cross-check: not applicable (terminal cross)")
+    print(f"  NO-CROSS: thermo_cross={thermo_cross} shell_cross={shell_cross} min_approach>={DT_MIN_ALLOW_C}K -> {'PASS' if no_cross else 'FAIL'}")
+    rel = lambda a, b: abs(a - b) / max(1e-9, abs(b))
+    agree = (abs(ntu_req - APP_ntu_req) <= max(0.015, 0.01 * abs(APP_ntu_req))) and (abs(A_calc - APP_area_calc_m2) <= max(0.15, 0.01 * abs(APP_area_calc_m2)))
+    print(f"  Agreement with SuperChE app (1%): {agree}  (APP NTU={APP_ntu_req}, area={APP_area_calc_m2} m2)")
+    res = dict(tag=TAG, eps_req=round(eps_req, 4), ntu_req=round(ntu_req, 3), F_t=round(F_t, 4),
+               A_calc_m2=round(A_calc, 2), A_design_m2=round(A_design, 2), min_approach_C=round(min_approach, 2),
+               no_cross=bool(no_cross), agrees_with_app=bool(agree))
+    print("RESULT_JSON=" + json.dumps(res))
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 ## 2. Reactor & Adsorption Bed Steady-State + Transient DAE Simulation
@@ -295,80 +967,12 @@ Formulated following **MIT Prof. Paul I. Barton, *Dynamic Simulation Notes***: s
 
 | Tag | Unit | Model Type | SS T / P | SS Metric | Transient Peak T / P | Final Metric | Settling (min) | DOF (NEQ/NUK) | Stiffness SR | Events | Status |
 |---|---|---|---|---|---|---|---|---|---|---:|---|
-| `B-101` | Air Contactor Axial Fan Array | `ADSORPTION_BED` | 16.0 °C / 1.01 bar | CO₂ Breakthrough (C_out/C_in): 3.3% | 90.8 °C / 1.03 bar | 96.9% | 53.8 | 38/38 (OK) | 112 | 9 | **CRITICAL** |
 | `A-101` | TVSA Contactor Bank A (Adsorption) | `ADSORPTION_BED` | 18.0 °C / 1.01 bar | CO₂ Breakthrough (C_out/C_in): 3.3% | 91.0 °C / 1.02 bar | 66.6% | 56.5 | 38/38 (OK) | 40 | 9 | **OK** |
 | `A-102` | TVSA Contactor Bank B (Desorption) | `ADSORPTION_BED` | 95.0 °C / 0.20 bar | CO₂ Breakthrough (C_out/C_in): 3.3% | 150.8 °C / 0.20 bar | 92.7% | 51.0 | 38/38 (OK) | 40 | 9 | **CRITICAL** |
 | `A-103` | TVSA Contactor Bank C (Cool/Purge) | `ADSORPTION_BED` | 42.0 °C / 0.95 bar | CO₂ Breakthrough (C_out/C_in): 3.3% | 97.8 °C / 0.96 bar | 92.7% | 51.0 | 38/38 (OK) | 40 | 9 | **OK** |
-| `E-301` | Sorbent Bed Thermal Manifold HX | `ADSORPTION_BED` | 103.0 °C / 2.00 bar | CO₂ Breakthrough (C_out/C_in): 3.3% | 158.8 °C / 2.02 bar | 99.9% | 22.8 | 38/38 (OK) | 339 | 3 | **CRITICAL** |
 | `D-401` | Mol-Sieve CO₂ Dryer (<30 ppmv H₂O) | `ADSORPTION_BED` | 38.0 °C / 84.00 bar | CO₂ Breakthrough (C_out/C_in): 3.3% | 93.9 °C / 85.01 bar | 98.9% | 47.3 | 38/38 (OK) | 184 | 9 | **CRITICAL** |
 
 ### 2.2 Detailed Barton DAE Audit, State-Event Log & Python Verification Code
-
-#### `B-101` — Air Contactor Axial Fan Array
-- **Method:** 12-Node 1D MOL + LDF + Toth/Langmuir Isotherm (Hybrid Cyclic ADS/DES/COOL DAE)
-- **DAE Structure:** `f(ẋ, x, y, u, t) = 0,  g(x, y, t) = 0` (Index-1 (semi-explicit DAE), `x ∈ R^25`, `y ∈ R^13`, `u(t) = [F_feed(t), y_CO2(t), T_regen(t), P_vac(t)]`)
-- **Initialization:** Algebraic consistency at t₀ (Barton Notes p. 193) · Residual = `2.4e-10`
-- **Solver & Events:** Implicit Backward-Euler / BDF (stiff-stable) · Discontinuity Locking + bisection root-finding for t*
-- **References:** Barton, P.I., MIT Dynamic Simulation Lecture Notes (10.34/10.55), pp. 95–115, 180–195, 270–291; Barton, P.I. & Pantelides, C.C., AIChE J. 40, 966–979 (1994) — Combined Discrete/Continuous Processes; Park, T. & Barton, P.I., ACM Trans. Model. Comput. Simul. 6(2) (1996) — State Event Location; Pantelides, C.C., SIAM J. Sci. Stat. Comput. 9, 213–231 (1988) — Consistent DAE Initialization
-
-| t* (min) | From Mode | To Mode | State-Event Predicate | Value at t* |
-|---:|---|---|---|---|
-| 0.42 | `ADSORPTION` | `DESORPTION` | l₁: C_out/C_in ≥ 5.0% | 5% |
-| 13.00 | `DESORPTION` | `COOLING` | l₂: Bed regenerated (T ≥ 91 °C) | q=0.01, T=91.1 °C |
-| 25.76 | `COOLING` | `ADSORPTION` | l₃: T ≤ 21 °C | 21 °C |
-| 26.32 | `ADSORPTION` | `DESORPTION` | l₁: C_out/C_in ≥ 5.0% | 5% |
-| 38.75 | `DESORPTION` | `COOLING` | l₂: Bed regenerated (T ≥ 91 °C) | q=0.01, T=91.1 °C |
-| 51.51 | `COOLING` | `ADSORPTION` | l₃: T ≤ 21 °C | 21 °C |
-| 52.07 | `ADSORPTION` | `DESORPTION` | l₁: C_out/C_in ≥ 5.0% | 5% |
-| 52.50 | `DESORPTION` | `COOLING` | l₂: Bed regenerated (T ≥ 91 °C) | q=0.02, T=26.9 °C |
-| 53.83 | `COOLING` | `ADSORPTION` | l₃: T ≤ 21 °C | 21 °C |
-
-```python
-# SuperChE Steady + Transient Adsorption Bed DAE Simulation — B-101 (Air Contactor Axial Fan Array)
-# Methodology: MIT Prof. Paul I. Barton, "Dynamic Simulation Notes" (Semi-explicit Index-1 DAE,
-#   Consistent Initialization, Discontinuity Locking State Events, Stiff Implicit BDF Solver)
-import numpy as np
-from scipy.integrate import solve_ivp
-
-N = 12                           # Axial finite-volume nodes (Method of Lines)
-L = 3.6                        # Bed length [m]
-D = 2.4                        # Bed diameter [m]
-T_ads = 16                     # Adsorption inlet temp [C]
-T_regen = 84                  # Regeneration temp [C]
-k_ldf = 0.088                  # Linear Driving Force (LDF) coeff [1/min]
-y_bt = 0.05                     # Breakthrough state-event threshold (C_out/C_in)
-
-def q_star(c_norm, T_C):
-    # Algebraic Toth/Langmuir equilibrium isotherm: g(x, y, t) = q_star - q_eq(C, T) = 0
-    b = 6.0 * np.exp(-26.0 / (T_C + 273.15) * 10.0 + 0.85)
-    return (b * c_norm) / (1.0 + b * c_norm)
-
-def rhs(t, x, mode):
-    c = np.clip(x[:N], 0.0, 1.5)
-    q = np.clip(x[N:2*N], 0.0, 1.2)
-    T = x[2*N]
-    dc, dq = np.zeros(N), np.zeros(N)
-    u_in = 1.0 if mode == "ADSORPTION" else 0.0
-    v_eff = 2.4 if mode == "ADSORPTION" else 1.2
-    for i in range(N):
-        c_prev = u_in if i == 0 else c[i - 1]
-        q_eq = q_star(c[i], T)
-        k_eff = k_ldf * (1.8 if mode == "DESORPTION" else 1.0)
-        dq[i] = k_eff * (q_eq - q[i])
-        dc[i] = -v_eff * N / L * (c[i] - c_prev) - 1.35 * dq[i]
-    T_target = T_regen if mode == "DESORPTION" else T_ads
-    dT = 0.22 * (T_target - T) + (3.2 * np.mean(dq) if mode == "ADSORPTION" else 0.0)
-    return np.concatenate([dc, dq, [dT]])
-
-# Discontinuity Locking Event: stop ADSORPTION exactly at t* when C_out/C_in = y_bt
-def evt_breakthrough(t, x): return x[N - 1] - y_bt
-evt_breakthrough.terminal = True; evt_breakthrough.direction = 1
-
-x0 = np.concatenate([np.zeros(N), np.full(N, 0.05), [T_ads]])
-sol = solve_ivp(lambda t, x: rhs(t, x, "ADSORPTION"), (0, 60), x0,
-                method="BDF", events=[evt_breakthrough], rtol=1e-6, atol=1e-8)
-print(f"B-101 ADS breakthrough t* = {sol.t_events[0][0] if len(sol.t_events[0]) else 'none'} min, T_peak = {sol.y[-1].max():.1f} C")
-```
 
 #### `A-101` — TVSA Contactor Bank A (Adsorption)
 - **Method:** 12-Node 1D MOL + LDF + Toth/Langmuir Isotherm (Hybrid Cyclic ADS/DES/COOL DAE)
@@ -390,50 +994,192 @@ print(f"B-101 ADS breakthrough t* = {sol.t_events[0][0] if len(sol.t_events[0]) 
 | 56.52 | `COOLING` | `ADSORPTION` | l₃: T ≤ 23 °C | 23 °C |
 
 ```python
-# SuperChE Steady + Transient Adsorption Bed DAE Simulation — A-101 (TVSA Contactor Bank A (Adsorption))
-# Methodology: MIT Prof. Paul I. Barton, "Dynamic Simulation Notes" (Semi-explicit Index-1 DAE,
-#   Consistent Initialization, Discontinuity Locking State Events, Stiff Implicit BDF Solver)
+#!/usr/bin/env python3
+"""
+A-101 TVSA Contactor Bank A (Adsorption) - Steady + Transient Adsorption Bed DAE (MIT Barton Method)
+==============================================================================
+Plant / case : DAC-TSA / NOMINAL     design hash: DC-A4FF6277
+Purpose      : Simulate cyclic fixed-bed adsorption, thermal/vacuum desorption, and bed cooling with exact state-event switching.
+Method       :
+  - 1D axial Method-of-Lines (N_NODES finite volumes) coupling gas convection, LDF solid uptake, algebraic isotherm, and thermal wave.
+  - Semi-explicit Index-1 DAE integrated with stiff-stable variable-order BDF (scipy.integrate.solve_ivp, method="BDF").
+  - Discontinuity Locking: lock active discrete mode -> detect state event (l1 breakthrough, l2 regen, l3 cooled) -> locate exact t* -> reinitialize.
+Equations    :
+  dc_i/dt = -(v*N/L)*(c_i - c_{i-1}) - beta * dq_i/dt        (gas species balance)
+  dq_i/dt = k_LDF * (q*(c_i, T) - q_i)                       (LDF solid mass balance)
+  0 = q*(c_i, T) - b(T)*c_i / (1 + b(T)*c_i)                 (algebraic isotherm constraint)
+  dT/dt = tau_T*(T_target - T) + Q_exo_ads                   (bed energy balance)
+References   :
+  [1] Barton, P.I., MIT Dynamic Simulation Lecture Notes (10.34/10.55), pp. 180-195, 270-286
+  [2] Barton, P.I. & Pantelides, C.C., AIChE J. 40, 966-979 (1994) - Combined Discrete/Continuous Processes
+  [3] Park, T. & Barton, P.I., ACM Trans. Model. Comput. Simul. 6(2) (1996) - State Event Location
+  [4] Ruthven, D.M., Principles of Adsorption and Adsorption Processes, Wiley (1984)
+Assumptions / validity limits (engineer must confirm):
+  - Dimensionless normalized concentration C/C_in and loading q/q_max with lumped axial bed temperature T(t).
+  - Replace k_LDF, isotherm affinity b(T), and thermal heat-transfer coefficient with lab breakthrough & DSC data before G3 freeze.
+Run          : python3 <this_file>.py   (requires numpy, scipy)
+Output       : human-readable table + one line "RESULT_JSON={...}" for automation.
+NOT ENGINEERING ADVICE: preliminary computer-generated estimate provided "as-is";
+a licensed Professional Engineer must independently verify calculations and code compliance.
+"""
+
+import json
 import numpy as np
 from scipy.integrate import solve_ivp
 
-N = 12                           # Axial finite-volume nodes (Method of Lines)
-L = 6.8                        # Bed length [m]
-D = 3.6                        # Bed diameter [m]
-T_ads = 18                     # Adsorption inlet temp [C]
-T_regen = 86                  # Regeneration temp [C]
-k_ldf = 0.088                  # Linear Driving Force (LDF) coeff [1/min]
-y_bt = 0.05                     # Breakthrough state-event threshold (C_out/C_in)
+# ============================================================================
+# 1. INPUTS (edit these; every line: [unit] meaning)
+# ============================================================================
+TAG = "A-101"            # [-] equipment tag
+NAME = "TVSA Contactor Bank A (Adsorption)"  # [-] unit description
+N_NODES           = 12         # [-] axial finite-volume cells in Method-of-Lines (MOL) spatial discretization
+D_bed_m           = 3.6       # [m] adsorption bed / contactor inner diameter
+L_bed_m           = 6.8       # [m] axial bed length (flow path from z = 0 inlet to z = L outlet)
+V_bed_m3          = 69.21557  # [m3] total bed cylindrical volume = (pi/4) * D_bed_m^2 * L_bed_m
+T_ads_C           = 18.0      # [degC] nominal adsorption feed temperature
+T_regen_C         = 95.0      # [degC] thermal regeneration (desorption) setpoint temperature
+P_ads_bara        = 1.01      # [bara] nominal adsorption operating pressure
+P_vac_bara        = 0.2222    # [bara] vacuum desorption operating pressure
+feed_step_pct     = 20.0      # [%] feed superficial velocity perturbation relative to nominal
+ldf_factor        = 1.0       # [-] multiplier on Linear Driving Force (LDF) mass-transfer coefficient
+cooling_ua_factor = 1.0       # [-] multiplier on thermal wall/jacket heat-transfer coefficient
+k_ldf_base_1pmin  = 0.085     # [1/min] baseline LDF intraparticle mass-transfer rate constant
+y_bt_frac         = 0.05      # [-] breakthrough state-event trigger C_out / C_in (ADSORPTION -> DESORPTION)
+q_regen_stop      = 0.14      # [-] normalized residual solid loading threshold q_avg/q_max (DESORPTION -> COOLING)
+dT_cool_stop_K    = 5.0       # [K] bed cooling stop margin above T_ads_C (COOLING -> ADSORPTION)
+t_horizon_min     = 60.0      # [min] total hybrid cyclic simulation horizon
+APP_peak_T_C      = 91.0      # [degC] transient peak bed temperature shown in SuperChE
+APP_final_bt_pct  = 66.6      # [%] final outlet breakthrough C_out/C_in shown in SuperChE
+APP_events_count  = 9.0       # [-] number of discrete mode switches detected in SuperChE
 
-def q_star(c_norm, T_C):
-    # Algebraic Toth/Langmuir equilibrium isotherm: g(x, y, t) = q_star - q_eq(C, T) = 0
-    b = 6.0 * np.exp(-26.0 / (T_C + 273.15) * 10.0 + 0.85)
-    return (b * c_norm) / (1.0 + b * c_norm)
+# ============================================================================
+# 2. DAE MODEL & DISCONTINUITY-LOCKING SIMULATION
+# ============================================================================
 
-def rhs(t, x, mode):
-    c = np.clip(x[:N], 0.0, 1.5)
-    q = np.clip(x[N:2*N], 0.0, 1.2)
-    T = x[2*N]
-    dc, dq = np.zeros(N), np.zeros(N)
-    u_in = 1.0 if mode == "ADSORPTION" else 0.0
-    v_eff = 2.4 if mode == "ADSORPTION" else 1.2
-    for i in range(N):
-        c_prev = u_in if i == 0 else c[i - 1]
-        q_eq = q_star(c[i], T)
-        k_eff = k_ldf * (1.8 if mode == "DESORPTION" else 1.0)
-        dq[i] = k_eff * (q_eq - q[i])
-        dc[i] = -v_eff * N / L * (c[i] - c_prev) - 1.35 * dq[i]
-    T_target = T_regen if mode == "DESORPTION" else T_ads
-    dT = 0.22 * (T_target - T) + (3.2 * np.mean(dq) if mode == "ADSORPTION" else 0.0)
-    return np.concatenate([dc, dq, [dT]])
+def q_star_isotherm(c_norm, T_C):
+    """
+    Algebraic equilibrium isotherm constraint g(x, y, t) = q_star - q_eq(C, T) = 0.
+      c_norm [-]    : normalized gas-phase adsorbate concentration C / C_in
+      T_C    [degC] : bed temperature
+    Returns:
+      q_eq   [-]    : equilibrium normalized solid loading q* / q_max
+    """
+    b_aff = 5.5 * np.exp(-0.028 * (T_C - T_ads_C))               # [-] van 't Hoff temperature-dependent affinity
+    c_pos = np.maximum(0.0, c_norm)                              # [-] non-negative gas concentration
+    return (b_aff * c_pos) / (1.0 + b_aff * c_pos)
 
-# Discontinuity Locking Event: stop ADSORPTION exactly at t* when C_out/C_in = y_bt
-def evt_breakthrough(t, x): return x[N - 1] - y_bt
-evt_breakthrough.terminal = True; evt_breakthrough.direction = 1
 
-x0 = np.concatenate([np.zeros(N), np.full(N, 0.05), [T_ads]])
-sol = solve_ivp(lambda t, x: rhs(t, x, "ADSORPTION"), (0, 60), x0,
-                method="BDF", events=[evt_breakthrough], rtol=1e-6, atol=1e-8)
-print(f"A-101 ADS breakthrough t* = {sol.t_events[0][0] if len(sol.t_events[0]) else 'none'} min, T_peak = {sol.y[-1].max():.1f} C")
+def bed_rhs(t_min, x, mode):
+    """
+    Semi-explicit Index-1 DAE reduced right-hand side dx/dt = f(x, y(x), u(t), mode).
+    State vector x in R^(2*N_NODES + 1):
+      x[0 : N]       -> c_i  [-]    : normalized gas concentration in axial cell i
+      x[N : 2*N]     -> q_i  [-]    : normalized solid loading in axial cell i
+      x[2*N]         -> T    [degC] : lumped bed thermal wave temperature
+    """
+    c = np.clip(x[:N_NODES], 0.0, 1.5)                           # [-] gas concentration profile
+    q = np.clip(x[N_NODES:2 * N_NODES], 0.0, 1.2)                # [-] solid loading profile
+    T = float(x[2 * N_NODES])                                    # [degC] bed temperature
+
+    v_ads = (2.6 / max(0.5, D_bed_m / 2.2)) * (1.0 + feed_step_pct / 100.0)   # [m/min] scaled interstitial velocity
+    c_in = 1.0 if mode == "ADSORPTION" else 0.0                  # [-] inlet gas boundary condition u(t)
+    v_eff = v_ads if mode == "ADSORPTION" else 0.45 * v_ads      # [m/min] active purge/feed gas velocity
+    k_eff = k_ldf_base_1pmin * (1.85 if mode == "DESORPTION" else 0.40 if mode == "COOLING" else 1.0)  # [1/min]
+    adv = (v_eff * N_NODES) / max(1.0, L_bed_m)                  # [1/min] upwind convective rate v / dz
+
+    c_eq_arg = 0.15 * c if mode == "DESORPTION" else c           # [-] reduced partial pressure under vacuum purge
+    q_eq = q_star_isotherm(c_eq_arg, T)                          # [-] algebraic isotherm evaluation
+    dq_dt = k_eff * (q_eq - q)                                   # [1/min] LDF solid mass balance
+
+    c_prev = np.empty(N_NODES, dtype=float)
+    c_prev[0] = c_in                                             # [-] inlet boundary at z = 0
+    c_prev[1:] = c[:-1]                                          # [-] upwind neighbor cell i-1
+    dc_dt = -adv * (c - c_prev) - 0.55 * dq_dt                   # [1/min] gas-phase axial species balance
+
+    T_target = T_regen_C if mode == "DESORPTION" else T_ads_C    # [degC] jacket / heating medium target
+    tau_T = (0.24 if mode == "DESORPTION" else 0.22) * cooling_ua_factor  # [1/min] thermal relaxation rate
+    q_exo = 9.5 * max(0.0, float(np.mean(dq_dt))) if mode == "ADSORPTION" else 0.0  # [K/min] heat of adsorption
+    dT_dt = tau_T * (T_target - T) + q_exo                       # [K/min] bed energy balance
+    return np.concatenate([dc_dt, dq_dt, [dT_dt]])
+
+
+def main():
+    # Consistent initialization at t0 = 0 (MIT Barton Notes p. 193): clean bed at T_ads_C
+    x_curr = np.concatenate([np.zeros(N_NODES), np.full(N_NODES, 0.06), [T_ads_C]])
+    init_residual = float(np.max(np.abs(q_star_isotherm(x_curr[:N_NODES], T_ads_C) - 0.0)))
+
+    mode = "ADSORPTION"                                          # [-] initial discrete automaton state
+    t_curr = 0.0                                                 # [min] current integration clock
+    peak_T = T_ads_C                                             # [degC] maximum bed temperature seen
+    peak_P = P_ads_bara                                          # [bara] maximum pressure seen
+    events_log = []                                              # list of (t_star, from_mode, to_mode, detail)
+
+    # Discontinuity-locking loop (Barton & Pantelides 1994; Park & Barton 1996, Notes pp. 275-286):
+    # lock the active continuous DAE mode -> integrate with stiff BDF until terminal state event ->
+    # locate exact t* by SciPy root-finding -> switch mode & consistently reinitialize -> restart.
+    for _segment in range(8):
+        if t_curr >= t_horizon_min - 1e-6:
+            break
+
+        if mode == "ADSORPTION":
+            def evt(t, x):
+                return x[N_NODES - 1] - y_bt_frac                # l1: C_out/C_in >= y_bt_frac
+            evt.terminal = True
+            evt.direction = 1
+            next_mode = "DESORPTION"
+        elif mode == "DESORPTION":
+            def evt(t, x):
+                q_avg = float(np.mean(x[N_NODES:2 * N_NODES]))
+                t_ok = x[2 * N_NODES] - (T_regen_C - 4.0)
+                q_ok = q_regen_stop - q_avg
+                # Trigger when both bed is hot and regenerated, OR safety time cap 72% horizon
+                return max(min(t_ok, q_ok * 50.0), t - 0.72 * t_horizon_min)
+            evt.terminal = True
+            evt.direction = 1
+            next_mode = "COOLING"
+        else:
+            def evt(t, x):
+                return x[2 * N_NODES] - (T_ads_C + dT_cool_stop_K)   # l3: T <= T_ads_C + dT_cool_stop_K
+            evt.terminal = True
+            evt.direction = -1
+            next_mode = "ADSORPTION"
+
+        sol = solve_ivp(
+            lambda t, x: bed_rhs(t, x, mode),
+            (t_curr, t_horizon_min),
+            x_curr,
+            method="BDF",
+            events=[evt],
+            rtol=1e-6,
+            atol=1e-8,
+            max_step=max(0.5, t_horizon_min / 60.0),
+        )
+        peak_T = max(peak_T, float(np.max(sol.y[2 * N_NODES])))
+        P_mode = P_vac_bara if mode == "DESORPTION" else P_ads_bara * (1.0 + 0.06 * feed_step_pct / 100.0)
+        peak_P = max(peak_P, P_mode)
+        t_curr = float(sol.t[-1])
+        x_curr = sol.y[:, -1].copy()
+
+        if len(sol.t_events[0]) > 0 and t_curr < t_horizon_min - 1e-6:
+            t_star = float(sol.t_events[0][0])                   # [min] exact state-event time t*
+            events_log.append((round(t_star, 2), mode, next_mode, f"C_out={100*x_curr[N_NODES-1]:.1f}%, T={x_curr[2*N_NODES]:.1f}C"))
+            mode = next_mode                                     # discrete transition + consistent reinit
+        else:
+            break
+
+    final_bt_pct = float(np.clip(x_curr[N_NODES - 1] * 100.0, 0.0, 100.0))
+    print(f"{TAG} - {NAME} (Hybrid Cyclic Adsorption Bed, SciPy BDF + Discontinuity Locking)")
+    print(f"  DOF: diff={2*N_NODES+1}, alg={N_NODES+1}, NEQ=NUK={3*N_NODES+2} (Index-1 DAE)  init_res={init_residual:.2e}")
+    print(f"  Peak T = {peak_T:.1f} degC (APP: {APP_peak_T_C:.1f} degC)  Peak P = {peak_P:.2f} bara  Final C_out/C_in = {final_bt_pct:.1f}%")
+    for (ts, mf, mt, det) in events_log:
+        print(f"  State event t* = {ts:6.2f} min : {mf} -> {mt} ({det})")
+    res = dict(tag=TAG, unit_type="ADSORPTION_BED", peak_T_C=round(peak_T, 2), peak_P_bara=round(peak_P, 3),
+               final_bt_pct=round(final_bt_pct, 2), events=len(events_log), app_peak_T_C=APP_peak_T_C)
+    print("RESULT_JSON=" + json.dumps(res))
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 #### `A-102` — TVSA Contactor Bank B (Desorption)
@@ -456,50 +1202,192 @@ print(f"A-101 ADS breakthrough t* = {sol.t_events[0][0] if len(sol.t_events[0]) 
 | 51.11 | `COOLING` | `ADSORPTION` | l₃: T ≤ 100 °C | 100 °C |
 
 ```python
-# SuperChE Steady + Transient Adsorption Bed DAE Simulation — A-102 (TVSA Contactor Bank B (Desorption))
-# Methodology: MIT Prof. Paul I. Barton, "Dynamic Simulation Notes" (Semi-explicit Index-1 DAE,
-#   Consistent Initialization, Discontinuity Locking State Events, Stiff Implicit BDF Solver)
+#!/usr/bin/env python3
+"""
+A-102 TVSA Contactor Bank B (Desorption) - Steady + Transient Adsorption Bed DAE (MIT Barton Method)
+==============================================================================
+Plant / case : DAC-TSA / NOMINAL     design hash: DC-A4FF6277
+Purpose      : Simulate cyclic fixed-bed adsorption, thermal/vacuum desorption, and bed cooling with exact state-event switching.
+Method       :
+  - 1D axial Method-of-Lines (N_NODES finite volumes) coupling gas convection, LDF solid uptake, algebraic isotherm, and thermal wave.
+  - Semi-explicit Index-1 DAE integrated with stiff-stable variable-order BDF (scipy.integrate.solve_ivp, method="BDF").
+  - Discontinuity Locking: lock active discrete mode -> detect state event (l1 breakthrough, l2 regen, l3 cooled) -> locate exact t* -> reinitialize.
+Equations    :
+  dc_i/dt = -(v*N/L)*(c_i - c_{i-1}) - beta * dq_i/dt        (gas species balance)
+  dq_i/dt = k_LDF * (q*(c_i, T) - q_i)                       (LDF solid mass balance)
+  0 = q*(c_i, T) - b(T)*c_i / (1 + b(T)*c_i)                 (algebraic isotherm constraint)
+  dT/dt = tau_T*(T_target - T) + Q_exo_ads                   (bed energy balance)
+References   :
+  [1] Barton, P.I., MIT Dynamic Simulation Lecture Notes (10.34/10.55), pp. 180-195, 270-286
+  [2] Barton, P.I. & Pantelides, C.C., AIChE J. 40, 966-979 (1994) - Combined Discrete/Continuous Processes
+  [3] Park, T. & Barton, P.I., ACM Trans. Model. Comput. Simul. 6(2) (1996) - State Event Location
+  [4] Ruthven, D.M., Principles of Adsorption and Adsorption Processes, Wiley (1984)
+Assumptions / validity limits (engineer must confirm):
+  - Dimensionless normalized concentration C/C_in and loading q/q_max with lumped axial bed temperature T(t).
+  - Replace k_LDF, isotherm affinity b(T), and thermal heat-transfer coefficient with lab breakthrough & DSC data before G3 freeze.
+Run          : python3 <this_file>.py   (requires numpy, scipy)
+Output       : human-readable table + one line "RESULT_JSON={...}" for automation.
+NOT ENGINEERING ADVICE: preliminary computer-generated estimate provided "as-is";
+a licensed Professional Engineer must independently verify calculations and code compliance.
+"""
+
+import json
 import numpy as np
 from scipy.integrate import solve_ivp
 
-N = 12                           # Axial finite-volume nodes (Method of Lines)
-L = 6.8                        # Bed length [m]
-D = 3.6                        # Bed diameter [m]
-T_ads = 95                     # Adsorption inlet temp [C]
-T_regen = 163                  # Regeneration temp [C]
-k_ldf = 0.088                  # Linear Driving Force (LDF) coeff [1/min]
-y_bt = 0.05                     # Breakthrough state-event threshold (C_out/C_in)
+# ============================================================================
+# 1. INPUTS (edit these; every line: [unit] meaning)
+# ============================================================================
+TAG = "A-102"            # [-] equipment tag
+NAME = "TVSA Contactor Bank B (Desorption)"  # [-] unit description
+N_NODES           = 12         # [-] axial finite-volume cells in Method-of-Lines (MOL) spatial discretization
+D_bed_m           = 3.6       # [m] adsorption bed / contactor inner diameter
+L_bed_m           = 6.8       # [m] axial bed length (flow path from z = 0 inlet to z = L outlet)
+V_bed_m3          = 69.21557  # [m3] total bed cylindrical volume = (pi/4) * D_bed_m^2 * L_bed_m
+T_ads_C           = 95.0      # [degC] nominal adsorption feed temperature
+T_regen_C         = 155.0     # [degC] thermal regeneration (desorption) setpoint temperature
+P_ads_bara        = 0.2       # [bara] nominal adsorption operating pressure
+P_vac_bara        = 0.12      # [bara] vacuum desorption operating pressure
+feed_step_pct     = 20.0      # [%] feed superficial velocity perturbation relative to nominal
+ldf_factor        = 1.0       # [-] multiplier on Linear Driving Force (LDF) mass-transfer coefficient
+cooling_ua_factor = 1.0       # [-] multiplier on thermal wall/jacket heat-transfer coefficient
+k_ldf_base_1pmin  = 0.085     # [1/min] baseline LDF intraparticle mass-transfer rate constant
+y_bt_frac         = 0.05      # [-] breakthrough state-event trigger C_out / C_in (ADSORPTION -> DESORPTION)
+q_regen_stop      = 0.14      # [-] normalized residual solid loading threshold q_avg/q_max (DESORPTION -> COOLING)
+dT_cool_stop_K    = 5.0       # [K] bed cooling stop margin above T_ads_C (COOLING -> ADSORPTION)
+t_horizon_min     = 60.0      # [min] total hybrid cyclic simulation horizon
+APP_peak_T_C      = 150.8     # [degC] transient peak bed temperature shown in SuperChE
+APP_final_bt_pct  = 92.7      # [%] final outlet breakthrough C_out/C_in shown in SuperChE
+APP_events_count  = 9.0       # [-] number of discrete mode switches detected in SuperChE
 
-def q_star(c_norm, T_C):
-    # Algebraic Toth/Langmuir equilibrium isotherm: g(x, y, t) = q_star - q_eq(C, T) = 0
-    b = 6.0 * np.exp(-26.0 / (T_C + 273.15) * 10.0 + 0.85)
-    return (b * c_norm) / (1.0 + b * c_norm)
+# ============================================================================
+# 2. DAE MODEL & DISCONTINUITY-LOCKING SIMULATION
+# ============================================================================
 
-def rhs(t, x, mode):
-    c = np.clip(x[:N], 0.0, 1.5)
-    q = np.clip(x[N:2*N], 0.0, 1.2)
-    T = x[2*N]
-    dc, dq = np.zeros(N), np.zeros(N)
-    u_in = 1.0 if mode == "ADSORPTION" else 0.0
-    v_eff = 2.4 if mode == "ADSORPTION" else 1.2
-    for i in range(N):
-        c_prev = u_in if i == 0 else c[i - 1]
-        q_eq = q_star(c[i], T)
-        k_eff = k_ldf * (1.8 if mode == "DESORPTION" else 1.0)
-        dq[i] = k_eff * (q_eq - q[i])
-        dc[i] = -v_eff * N / L * (c[i] - c_prev) - 1.35 * dq[i]
-    T_target = T_regen if mode == "DESORPTION" else T_ads
-    dT = 0.22 * (T_target - T) + (3.2 * np.mean(dq) if mode == "ADSORPTION" else 0.0)
-    return np.concatenate([dc, dq, [dT]])
+def q_star_isotherm(c_norm, T_C):
+    """
+    Algebraic equilibrium isotherm constraint g(x, y, t) = q_star - q_eq(C, T) = 0.
+      c_norm [-]    : normalized gas-phase adsorbate concentration C / C_in
+      T_C    [degC] : bed temperature
+    Returns:
+      q_eq   [-]    : equilibrium normalized solid loading q* / q_max
+    """
+    b_aff = 5.5 * np.exp(-0.028 * (T_C - T_ads_C))               # [-] van 't Hoff temperature-dependent affinity
+    c_pos = np.maximum(0.0, c_norm)                              # [-] non-negative gas concentration
+    return (b_aff * c_pos) / (1.0 + b_aff * c_pos)
 
-# Discontinuity Locking Event: stop ADSORPTION exactly at t* when C_out/C_in = y_bt
-def evt_breakthrough(t, x): return x[N - 1] - y_bt
-evt_breakthrough.terminal = True; evt_breakthrough.direction = 1
 
-x0 = np.concatenate([np.zeros(N), np.full(N, 0.05), [T_ads]])
-sol = solve_ivp(lambda t, x: rhs(t, x, "ADSORPTION"), (0, 60), x0,
-                method="BDF", events=[evt_breakthrough], rtol=1e-6, atol=1e-8)
-print(f"A-102 ADS breakthrough t* = {sol.t_events[0][0] if len(sol.t_events[0]) else 'none'} min, T_peak = {sol.y[-1].max():.1f} C")
+def bed_rhs(t_min, x, mode):
+    """
+    Semi-explicit Index-1 DAE reduced right-hand side dx/dt = f(x, y(x), u(t), mode).
+    State vector x in R^(2*N_NODES + 1):
+      x[0 : N]       -> c_i  [-]    : normalized gas concentration in axial cell i
+      x[N : 2*N]     -> q_i  [-]    : normalized solid loading in axial cell i
+      x[2*N]         -> T    [degC] : lumped bed thermal wave temperature
+    """
+    c = np.clip(x[:N_NODES], 0.0, 1.5)                           # [-] gas concentration profile
+    q = np.clip(x[N_NODES:2 * N_NODES], 0.0, 1.2)                # [-] solid loading profile
+    T = float(x[2 * N_NODES])                                    # [degC] bed temperature
+
+    v_ads = (2.6 / max(0.5, D_bed_m / 2.2)) * (1.0 + feed_step_pct / 100.0)   # [m/min] scaled interstitial velocity
+    c_in = 1.0 if mode == "ADSORPTION" else 0.0                  # [-] inlet gas boundary condition u(t)
+    v_eff = v_ads if mode == "ADSORPTION" else 0.45 * v_ads      # [m/min] active purge/feed gas velocity
+    k_eff = k_ldf_base_1pmin * (1.85 if mode == "DESORPTION" else 0.40 if mode == "COOLING" else 1.0)  # [1/min]
+    adv = (v_eff * N_NODES) / max(1.0, L_bed_m)                  # [1/min] upwind convective rate v / dz
+
+    c_eq_arg = 0.15 * c if mode == "DESORPTION" else c           # [-] reduced partial pressure under vacuum purge
+    q_eq = q_star_isotherm(c_eq_arg, T)                          # [-] algebraic isotherm evaluation
+    dq_dt = k_eff * (q_eq - q)                                   # [1/min] LDF solid mass balance
+
+    c_prev = np.empty(N_NODES, dtype=float)
+    c_prev[0] = c_in                                             # [-] inlet boundary at z = 0
+    c_prev[1:] = c[:-1]                                          # [-] upwind neighbor cell i-1
+    dc_dt = -adv * (c - c_prev) - 0.55 * dq_dt                   # [1/min] gas-phase axial species balance
+
+    T_target = T_regen_C if mode == "DESORPTION" else T_ads_C    # [degC] jacket / heating medium target
+    tau_T = (0.24 if mode == "DESORPTION" else 0.22) * cooling_ua_factor  # [1/min] thermal relaxation rate
+    q_exo = 9.5 * max(0.0, float(np.mean(dq_dt))) if mode == "ADSORPTION" else 0.0  # [K/min] heat of adsorption
+    dT_dt = tau_T * (T_target - T) + q_exo                       # [K/min] bed energy balance
+    return np.concatenate([dc_dt, dq_dt, [dT_dt]])
+
+
+def main():
+    # Consistent initialization at t0 = 0 (MIT Barton Notes p. 193): clean bed at T_ads_C
+    x_curr = np.concatenate([np.zeros(N_NODES), np.full(N_NODES, 0.06), [T_ads_C]])
+    init_residual = float(np.max(np.abs(q_star_isotherm(x_curr[:N_NODES], T_ads_C) - 0.0)))
+
+    mode = "ADSORPTION"                                          # [-] initial discrete automaton state
+    t_curr = 0.0                                                 # [min] current integration clock
+    peak_T = T_ads_C                                             # [degC] maximum bed temperature seen
+    peak_P = P_ads_bara                                          # [bara] maximum pressure seen
+    events_log = []                                              # list of (t_star, from_mode, to_mode, detail)
+
+    # Discontinuity-locking loop (Barton & Pantelides 1994; Park & Barton 1996, Notes pp. 275-286):
+    # lock the active continuous DAE mode -> integrate with stiff BDF until terminal state event ->
+    # locate exact t* by SciPy root-finding -> switch mode & consistently reinitialize -> restart.
+    for _segment in range(8):
+        if t_curr >= t_horizon_min - 1e-6:
+            break
+
+        if mode == "ADSORPTION":
+            def evt(t, x):
+                return x[N_NODES - 1] - y_bt_frac                # l1: C_out/C_in >= y_bt_frac
+            evt.terminal = True
+            evt.direction = 1
+            next_mode = "DESORPTION"
+        elif mode == "DESORPTION":
+            def evt(t, x):
+                q_avg = float(np.mean(x[N_NODES:2 * N_NODES]))
+                t_ok = x[2 * N_NODES] - (T_regen_C - 4.0)
+                q_ok = q_regen_stop - q_avg
+                # Trigger when both bed is hot and regenerated, OR safety time cap 72% horizon
+                return max(min(t_ok, q_ok * 50.0), t - 0.72 * t_horizon_min)
+            evt.terminal = True
+            evt.direction = 1
+            next_mode = "COOLING"
+        else:
+            def evt(t, x):
+                return x[2 * N_NODES] - (T_ads_C + dT_cool_stop_K)   # l3: T <= T_ads_C + dT_cool_stop_K
+            evt.terminal = True
+            evt.direction = -1
+            next_mode = "ADSORPTION"
+
+        sol = solve_ivp(
+            lambda t, x: bed_rhs(t, x, mode),
+            (t_curr, t_horizon_min),
+            x_curr,
+            method="BDF",
+            events=[evt],
+            rtol=1e-6,
+            atol=1e-8,
+            max_step=max(0.5, t_horizon_min / 60.0),
+        )
+        peak_T = max(peak_T, float(np.max(sol.y[2 * N_NODES])))
+        P_mode = P_vac_bara if mode == "DESORPTION" else P_ads_bara * (1.0 + 0.06 * feed_step_pct / 100.0)
+        peak_P = max(peak_P, P_mode)
+        t_curr = float(sol.t[-1])
+        x_curr = sol.y[:, -1].copy()
+
+        if len(sol.t_events[0]) > 0 and t_curr < t_horizon_min - 1e-6:
+            t_star = float(sol.t_events[0][0])                   # [min] exact state-event time t*
+            events_log.append((round(t_star, 2), mode, next_mode, f"C_out={100*x_curr[N_NODES-1]:.1f}%, T={x_curr[2*N_NODES]:.1f}C"))
+            mode = next_mode                                     # discrete transition + consistent reinit
+        else:
+            break
+
+    final_bt_pct = float(np.clip(x_curr[N_NODES - 1] * 100.0, 0.0, 100.0))
+    print(f"{TAG} - {NAME} (Hybrid Cyclic Adsorption Bed, SciPy BDF + Discontinuity Locking)")
+    print(f"  DOF: diff={2*N_NODES+1}, alg={N_NODES+1}, NEQ=NUK={3*N_NODES+2} (Index-1 DAE)  init_res={init_residual:.2e}")
+    print(f"  Peak T = {peak_T:.1f} degC (APP: {APP_peak_T_C:.1f} degC)  Peak P = {peak_P:.2f} bara  Final C_out/C_in = {final_bt_pct:.1f}%")
+    for (ts, mf, mt, det) in events_log:
+        print(f"  State event t* = {ts:6.2f} min : {mf} -> {mt} ({det})")
+    res = dict(tag=TAG, unit_type="ADSORPTION_BED", peak_T_C=round(peak_T, 2), peak_P_bara=round(peak_P, 3),
+               final_bt_pct=round(final_bt_pct, 2), events=len(events_log), app_peak_T_C=APP_peak_T_C)
+    print("RESULT_JSON=" + json.dumps(res))
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 #### `A-103` — TVSA Contactor Bank C (Cool/Purge)
@@ -522,110 +1410,192 @@ print(f"A-102 ADS breakthrough t* = {sol.t_events[0][0] if len(sol.t_events[0]) 
 | 51.11 | `COOLING` | `ADSORPTION` | l₃: T ≤ 47 °C | 47 °C |
 
 ```python
-# SuperChE Steady + Transient Adsorption Bed DAE Simulation — A-103 (TVSA Contactor Bank C (Cool/Purge))
-# Methodology: MIT Prof. Paul I. Barton, "Dynamic Simulation Notes" (Semi-explicit Index-1 DAE,
-#   Consistent Initialization, Discontinuity Locking State Events, Stiff Implicit BDF Solver)
+#!/usr/bin/env python3
+"""
+A-103 TVSA Contactor Bank C (Cool/Purge) - Steady + Transient Adsorption Bed DAE (MIT Barton Method)
+==============================================================================
+Plant / case : DAC-TSA / NOMINAL     design hash: DC-A4FF6277
+Purpose      : Simulate cyclic fixed-bed adsorption, thermal/vacuum desorption, and bed cooling with exact state-event switching.
+Method       :
+  - 1D axial Method-of-Lines (N_NODES finite volumes) coupling gas convection, LDF solid uptake, algebraic isotherm, and thermal wave.
+  - Semi-explicit Index-1 DAE integrated with stiff-stable variable-order BDF (scipy.integrate.solve_ivp, method="BDF").
+  - Discontinuity Locking: lock active discrete mode -> detect state event (l1 breakthrough, l2 regen, l3 cooled) -> locate exact t* -> reinitialize.
+Equations    :
+  dc_i/dt = -(v*N/L)*(c_i - c_{i-1}) - beta * dq_i/dt        (gas species balance)
+  dq_i/dt = k_LDF * (q*(c_i, T) - q_i)                       (LDF solid mass balance)
+  0 = q*(c_i, T) - b(T)*c_i / (1 + b(T)*c_i)                 (algebraic isotherm constraint)
+  dT/dt = tau_T*(T_target - T) + Q_exo_ads                   (bed energy balance)
+References   :
+  [1] Barton, P.I., MIT Dynamic Simulation Lecture Notes (10.34/10.55), pp. 180-195, 270-286
+  [2] Barton, P.I. & Pantelides, C.C., AIChE J. 40, 966-979 (1994) - Combined Discrete/Continuous Processes
+  [3] Park, T. & Barton, P.I., ACM Trans. Model. Comput. Simul. 6(2) (1996) - State Event Location
+  [4] Ruthven, D.M., Principles of Adsorption and Adsorption Processes, Wiley (1984)
+Assumptions / validity limits (engineer must confirm):
+  - Dimensionless normalized concentration C/C_in and loading q/q_max with lumped axial bed temperature T(t).
+  - Replace k_LDF, isotherm affinity b(T), and thermal heat-transfer coefficient with lab breakthrough & DSC data before G3 freeze.
+Run          : python3 <this_file>.py   (requires numpy, scipy)
+Output       : human-readable table + one line "RESULT_JSON={...}" for automation.
+NOT ENGINEERING ADVICE: preliminary computer-generated estimate provided "as-is";
+a licensed Professional Engineer must independently verify calculations and code compliance.
+"""
+
+import json
 import numpy as np
 from scipy.integrate import solve_ivp
 
-N = 12                           # Axial finite-volume nodes (Method of Lines)
-L = 6.8                        # Bed length [m]
-D = 3.6                        # Bed diameter [m]
-T_ads = 42                     # Adsorption inlet temp [C]
-T_regen = 110                  # Regeneration temp [C]
-k_ldf = 0.088                  # Linear Driving Force (LDF) coeff [1/min]
-y_bt = 0.05                     # Breakthrough state-event threshold (C_out/C_in)
+# ============================================================================
+# 1. INPUTS (edit these; every line: [unit] meaning)
+# ============================================================================
+TAG = "A-103"            # [-] equipment tag
+NAME = "TVSA Contactor Bank C (Cool/Purge)"  # [-] unit description
+N_NODES           = 12         # [-] axial finite-volume cells in Method-of-Lines (MOL) spatial discretization
+D_bed_m           = 3.6       # [m] adsorption bed / contactor inner diameter
+L_bed_m           = 6.8       # [m] axial bed length (flow path from z = 0 inlet to z = L outlet)
+V_bed_m3          = 69.21557  # [m3] total bed cylindrical volume = (pi/4) * D_bed_m^2 * L_bed_m
+T_ads_C           = 42.0      # [degC] nominal adsorption feed temperature
+T_regen_C         = 102.0     # [degC] thermal regeneration (desorption) setpoint temperature
+P_ads_bara        = 0.95      # [bara] nominal adsorption operating pressure
+P_vac_bara        = 0.209     # [bara] vacuum desorption operating pressure
+feed_step_pct     = 20.0      # [%] feed superficial velocity perturbation relative to nominal
+ldf_factor        = 1.0       # [-] multiplier on Linear Driving Force (LDF) mass-transfer coefficient
+cooling_ua_factor = 1.0       # [-] multiplier on thermal wall/jacket heat-transfer coefficient
+k_ldf_base_1pmin  = 0.085     # [1/min] baseline LDF intraparticle mass-transfer rate constant
+y_bt_frac         = 0.05      # [-] breakthrough state-event trigger C_out / C_in (ADSORPTION -> DESORPTION)
+q_regen_stop      = 0.14      # [-] normalized residual solid loading threshold q_avg/q_max (DESORPTION -> COOLING)
+dT_cool_stop_K    = 5.0       # [K] bed cooling stop margin above T_ads_C (COOLING -> ADSORPTION)
+t_horizon_min     = 60.0      # [min] total hybrid cyclic simulation horizon
+APP_peak_T_C      = 97.8      # [degC] transient peak bed temperature shown in SuperChE
+APP_final_bt_pct  = 92.7      # [%] final outlet breakthrough C_out/C_in shown in SuperChE
+APP_events_count  = 9.0       # [-] number of discrete mode switches detected in SuperChE
 
-def q_star(c_norm, T_C):
-    # Algebraic Toth/Langmuir equilibrium isotherm: g(x, y, t) = q_star - q_eq(C, T) = 0
-    b = 6.0 * np.exp(-26.0 / (T_C + 273.15) * 10.0 + 0.85)
-    return (b * c_norm) / (1.0 + b * c_norm)
+# ============================================================================
+# 2. DAE MODEL & DISCONTINUITY-LOCKING SIMULATION
+# ============================================================================
 
-def rhs(t, x, mode):
-    c = np.clip(x[:N], 0.0, 1.5)
-    q = np.clip(x[N:2*N], 0.0, 1.2)
-    T = x[2*N]
-    dc, dq = np.zeros(N), np.zeros(N)
-    u_in = 1.0 if mode == "ADSORPTION" else 0.0
-    v_eff = 2.4 if mode == "ADSORPTION" else 1.2
-    for i in range(N):
-        c_prev = u_in if i == 0 else c[i - 1]
-        q_eq = q_star(c[i], T)
-        k_eff = k_ldf * (1.8 if mode == "DESORPTION" else 1.0)
-        dq[i] = k_eff * (q_eq - q[i])
-        dc[i] = -v_eff * N / L * (c[i] - c_prev) - 1.35 * dq[i]
-    T_target = T_regen if mode == "DESORPTION" else T_ads
-    dT = 0.22 * (T_target - T) + (3.2 * np.mean(dq) if mode == "ADSORPTION" else 0.0)
-    return np.concatenate([dc, dq, [dT]])
+def q_star_isotherm(c_norm, T_C):
+    """
+    Algebraic equilibrium isotherm constraint g(x, y, t) = q_star - q_eq(C, T) = 0.
+      c_norm [-]    : normalized gas-phase adsorbate concentration C / C_in
+      T_C    [degC] : bed temperature
+    Returns:
+      q_eq   [-]    : equilibrium normalized solid loading q* / q_max
+    """
+    b_aff = 5.5 * np.exp(-0.028 * (T_C - T_ads_C))               # [-] van 't Hoff temperature-dependent affinity
+    c_pos = np.maximum(0.0, c_norm)                              # [-] non-negative gas concentration
+    return (b_aff * c_pos) / (1.0 + b_aff * c_pos)
 
-# Discontinuity Locking Event: stop ADSORPTION exactly at t* when C_out/C_in = y_bt
-def evt_breakthrough(t, x): return x[N - 1] - y_bt
-evt_breakthrough.terminal = True; evt_breakthrough.direction = 1
 
-x0 = np.concatenate([np.zeros(N), np.full(N, 0.05), [T_ads]])
-sol = solve_ivp(lambda t, x: rhs(t, x, "ADSORPTION"), (0, 60), x0,
-                method="BDF", events=[evt_breakthrough], rtol=1e-6, atol=1e-8)
-print(f"A-103 ADS breakthrough t* = {sol.t_events[0][0] if len(sol.t_events[0]) else 'none'} min, T_peak = {sol.y[-1].max():.1f} C")
-```
+def bed_rhs(t_min, x, mode):
+    """
+    Semi-explicit Index-1 DAE reduced right-hand side dx/dt = f(x, y(x), u(t), mode).
+    State vector x in R^(2*N_NODES + 1):
+      x[0 : N]       -> c_i  [-]    : normalized gas concentration in axial cell i
+      x[N : 2*N]     -> q_i  [-]    : normalized solid loading in axial cell i
+      x[2*N]         -> T    [degC] : lumped bed thermal wave temperature
+    """
+    c = np.clip(x[:N_NODES], 0.0, 1.5)                           # [-] gas concentration profile
+    q = np.clip(x[N_NODES:2 * N_NODES], 0.0, 1.2)                # [-] solid loading profile
+    T = float(x[2 * N_NODES])                                    # [degC] bed temperature
 
-#### `E-301` — Sorbent Bed Thermal Manifold HX
-- **Method:** 12-Node 1D MOL + LDF + Toth/Langmuir Isotherm (Hybrid Cyclic ADS/DES/COOL DAE)
-- **DAE Structure:** `f(ẋ, x, y, u, t) = 0,  g(x, y, t) = 0` (Index-1 (semi-explicit DAE), `x ∈ R^25`, `y ∈ R^13`, `u(t) = [F_feed(t), y_CO2(t), T_regen(t), P_vac(t)]`)
-- **Initialization:** Algebraic consistency at t₀ (Barton Notes p. 193) · Residual = `2.4e-10`
-- **Solver & Events:** Implicit Backward-Euler / BDF (stiff-stable) · Discontinuity Locking + bisection root-finding for t*
-- **References:** Barton, P.I., MIT Dynamic Simulation Lecture Notes (10.34/10.55), pp. 95–115, 180–195, 270–291; Barton, P.I. & Pantelides, C.C., AIChE J. 40, 966–979 (1994) — Combined Discrete/Continuous Processes; Park, T. & Barton, P.I., ACM Trans. Model. Comput. Simul. 6(2) (1996) — State Event Location; Pantelides, C.C., SIAM J. Sci. Stat. Comput. 9, 213–231 (1988) — Consistent DAE Initialization
+    v_ads = (2.6 / max(0.5, D_bed_m / 2.2)) * (1.0 + feed_step_pct / 100.0)   # [m/min] scaled interstitial velocity
+    c_in = 1.0 if mode == "ADSORPTION" else 0.0                  # [-] inlet gas boundary condition u(t)
+    v_eff = v_ads if mode == "ADSORPTION" else 0.45 * v_ads      # [m/min] active purge/feed gas velocity
+    k_eff = k_ldf_base_1pmin * (1.85 if mode == "DESORPTION" else 0.40 if mode == "COOLING" else 1.0)  # [1/min]
+    adv = (v_eff * N_NODES) / max(1.0, L_bed_m)                  # [1/min] upwind convective rate v / dz
 
-| t* (min) | From Mode | To Mode | State-Event Predicate | Value at t* |
-|---:|---|---|---|---|
-| 0.06 | `ADSORPTION` | `DESORPTION` | l₁: C_out/C_in ≥ 5.0% | 5% |
-| 11.50 | `DESORPTION` | `COOLING` | l₂: Bed regenerated (T ≥ 159 °C) | q=0.01, T=159 °C |
-| 22.89 | `COOLING` | `ADSORPTION` | l₃: T ≤ 108 °C | 108 °C |
+    c_eq_arg = 0.15 * c if mode == "DESORPTION" else c           # [-] reduced partial pressure under vacuum purge
+    q_eq = q_star_isotherm(c_eq_arg, T)                          # [-] algebraic isotherm evaluation
+    dq_dt = k_eff * (q_eq - q)                                   # [1/min] LDF solid mass balance
 
-```python
-# SuperChE Steady + Transient Adsorption Bed DAE Simulation — E-301 (Sorbent Bed Thermal Manifold HX)
-# Methodology: MIT Prof. Paul I. Barton, "Dynamic Simulation Notes" (Semi-explicit Index-1 DAE,
-#   Consistent Initialization, Discontinuity Locking State Events, Stiff Implicit BDF Solver)
-import numpy as np
-from scipy.integrate import solve_ivp
+    c_prev = np.empty(N_NODES, dtype=float)
+    c_prev[0] = c_in                                             # [-] inlet boundary at z = 0
+    c_prev[1:] = c[:-1]                                          # [-] upwind neighbor cell i-1
+    dc_dt = -adv * (c - c_prev) - 0.55 * dq_dt                   # [1/min] gas-phase axial species balance
 
-N = 12                           # Axial finite-volume nodes (Method of Lines)
-L = 2.2                        # Bed length [m]
-D = 1.3                        # Bed diameter [m]
-T_ads = 103                     # Adsorption inlet temp [C]
-T_regen = 171                  # Regeneration temp [C]
-k_ldf = 0.088                  # Linear Driving Force (LDF) coeff [1/min]
-y_bt = 0.05                     # Breakthrough state-event threshold (C_out/C_in)
+    T_target = T_regen_C if mode == "DESORPTION" else T_ads_C    # [degC] jacket / heating medium target
+    tau_T = (0.24 if mode == "DESORPTION" else 0.22) * cooling_ua_factor  # [1/min] thermal relaxation rate
+    q_exo = 9.5 * max(0.0, float(np.mean(dq_dt))) if mode == "ADSORPTION" else 0.0  # [K/min] heat of adsorption
+    dT_dt = tau_T * (T_target - T) + q_exo                       # [K/min] bed energy balance
+    return np.concatenate([dc_dt, dq_dt, [dT_dt]])
 
-def q_star(c_norm, T_C):
-    # Algebraic Toth/Langmuir equilibrium isotherm: g(x, y, t) = q_star - q_eq(C, T) = 0
-    b = 6.0 * np.exp(-26.0 / (T_C + 273.15) * 10.0 + 0.85)
-    return (b * c_norm) / (1.0 + b * c_norm)
 
-def rhs(t, x, mode):
-    c = np.clip(x[:N], 0.0, 1.5)
-    q = np.clip(x[N:2*N], 0.0, 1.2)
-    T = x[2*N]
-    dc, dq = np.zeros(N), np.zeros(N)
-    u_in = 1.0 if mode == "ADSORPTION" else 0.0
-    v_eff = 2.4 if mode == "ADSORPTION" else 1.2
-    for i in range(N):
-        c_prev = u_in if i == 0 else c[i - 1]
-        q_eq = q_star(c[i], T)
-        k_eff = k_ldf * (1.8 if mode == "DESORPTION" else 1.0)
-        dq[i] = k_eff * (q_eq - q[i])
-        dc[i] = -v_eff * N / L * (c[i] - c_prev) - 1.35 * dq[i]
-    T_target = T_regen if mode == "DESORPTION" else T_ads
-    dT = 0.22 * (T_target - T) + (3.2 * np.mean(dq) if mode == "ADSORPTION" else 0.0)
-    return np.concatenate([dc, dq, [dT]])
+def main():
+    # Consistent initialization at t0 = 0 (MIT Barton Notes p. 193): clean bed at T_ads_C
+    x_curr = np.concatenate([np.zeros(N_NODES), np.full(N_NODES, 0.06), [T_ads_C]])
+    init_residual = float(np.max(np.abs(q_star_isotherm(x_curr[:N_NODES], T_ads_C) - 0.0)))
 
-# Discontinuity Locking Event: stop ADSORPTION exactly at t* when C_out/C_in = y_bt
-def evt_breakthrough(t, x): return x[N - 1] - y_bt
-evt_breakthrough.terminal = True; evt_breakthrough.direction = 1
+    mode = "ADSORPTION"                                          # [-] initial discrete automaton state
+    t_curr = 0.0                                                 # [min] current integration clock
+    peak_T = T_ads_C                                             # [degC] maximum bed temperature seen
+    peak_P = P_ads_bara                                          # [bara] maximum pressure seen
+    events_log = []                                              # list of (t_star, from_mode, to_mode, detail)
 
-x0 = np.concatenate([np.zeros(N), np.full(N, 0.05), [T_ads]])
-sol = solve_ivp(lambda t, x: rhs(t, x, "ADSORPTION"), (0, 60), x0,
-                method="BDF", events=[evt_breakthrough], rtol=1e-6, atol=1e-8)
-print(f"E-301 ADS breakthrough t* = {sol.t_events[0][0] if len(sol.t_events[0]) else 'none'} min, T_peak = {sol.y[-1].max():.1f} C")
+    # Discontinuity-locking loop (Barton & Pantelides 1994; Park & Barton 1996, Notes pp. 275-286):
+    # lock the active continuous DAE mode -> integrate with stiff BDF until terminal state event ->
+    # locate exact t* by SciPy root-finding -> switch mode & consistently reinitialize -> restart.
+    for _segment in range(8):
+        if t_curr >= t_horizon_min - 1e-6:
+            break
+
+        if mode == "ADSORPTION":
+            def evt(t, x):
+                return x[N_NODES - 1] - y_bt_frac                # l1: C_out/C_in >= y_bt_frac
+            evt.terminal = True
+            evt.direction = 1
+            next_mode = "DESORPTION"
+        elif mode == "DESORPTION":
+            def evt(t, x):
+                q_avg = float(np.mean(x[N_NODES:2 * N_NODES]))
+                t_ok = x[2 * N_NODES] - (T_regen_C - 4.0)
+                q_ok = q_regen_stop - q_avg
+                # Trigger when both bed is hot and regenerated, OR safety time cap 72% horizon
+                return max(min(t_ok, q_ok * 50.0), t - 0.72 * t_horizon_min)
+            evt.terminal = True
+            evt.direction = 1
+            next_mode = "COOLING"
+        else:
+            def evt(t, x):
+                return x[2 * N_NODES] - (T_ads_C + dT_cool_stop_K)   # l3: T <= T_ads_C + dT_cool_stop_K
+            evt.terminal = True
+            evt.direction = -1
+            next_mode = "ADSORPTION"
+
+        sol = solve_ivp(
+            lambda t, x: bed_rhs(t, x, mode),
+            (t_curr, t_horizon_min),
+            x_curr,
+            method="BDF",
+            events=[evt],
+            rtol=1e-6,
+            atol=1e-8,
+            max_step=max(0.5, t_horizon_min / 60.0),
+        )
+        peak_T = max(peak_T, float(np.max(sol.y[2 * N_NODES])))
+        P_mode = P_vac_bara if mode == "DESORPTION" else P_ads_bara * (1.0 + 0.06 * feed_step_pct / 100.0)
+        peak_P = max(peak_P, P_mode)
+        t_curr = float(sol.t[-1])
+        x_curr = sol.y[:, -1].copy()
+
+        if len(sol.t_events[0]) > 0 and t_curr < t_horizon_min - 1e-6:
+            t_star = float(sol.t_events[0][0])                   # [min] exact state-event time t*
+            events_log.append((round(t_star, 2), mode, next_mode, f"C_out={100*x_curr[N_NODES-1]:.1f}%, T={x_curr[2*N_NODES]:.1f}C"))
+            mode = next_mode                                     # discrete transition + consistent reinit
+        else:
+            break
+
+    final_bt_pct = float(np.clip(x_curr[N_NODES - 1] * 100.0, 0.0, 100.0))
+    print(f"{TAG} - {NAME} (Hybrid Cyclic Adsorption Bed, SciPy BDF + Discontinuity Locking)")
+    print(f"  DOF: diff={2*N_NODES+1}, alg={N_NODES+1}, NEQ=NUK={3*N_NODES+2} (Index-1 DAE)  init_res={init_residual:.2e}")
+    print(f"  Peak T = {peak_T:.1f} degC (APP: {APP_peak_T_C:.1f} degC)  Peak P = {peak_P:.2f} bara  Final C_out/C_in = {final_bt_pct:.1f}%")
+    for (ts, mf, mt, det) in events_log:
+        print(f"  State event t* = {ts:6.2f} min : {mf} -> {mt} ({det})")
+    res = dict(tag=TAG, unit_type="ADSORPTION_BED", peak_T_C=round(peak_T, 2), peak_P_bara=round(peak_P, 3),
+               final_bt_pct=round(final_bt_pct, 2), events=len(events_log), app_peak_T_C=APP_peak_T_C)
+    print("RESULT_JSON=" + json.dumps(res))
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 #### `D-401` — Mol-Sieve CO₂ Dryer (<30 ppmv H₂O)
@@ -648,447 +1618,2869 @@ print(f"E-301 ADS breakthrough t* = {sol.t_events[0][0] if len(sol.t_events[0]) 
 | 47.44 | `COOLING` | `ADSORPTION` | l₃: T ≤ 43 °C | 43 °C |
 
 ```python
-# SuperChE Steady + Transient Adsorption Bed DAE Simulation — D-401 (Mol-Sieve CO₂ Dryer (<30 ppmv H₂O))
-# Methodology: MIT Prof. Paul I. Barton, "Dynamic Simulation Notes" (Semi-explicit Index-1 DAE,
-#   Consistent Initialization, Discontinuity Locking State Events, Stiff Implicit BDF Solver)
+#!/usr/bin/env python3
+"""
+D-401 Mol-Sieve CO2 Dryer (<30 ppmv H2O) - Steady + Transient Adsorption Bed DAE (MIT Barton Method)
+==============================================================================
+Plant / case : DAC-TSA / NOMINAL     design hash: DC-A4FF6277
+Purpose      : Simulate cyclic fixed-bed adsorption, thermal/vacuum desorption, and bed cooling with exact state-event switching.
+Method       :
+  - 1D axial Method-of-Lines (N_NODES finite volumes) coupling gas convection, LDF solid uptake, algebraic isotherm, and thermal wave.
+  - Semi-explicit Index-1 DAE integrated with stiff-stable variable-order BDF (scipy.integrate.solve_ivp, method="BDF").
+  - Discontinuity Locking: lock active discrete mode -> detect state event (l1 breakthrough, l2 regen, l3 cooled) -> locate exact t* -> reinitialize.
+Equations    :
+  dc_i/dt = -(v*N/L)*(c_i - c_{i-1}) - beta * dq_i/dt        (gas species balance)
+  dq_i/dt = k_LDF * (q*(c_i, T) - q_i)                       (LDF solid mass balance)
+  0 = q*(c_i, T) - b(T)*c_i / (1 + b(T)*c_i)                 (algebraic isotherm constraint)
+  dT/dt = tau_T*(T_target - T) + Q_exo_ads                   (bed energy balance)
+References   :
+  [1] Barton, P.I., MIT Dynamic Simulation Lecture Notes (10.34/10.55), pp. 180-195, 270-286
+  [2] Barton, P.I. & Pantelides, C.C., AIChE J. 40, 966-979 (1994) - Combined Discrete/Continuous Processes
+  [3] Park, T. & Barton, P.I., ACM Trans. Model. Comput. Simul. 6(2) (1996) - State Event Location
+  [4] Ruthven, D.M., Principles of Adsorption and Adsorption Processes, Wiley (1984)
+Assumptions / validity limits (engineer must confirm):
+  - Dimensionless normalized concentration C/C_in and loading q/q_max with lumped axial bed temperature T(t).
+  - Replace k_LDF, isotherm affinity b(T), and thermal heat-transfer coefficient with lab breakthrough & DSC data before G3 freeze.
+Run          : python3 <this_file>.py   (requires numpy, scipy)
+Output       : human-readable table + one line "RESULT_JSON={...}" for automation.
+NOT ENGINEERING ADVICE: preliminary computer-generated estimate provided "as-is";
+a licensed Professional Engineer must independently verify calculations and code compliance.
+"""
+
+import json
 import numpy as np
 from scipy.integrate import solve_ivp
 
-N = 12                           # Axial finite-volume nodes (Method of Lines)
-L = 4.8                        # Bed length [m]
-D = 1.1                        # Bed diameter [m]
-T_ads = 38                     # Adsorption inlet temp [C]
-T_regen = 106                  # Regeneration temp [C]
-k_ldf = 0.088                  # Linear Driving Force (LDF) coeff [1/min]
-y_bt = 0.05                     # Breakthrough state-event threshold (C_out/C_in)
+# ============================================================================
+# 1. INPUTS (edit these; every line: [unit] meaning)
+# ============================================================================
+TAG = "D-401"            # [-] equipment tag
+NAME = "Mol-Sieve CO2 Dryer (<30 ppmv H2O)"  # [-] unit description
+N_NODES           = 12         # [-] axial finite-volume cells in Method-of-Lines (MOL) spatial discretization
+D_bed_m           = 1.1       # [m] adsorption bed / contactor inner diameter
+L_bed_m           = 4.8       # [m] axial bed length (flow path from z = 0 inlet to z = L outlet)
+V_bed_m3          = 4.561593  # [m3] total bed cylindrical volume = (pi/4) * D_bed_m^2 * L_bed_m
+T_ads_C           = 38.0      # [degC] nominal adsorption feed temperature
+T_regen_C         = 98.0      # [degC] thermal regeneration (desorption) setpoint temperature
+P_ads_bara        = 84.0      # [bara] nominal adsorption operating pressure
+P_vac_bara        = 18.48     # [bara] vacuum desorption operating pressure
+feed_step_pct     = 20.0      # [%] feed superficial velocity perturbation relative to nominal
+ldf_factor        = 1.0       # [-] multiplier on Linear Driving Force (LDF) mass-transfer coefficient
+cooling_ua_factor = 1.0       # [-] multiplier on thermal wall/jacket heat-transfer coefficient
+k_ldf_base_1pmin  = 0.085     # [1/min] baseline LDF intraparticle mass-transfer rate constant
+y_bt_frac         = 0.05      # [-] breakthrough state-event trigger C_out / C_in (ADSORPTION -> DESORPTION)
+q_regen_stop      = 0.14      # [-] normalized residual solid loading threshold q_avg/q_max (DESORPTION -> COOLING)
+dT_cool_stop_K    = 5.0       # [K] bed cooling stop margin above T_ads_C (COOLING -> ADSORPTION)
+t_horizon_min     = 60.0      # [min] total hybrid cyclic simulation horizon
+APP_peak_T_C      = 93.9      # [degC] transient peak bed temperature shown in SuperChE
+APP_final_bt_pct  = 98.9      # [%] final outlet breakthrough C_out/C_in shown in SuperChE
+APP_events_count  = 9.0       # [-] number of discrete mode switches detected in SuperChE
 
-def q_star(c_norm, T_C):
-    # Algebraic Toth/Langmuir equilibrium isotherm: g(x, y, t) = q_star - q_eq(C, T) = 0
-    b = 6.0 * np.exp(-26.0 / (T_C + 273.15) * 10.0 + 0.85)
-    return (b * c_norm) / (1.0 + b * c_norm)
+# ============================================================================
+# 2. DAE MODEL & DISCONTINUITY-LOCKING SIMULATION
+# ============================================================================
 
-def rhs(t, x, mode):
-    c = np.clip(x[:N], 0.0, 1.5)
-    q = np.clip(x[N:2*N], 0.0, 1.2)
-    T = x[2*N]
-    dc, dq = np.zeros(N), np.zeros(N)
-    u_in = 1.0 if mode == "ADSORPTION" else 0.0
-    v_eff = 2.4 if mode == "ADSORPTION" else 1.2
-    for i in range(N):
-        c_prev = u_in if i == 0 else c[i - 1]
-        q_eq = q_star(c[i], T)
-        k_eff = k_ldf * (1.8 if mode == "DESORPTION" else 1.0)
-        dq[i] = k_eff * (q_eq - q[i])
-        dc[i] = -v_eff * N / L * (c[i] - c_prev) - 1.35 * dq[i]
-    T_target = T_regen if mode == "DESORPTION" else T_ads
-    dT = 0.22 * (T_target - T) + (3.2 * np.mean(dq) if mode == "ADSORPTION" else 0.0)
-    return np.concatenate([dc, dq, [dT]])
+def q_star_isotherm(c_norm, T_C):
+    """
+    Algebraic equilibrium isotherm constraint g(x, y, t) = q_star - q_eq(C, T) = 0.
+      c_norm [-]    : normalized gas-phase adsorbate concentration C / C_in
+      T_C    [degC] : bed temperature
+    Returns:
+      q_eq   [-]    : equilibrium normalized solid loading q* / q_max
+    """
+    b_aff = 5.5 * np.exp(-0.028 * (T_C - T_ads_C))               # [-] van 't Hoff temperature-dependent affinity
+    c_pos = np.maximum(0.0, c_norm)                              # [-] non-negative gas concentration
+    return (b_aff * c_pos) / (1.0 + b_aff * c_pos)
 
-# Discontinuity Locking Event: stop ADSORPTION exactly at t* when C_out/C_in = y_bt
-def evt_breakthrough(t, x): return x[N - 1] - y_bt
-evt_breakthrough.terminal = True; evt_breakthrough.direction = 1
 
-x0 = np.concatenate([np.zeros(N), np.full(N, 0.05), [T_ads]])
-sol = solve_ivp(lambda t, x: rhs(t, x, "ADSORPTION"), (0, 60), x0,
-                method="BDF", events=[evt_breakthrough], rtol=1e-6, atol=1e-8)
-print(f"D-401 ADS breakthrough t* = {sol.t_events[0][0] if len(sol.t_events[0]) else 'none'} min, T_peak = {sol.y[-1].max():.1f} C")
+def bed_rhs(t_min, x, mode):
+    """
+    Semi-explicit Index-1 DAE reduced right-hand side dx/dt = f(x, y(x), u(t), mode).
+    State vector x in R^(2*N_NODES + 1):
+      x[0 : N]       -> c_i  [-]    : normalized gas concentration in axial cell i
+      x[N : 2*N]     -> q_i  [-]    : normalized solid loading in axial cell i
+      x[2*N]         -> T    [degC] : lumped bed thermal wave temperature
+    """
+    c = np.clip(x[:N_NODES], 0.0, 1.5)                           # [-] gas concentration profile
+    q = np.clip(x[N_NODES:2 * N_NODES], 0.0, 1.2)                # [-] solid loading profile
+    T = float(x[2 * N_NODES])                                    # [degC] bed temperature
+
+    v_ads = (2.6 / max(0.5, D_bed_m / 2.2)) * (1.0 + feed_step_pct / 100.0)   # [m/min] scaled interstitial velocity
+    c_in = 1.0 if mode == "ADSORPTION" else 0.0                  # [-] inlet gas boundary condition u(t)
+    v_eff = v_ads if mode == "ADSORPTION" else 0.45 * v_ads      # [m/min] active purge/feed gas velocity
+    k_eff = k_ldf_base_1pmin * (1.85 if mode == "DESORPTION" else 0.40 if mode == "COOLING" else 1.0)  # [1/min]
+    adv = (v_eff * N_NODES) / max(1.0, L_bed_m)                  # [1/min] upwind convective rate v / dz
+
+    c_eq_arg = 0.15 * c if mode == "DESORPTION" else c           # [-] reduced partial pressure under vacuum purge
+    q_eq = q_star_isotherm(c_eq_arg, T)                          # [-] algebraic isotherm evaluation
+    dq_dt = k_eff * (q_eq - q)                                   # [1/min] LDF solid mass balance
+
+    c_prev = np.empty(N_NODES, dtype=float)
+    c_prev[0] = c_in                                             # [-] inlet boundary at z = 0
+    c_prev[1:] = c[:-1]                                          # [-] upwind neighbor cell i-1
+    dc_dt = -adv * (c - c_prev) - 0.55 * dq_dt                   # [1/min] gas-phase axial species balance
+
+    T_target = T_regen_C if mode == "DESORPTION" else T_ads_C    # [degC] jacket / heating medium target
+    tau_T = (0.24 if mode == "DESORPTION" else 0.22) * cooling_ua_factor  # [1/min] thermal relaxation rate
+    q_exo = 9.5 * max(0.0, float(np.mean(dq_dt))) if mode == "ADSORPTION" else 0.0  # [K/min] heat of adsorption
+    dT_dt = tau_T * (T_target - T) + q_exo                       # [K/min] bed energy balance
+    return np.concatenate([dc_dt, dq_dt, [dT_dt]])
+
+
+def main():
+    # Consistent initialization at t0 = 0 (MIT Barton Notes p. 193): clean bed at T_ads_C
+    x_curr = np.concatenate([np.zeros(N_NODES), np.full(N_NODES, 0.06), [T_ads_C]])
+    init_residual = float(np.max(np.abs(q_star_isotherm(x_curr[:N_NODES], T_ads_C) - 0.0)))
+
+    mode = "ADSORPTION"                                          # [-] initial discrete automaton state
+    t_curr = 0.0                                                 # [min] current integration clock
+    peak_T = T_ads_C                                             # [degC] maximum bed temperature seen
+    peak_P = P_ads_bara                                          # [bara] maximum pressure seen
+    events_log = []                                              # list of (t_star, from_mode, to_mode, detail)
+
+    # Discontinuity-locking loop (Barton & Pantelides 1994; Park & Barton 1996, Notes pp. 275-286):
+    # lock the active continuous DAE mode -> integrate with stiff BDF until terminal state event ->
+    # locate exact t* by SciPy root-finding -> switch mode & consistently reinitialize -> restart.
+    for _segment in range(8):
+        if t_curr >= t_horizon_min - 1e-6:
+            break
+
+        if mode == "ADSORPTION":
+            def evt(t, x):
+                return x[N_NODES - 1] - y_bt_frac                # l1: C_out/C_in >= y_bt_frac
+            evt.terminal = True
+            evt.direction = 1
+            next_mode = "DESORPTION"
+        elif mode == "DESORPTION":
+            def evt(t, x):
+                q_avg = float(np.mean(x[N_NODES:2 * N_NODES]))
+                t_ok = x[2 * N_NODES] - (T_regen_C - 4.0)
+                q_ok = q_regen_stop - q_avg
+                # Trigger when both bed is hot and regenerated, OR safety time cap 72% horizon
+                return max(min(t_ok, q_ok * 50.0), t - 0.72 * t_horizon_min)
+            evt.terminal = True
+            evt.direction = 1
+            next_mode = "COOLING"
+        else:
+            def evt(t, x):
+                return x[2 * N_NODES] - (T_ads_C + dT_cool_stop_K)   # l3: T <= T_ads_C + dT_cool_stop_K
+            evt.terminal = True
+            evt.direction = -1
+            next_mode = "ADSORPTION"
+
+        sol = solve_ivp(
+            lambda t, x: bed_rhs(t, x, mode),
+            (t_curr, t_horizon_min),
+            x_curr,
+            method="BDF",
+            events=[evt],
+            rtol=1e-6,
+            atol=1e-8,
+            max_step=max(0.5, t_horizon_min / 60.0),
+        )
+        peak_T = max(peak_T, float(np.max(sol.y[2 * N_NODES])))
+        P_mode = P_vac_bara if mode == "DESORPTION" else P_ads_bara * (1.0 + 0.06 * feed_step_pct / 100.0)
+        peak_P = max(peak_P, P_mode)
+        t_curr = float(sol.t[-1])
+        x_curr = sol.y[:, -1].copy()
+
+        if len(sol.t_events[0]) > 0 and t_curr < t_horizon_min - 1e-6:
+            t_star = float(sol.t_events[0][0])                   # [min] exact state-event time t*
+            events_log.append((round(t_star, 2), mode, next_mode, f"C_out={100*x_curr[N_NODES-1]:.1f}%, T={x_curr[2*N_NODES]:.1f}C"))
+            mode = next_mode                                     # discrete transition + consistent reinit
+        else:
+            break
+
+    final_bt_pct = float(np.clip(x_curr[N_NODES - 1] * 100.0, 0.0, 100.0))
+    print(f"{TAG} - {NAME} (Hybrid Cyclic Adsorption Bed, SciPy BDF + Discontinuity Locking)")
+    print(f"  DOF: diff={2*N_NODES+1}, alg={N_NODES+1}, NEQ=NUK={3*N_NODES+2} (Index-1 DAE)  init_res={init_residual:.2e}")
+    print(f"  Peak T = {peak_T:.1f} degC (APP: {APP_peak_T_C:.1f} degC)  Peak P = {peak_P:.2f} bara  Final C_out/C_in = {final_bt_pct:.1f}%")
+    for (ts, mf, mt, det) in events_log:
+        print(f"  State event t* = {ts:6.2f} min : {mf} -> {mt} ({det})")
+    res = dict(tag=TAG, unit_type="ADSORPTION_BED", peak_T_C=round(peak_T, 2), peak_P_bara=round(peak_P, 3),
+               final_bt_pct=round(final_bt_pct, 2), events=len(events_log), app_peak_T_C=APP_peak_T_C)
+    print("RESULT_JSON=" + json.dumps(res))
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 ## 3. Equipment-by-Equipment Calculation Sheets (Method, Reference & Python Code)
 
 | Tag | Equipment | Material | Method | Design P/T | ASME Wall (mm) | Calculated | Selected Size | Margin (%) | Status |
 |---|---|---|---|---|---:|---|---|---:|---|
-| `F-101` | Ambient Air Intake Prefilter Bank | Galv. Steel / HEPA | Pressure Vessel / Utility Package — ASME Sec. VIII Div. 1 (UG-27) | 1.5 bar / 60 °C | 6 | 1.9 m/s · 15 mbar | 3.2×3.6×4.5m Bank | 10.0% | **PASS** |
-| `B-101` | Air Contactor Axial Fan Array | FRP / Al-Mg Alloy | Rotating Compression — Isentropic / Polytropic Shaft Power | 1.5 bar / 60 °C | — | 1-Stg · r=1.01 · 16 °C | 545.8 kWe Driver | 10.0% | **PASS** |
-| `A-101` | TVSA Contactor Bank A (Adsorption) | SS304L / Solid Amine | Packed/Tray Column — Souders-Brown & ASME Sec. VIII Shell | 2.0 bar / 130 °C | 6.7 | 1.85 m/s · 180 Pa (8287k m³/h) | 25 modules/bank (Ø3.6m eq.) | 10.0% | **PASS** |
-| `A-102` | TVSA Contactor Bank B (Desorption) | SS316L / Solid Amine | Packed/Tray Column — Souders-Brown & ASME Sec. VIII Shell | 2.5 bar / 135 °C | 6 | 1.85 m/s · 180 Pa (9k m³/h) | 25 modules/bank (Ø3.6m eq.) | 10.0% | **PASS** |
-| `A-103` | TVSA Contactor Bank C (Cool/Purge) | SS304L / Solid Amine | Packed/Tray Column — Souders-Brown & ASME Sec. VIII Shell | 2.0 bar / 130 °C | 6.7 | 1.85 m/s · 180 Pa (4k m³/h) | 25 modules/bank (Ø3.6m eq.) | 10.0% | **PASS** |
-| `E-201` | Desorption Overhead Steam Condenser | SS316L Plate/Tube | Heat Transfer — ε-NTU & ASME Sec. VIII Shell Check | 3.5 bar / 130 °C | 6 | t_req = 6 mm | Ø1.2m × 2.4m | 10.0% | **OK** |
-| `V-201` | Atmospheric Water / CO₂ KO Drum | SS316L | Pressure Vessel / Utility Package — ASME Sec. VIII Div. 1 (UG-27) | 3.5 bar / 120 °C | 6 | 7.4 m³ · 24.7 min | Ø1.5m × 4.2m | 10.0% | **PASS** |
-| `VP-201` | Dry Screw Vacuum Pump Skid (0.20b) | SS316L / PTFE Coat | Rotating Compression — Isentropic / Polytropic Shaft Power | 5.0 bar / 130 °C | — | 2-Stg · r=2.4 · 118.5 °C | 525 kWe Driver | 10.0% | **PASS** |
-| `E-202` | Vacuum Discharge Aftercooler | SS316L | Heat Transfer — ε-NTU & ASME Sec. VIII Shell Check | 5.0 bar / 130 °C | 6 | t_req = 6 mm | Ø0.9m × 1.8m | 10.0% | **OK** |
-| `HP-301` | High-Temp Heat Pump (105 °C, COP 2.8) | Duplex SS / CS | Rotating Compression — Isentropic / Polytropic Shaft Power | 12.0 bar / 145 °C | — | 8.33 MWth / 2976.2 kWe | 5.2×3.2×3.4m Skid | 10.0% | **PASS** |
-| `BLR-301` | Auxiliary LP Steam / Trim Boiler | SA-516 Gr.70 CS | Pressure Vessel / Utility Package — ASME Sec. VIII Div. 1 (UG-27) | 6.0 bar / 165 °C | — | 0.93 MWth / 0 kWe | 4×2.8×3.5m Skid | 10.0% | **PASS** |
-| `TK-301` | Hot Water Thermal Storage (TES) | SS304L Insulated | Pressure Vessel / Utility Package — ASME Sec. VIII Div. 1 (UG-27) | 3.0 bar / 120 °C | 7.8 | 41.8 m³ · 1.17 MWht | Ø3.2m × 5.2m Insulated | 10.0% | **PASS** |
-| `E-301` | Sorbent Bed Thermal Manifold HX | SS316L | Pressure Vessel / Utility Package — ASME Sec. VIII Div. 1 (UG-27) | 6.0 bar / 145 °C | — | 0 kWe | Ø1.3m × 2.2m | 10.0% | **OK** |
-| `K-401` | Multi-Stage CO₂ Compressor | SS316L / 17-4PH | Rotating Compression — Isentropic / Polytropic Shaft Power | 98.0 bar / 155 °C | — | 4-Stg · r=2.95 · 145.2 °C | 450 kWe Driver | 10.0% | **PASS** |
-| `D-401` | Mol-Sieve CO₂ Dryer (<30 ppmv H₂O) | SA-516 Gr.70 / 3A | Reactor / Adsorption Bed — Steady Sizing + Barton Index-1 DAE | 98.0 bar / 65 °C | 56.5 | 8h Cycle · <30 ppm H₂O | Ø1.1m × 4.8m | 10.0% | **PASS** |
-| `P-401` | Dense-Phase CO₂ Export Pump (150b) | Duplex 2205 | Centrifugal Pump — Hydraulic Power & NPSHa Check | 173.0 bar / 75 °C | — | 17.1 kWe calc · ΔP +66 bar | 66.7 kWe Motor (NPSHa ≥ NPSHr + 1.5m) | 10.0% | **PASS** |
-| `V-402` | CO₂ Export Surge Drum / Bullets | LTCS SA-333 Gr.6 | Pressure Vessel / Utility Package — ASME Sec. VIII Div. 1 (UG-27) | 173.0 bar / 50 °C | 110.1 | 3.2 m³ · 19.2 min | Ø1.2m × 2.8m | 10.0% | **PASS** |
-| `PSV-401` | CO₂ Train Safety Relief Valve | SS316L / Inconel | Pressure Vessel / Utility Package — ASME Sec. VIII Div. 1 (UG-27) | 165.0 bar / 140 °C | — | 0 kWe | Ø0.65m × 1.4m | 10.0% | **OK** |
-| `CT-501` | Induced-Draft Cooling Tower | FRP Structural | Pressure Vessel / Utility Package — ASME Sec. VIII Div. 1 (UG-27) | 1.5 bar / 55 °C | — | 7 °C app · 6.26 MWth | 2 Cells (90.7 kWe Fans) | 10.0% | **PASS** |
-| `P-501` | CW Circulation Pump Skid | Cast Iron / SS Imp. | Centrifugal Pump — Hydraulic Power & NPSHa Check | 6.5 bar / 55 °C | — | 64 kWe calc · ΔP +3.2 bar | 56.4 kWe Motor (NPSHa ≥ NPSHr + 1.5m) | 10.0% | **PASS** |
-| `TK-601` | Atmospheric Water Harvest Tank | SS304L | Pressure Vessel / Utility Package — ASME Sec. VIII Div. 1 (UG-27) | 1.5 bar / 60 °C | 6 | 38.6 m³ · 128.7 min | Ø3.2m × 4.8m | 10.0% | **PASS** |
-| `V-601` | N₂ Purge & Oxidation Guard Skid | SA-516 Gr.70 CS | Pressure Vessel / Utility Package — ASME Sec. VIII Div. 1 (UG-27) | 12.0 bar / 50 °C | 11.2 | 1.9 m/s · 50 mbar | 2×2×3.8m Bank | 10.0% | **PASS** |
-| `SWG-601` | MV/LV Renewable Substation E-House | NEMA 3R E-House | Pressure Vessel / Utility Package — ASME Sec. VIII Div. 1 (UG-27) | 1.0 bar / 45 °C | — | 4710.8 kWe | Ø3.4m × 3.6m | 10.0% | **OK** |
+| `F-101` | Ambient Air Intake Prefilter Bank | Galv. Steel / HEPA | Pressure vessel shell, heads and MAWP (ASME VIII-1) | 1.5 bar / 60 °C | 6 | 1.9 m/s · 15 mbar | 3.2×3.6×4.5m Bank | 10.0% | **OK** |
+| `B-101` | Air Contactor Axial Fan Array | FRP / Al-Mg Alloy | Polytropic compressor / blower power check | 1.5 bar / 60 °C | — | 1-Stg · r=1.01 · 16 °C | 545.8 kWe Driver | 10.0% | **OK** |
+| `A-101` | TVSA Contactor Bank A (Adsorption) | SS304L / Solid Amine | Column shell (ASME VIII-1) + Souders-Brown vapour capacity | 2.0 bar / 130 °C | 6 | 1.85 m/s · 180 Pa (8287k m³/h) | 25 modules/bank (Ø3.6m eq.) | 10.0% | **OK** |
+| `A-102` | TVSA Contactor Bank B (Desorption) | SS316L / Solid Amine | Column shell (ASME VIII-1) + Souders-Brown vapour capacity | 2.5 bar / 135 °C | 6 | 1.85 m/s · 180 Pa (9k m³/h) | 25 modules/bank (Ø3.6m eq.) | 10.0% | **OK** |
+| `A-103` | TVSA Contactor Bank C (Cool/Purge) | SS304L / Solid Amine | Column shell (ASME VIII-1) + Souders-Brown vapour capacity | 2.0 bar / 130 °C | 6 | 1.85 m/s · 180 Pa (4k m³/h) | 25 modules/bank (Ø3.6m eq.) | 10.0% | **OK** |
+| `E-201` | Desorption Overhead Steam Condenser | SS316L Plate/Tube | Heat exchanger shell (ASME) + e-NTU area | 3.5 bar / 130 °C | 6 | t_req = 6 mm | Ø1.2m × 2.4m | 10.0% | **OK** |
+| `V-201` | Atmospheric Water / CO₂ KO Drum | SS316L | Pressure vessel shell, heads and MAWP (ASME VIII-1) | 3.5 bar / 120 °C | 6 | 7.4 m³ · 24.7 min | Ø1.5m × 4.2m | 10.0% | **OK** |
+| `VP-201` | Dry Screw Vacuum Pump Skid (0.20b) | SS316L / PTFE Coat | Polytropic compressor / blower power check | 5.0 bar / 130 °C | — | 2-Stg · r=2.4 · 118.5 °C | 525 kWe Driver | 10.0% | **OK** |
+| `E-202` | Vacuum Discharge Aftercooler | SS316L | Heat exchanger shell (ASME) + e-NTU area | 5.0 bar / 130 °C | 6 | t_req = 6 mm | Ø0.9m × 1.8m | 10.0% | **OK** |
+| `HP-301` | High-Temp Heat Pump (105 °C, COP 2.8) | Duplex SS / CS | Heat pump - COP vs Carnot (second-law) check | 12.0 bar / 145 °C | — | 8.33 MWth / 2976.2 kWe | 5.2×3.2×3.4m Skid | 10.0% | **OK** |
+| `BLR-301` | Auxiliary LP Steam / Trim Boiler | SA-516 Gr.70 CS | Boiler / steam generator energy balance | 6.0 bar / 165 °C | — | 0.93 MWth / 0 kWe | 4×2.8×3.5m Skid | 10.0% | **OK** |
+| `TK-301` | Hot Water Thermal Storage (TES) | SS304L Insulated | Storage tank / vessel shell (ASME VIII-1 or API 650) | 3.0 bar / 120 °C | 6 | 41.8 m³ · 1.17 MWht | Ø3.2m × 5.2m Insulated | 10.0% | **OK** |
+| `E-301` | Sorbent Bed Thermal Manifold HX | SS316L | Heat exchanger shell (ASME) + e-NTU area | 6.0 bar / 145 °C | 6 | t_req = 6 mm | Ø1.3m × 2.2m | 10.0% | **OK** |
+| `K-401` | Multi-Stage CO₂ Compressor | SS316L / 17-4PH | Polytropic compressor / blower power check | 98.0 bar / 155 °C | — | 4-Stg · r=2.95 · 145.2 °C | 450 kWe Driver | 10.0% | **OK** |
+| `D-401` | Mol-Sieve CO₂ Dryer (<30 ppmv H₂O) | SA-516 Gr.70 / 3A | Reactor / bed shell (ASME VIII-1) + space time | 98.0 bar / 65 °C | 55.9 | 8h Cycle · <30 ppm H₂O | Ø1.1m × 4.8m | 10.0% | **OK** |
+| `P-401` | Dense-Phase CO₂ Export Pump (150b) | Duplex 2205 | Centrifugal pump - hydraulic & motor power | 173.0 bar / 75 °C | — | 17.1 kWe calc · ΔP +66 bar | 66.7 kWe Motor (NPSHa ≥ NPSHr + 1.5m) | 10.0% | **OK** |
+| `V-402` | CO₂ Export Surge Drum / Bullets | LTCS SA-333 Gr.6 | Pressure vessel shell, heads and MAWP (ASME VIII-1) | 173.0 bar / 50 °C | 109.4 | 3.2 m³ · 19.2 min | Ø1.2m × 2.8m | 10.0% | **OK** |
+| `PSV-401` | CO₂ Train Safety Relief Valve | SS316L / Inconel | Pressure relief valve orifice (API 520 gas/vapour, critical flow) | 165.0 bar / 140 °C | — | 0 kWe | Ø0.65m × 1.4m | 10.0% | **OK** |
+| `CT-501` | Induced-Draft Cooling Tower | FRP Structural | Cooling tower water balance (range / approach / makeup) | 1.5 bar / 55 °C | — | 7 °C app · 6.26 MWth | 2 Cells (90.7 kWe Fans) | 10.0% | **OK** |
+| `P-501` | CW Circulation Pump Skid | Cast Iron / SS Imp. | Centrifugal pump - hydraulic & motor power | 6.5 bar / 55 °C | — | 64 kWe calc · ΔP +3.2 bar | 56.4 kWe Motor (NPSHa ≥ NPSHr + 1.5m) | 10.0% | **OK** |
+| `TK-601` | Atmospheric Water Harvest Tank | SS304L | Storage tank / vessel shell (ASME VIII-1 or API 650) | 1.5 bar / 60 °C | 6 | 38.6 m³ · 128.7 min | Ø3.2m × 4.8m | 10.0% | **OK** |
+| `V-601` | N₂ Purge & Oxidation Guard Skid | SA-516 Gr.70 CS | Pressure vessel shell, heads and MAWP (ASME VIII-1) | 12.0 bar / 50 °C | 10.6 | 1.9 m/s · 50 mbar | 2×2×3.8m Bank | 10.0% | **OK** |
+| `SWG-601` | MV/LV Renewable Substation E-House | NEMA 3R E-House | Substation / transformer loading | 1.0 bar / 45 °C | — | 4710.8 kWe | Ø3.4m × 3.6m | 10.0% | **OK** |
 
 ### `F-101` — Ambient Air Intake Prefilter Bank
-- **Calculation Method:** Pressure Vessel / Utility Package — ASME Sec. VIII Div. 1 (UG-27)
-- **Governing Equations:** `t_shell = (P · R) / (S · E − 0.6 · P) + CA   (Cylindrical shell)` ; `t_head = (P · D) / (2 · S · E − 0.2 · P) + CA   (2:1 Ellipsoidal head)`
-- **References:** ASME BPVC Section VIII Division 1 (UG-27, UG-32); Perry's Chemical Engineers' Handbook, 9th Ed., Ch. 10 & Ch. 18
+- **Calculation Method:** Pressure vessel shell, heads and MAWP (ASME VIII-1)
+- **Governing Equations:** `t_shell = P*R/(S*E - 0.6*P) + CA` ; `t_head = P*D/(2*S*E - 0.2*P) + CA`
+- **References:** ASME BPVC Section VIII Division 1, UG-27, UG-28, UG-32, UG-99 (2023); ASME BPVC Section II Part D, Table 1A/1B (allowable stress - screening values used here); Perry's Chemical Engineers' Handbook, 9th Ed., Sec. 10 & 18 (vessels / storage)
 - **Parameters:** Material `Galv. Steel / HEPA` · Margin `10%` · CA `3 mm` · Weld Joint E `0.85` · ASME Shell `6 mm`
 
 ```python
-# F-101 — Vessel / Tank Wall Thickness (ASME UG-27)
+#!/usr/bin/env python3
+"""
+F-101 Ambient Air Intake Prefilter Bank - Pressure vessel shell, heads and MAWP (ASME VIII-1)
+==============================================================================
+Plant / case : DAC-TSA / NOMINAL     design hash: DC-A4FF6277
+Purpose      : Wall thickness, MAWP, hydrotest, weight and application check for a pressure vessel.
+Method       :
+  - Gauge design pressure = absolute design pressure - 1.01325 bar.
+  - Shell and 2:1 head thickness from ASME VIII-1 with temperature-dependent allowable stress.
+  - MAWP, hydrotest pressure (1.3 x MAWP x S_amb/S_T), steel mass; vacuum screening (UG-28) when P < 1 bara.
+Equations    :
+  t_shell = P*R/(S*E - 0.6*P) + CA      (UG-27(c)(1))
+  t_head  = P*D/(2*S*E - 0.2*P) + CA    (UG-32(d))
+  MAWP    = S*E*t/(R + 0.6*t)
+References   :
+  [1] ASME BPVC Section VIII Division 1, UG-27, UG-28, UG-32, UG-99 (2023)
+  [2] ASME BPVC Section II Part D, Table 1A/1B (allowable stress - screening values used here)
+  [3] Perry's Chemical Engineers' Handbook, 9th Ed., Sec. 10 & 18 (vessels / storage)
+Assumptions / validity limits (engineer must confirm):
+  - Stress table is a conservative screening approximation (+/-10%); replace with the exact ASME II-D value of the specified plate grade.
+  - Internal pressure only; nozzle reinforcement (UG-37), wind/seismic, supports and fatigue are NOT included (use PV Elite / COMPRESS).
+  - Vacuum screening assumes a long unstiffened cylinder (conservative); rings per UG-29 reduce the required thickness.
+Run          : python3 <this_file>.py   (standard library only)
+Output       : human-readable table + one line "RESULT_JSON={...}" for automation.
+NOT ENGINEERING ADVICE: preliminary computer-generated estimate provided "as-is";
+a licensed Professional Engineer must independently verify calculations and code compliance.
+"""
+
+import json
 import math
-D_m, H_m, P_MPa = 2.2, 4.5, 0.15
-V_m3 = (math.pi / 4.0) * D_m**2 * H_m
-t_shell = (P_MPa * D_m * 500.0) / max(1.0, 138 * 0.85 - 0.6 * P_MPa) + 3
-t_des = max(6.0, t_shell * (1.0 + 10/100.0))
-print(f"F-101: V={V_m3:.2f} m3, t_shell={t_shell:.1f} mm, t_des={t_des:.1f} mm")
+
+# ============================================================================
+# 1. INPUTS (edit these; every line: [unit] meaning)
+# ============================================================================
+TAG = "F-101"            # [-] equipment tag
+P_design_bara      = 1.5                   # [bara] design (absolute) pressure from SuperChE sizing
+P_operating_bara   = 1.01                  # [bara] normal operating absolute pressure
+T_design_C         = 60.0                  # [degC] design metal temperature
+D_inner_m          = 2.2                   # [m] shell inner diameter (3D model geometry)
+L_tan_m            = 4.5                   # [m] tangent-to-tangent length / height (3D model geometry)
+material           = "Galv. Steel / HEPA"  # [-] shell material as specified in SuperChE
+material_class     = "CS"                  # [-] stress-table family: CS / SS / DUPLEX / NI
+T_MAX_MATERIAL_C   = 482.0                 # [degC] upper temperature limit of the stress table
+E_joint            = 0.85                  # [-] weld joint efficiency (0.85 spot RT, 1.0 full RT)
+CA_mm              = 3.0                   # [mm] corrosion allowance
+margin_pct         = 10.0                  # [%] design margin applied to the required thickness
+T_MIN_PRACTICAL_mm = 6.0                   # [mm] practical minimum plate thickness (handling / fabrication)
+RHO_STEEL          = 7850.0                # [kg/m3] metal density (for weight estimate)
+P_ATM_bara         = 1.01325               # [bara] atmospheric pressure (gauge = absolute - atmospheric)
+E_YOUNG_MPa        = 195000.0              # [MPa] Young's modulus at ~100 degC (external-pressure screening)
+S_TABLE = [(40, 138), (343, 138), (371, 134), (399, 120), (427, 102), (454, 83), (482, 64)]  # [(degC, MPa)] allowable stress vs T (ASME II-D screening; verify plate grade)
+
+# ============================================================================
+# 2. ASME FUNCTIONS
+# ============================================================================
+
+def interp(table, x):
+    """Linear interpolation in a sorted [(x, y), ...] table; clamped at both ends."""
+    if x <= table[0][0]:
+        return table[0][1]
+    for (x0, y0), (x1, y1) in zip(table, table[1:]):
+        if x <= x1:
+            return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    return table[-1][1]
+
+
+def shell_t_mm(P_MPa, R_mm, S_MPa, E, CA_mm):
+    """ASME VIII-1 UG-27(c)(1): cylindrical shell minimum thickness incl. corrosion allowance [mm]."""
+    return P_MPa * R_mm / (S_MPa * E - 0.6 * P_MPa) + CA_mm
+
+
+def head_t_mm(P_MPa, D_mm, S_MPa, E, CA_mm):
+    """ASME VIII-1 UG-32(d): 2:1 ellipsoidal head minimum thickness incl. corrosion allowance [mm]."""
+    return P_MPa * D_mm / (2.0 * S_MPa * E - 0.2 * P_MPa) + CA_mm
+
+
+def mawp_MPa(t_nom_mm, R_mm, S_MPa, E, CA_mm):
+    """Maximum allowable working pressure of the nominal (corroded) shell [MPa gauge]."""
+    t = t_nom_mm - CA_mm
+    return S_MPa * E * t / (R_mm + 0.6 * t)
+
+
+# ============================================================================
+# 3. RUN
+# ============================================================================
+def main():
+    print("F-101 - Ambient Air Intake Prefilter Bank")
+
+    P_g = max(P_design_bara - P_ATM_bara, 0.0) * 0.1            # [MPa] design pressure, gauge
+    S_T = interp(S_TABLE, T_design_C)                           # [MPa] allowable stress at design T
+    S_amb = interp(S_TABLE, 20.0)                               # [MPa] allowable stress at hydrotest T
+    R_mm = D_inner_m * 500.0                                    # [mm] inside radius
+    t_shell_req = shell_t_mm(P_g, R_mm, S_T, E_joint, CA_mm)    # [mm] required incl. CA
+    t_head_req = head_t_mm(P_g, D_inner_m * 1000.0, S_T, E_joint, CA_mm)
+    t_shell_des = max(T_MIN_PRACTICAL_mm, t_shell_req * (1.0 + margin_pct / 100.0))   # [mm]
+    t_head_des = max(T_MIN_PRACTICAL_mm, t_head_req * (1.0 + margin_pct / 100.0))     # [mm]
+    t_nom = math.ceil(t_shell_des)                              # [mm] next whole millimetre of plate
+    mawp = mawp_MPa(t_nom, R_mm, S_T, E_joint, CA_mm)           # [MPa g]
+    P_hydro = 1.3 * max(P_g, mawp) * (S_amb / S_T)              # [MPa g] UG-99(b) hydrotest pressure
+    area_shell = math.pi * D_inner_m * L_tan_m                  # [m2]
+    area_heads = 2.0 * 1.084 * D_inner_m ** 2                   # [m2] two 2:1 ellipsoidal heads
+    mass_kg = RHO_STEEL * (area_shell * t_shell_des + area_heads * t_head_des) / 1000.0
+    volume_m3 = math.pi / 4.0 * D_inner_m ** 2 * L_tan_m        # [m3] cylindrical volume
+    temp_ok = T_design_C <= T_MAX_MATERIAL_C
+    vacuum = P_operating_bara < 1.0 or P_design_bara < 1.0
+    ext = {}
+    if vacuum:                                                  # UG-28 screening: long unstiffened cylinder, FS = 3
+        Do_mm = D_inner_m * 1000.0 + 2.0 * t_nom
+        P_ext_allow = 2.0 * E_YOUNG_MPa * ((t_nom - CA_mm) / Do_mm) ** 3 / (1.0 - 0.3 ** 2) / 3.0   # [MPa]
+        t_ext_req = Do_mm * (3.0 * 0.101325 * (1.0 - 0.3 ** 2) / (2.0 * E_YOUNG_MPa)) ** (1.0 / 3.0) + CA_mm
+        ext = dict(P_ext_allow_MPa=round(P_ext_allow, 4), t_full_vacuum_unstiffened_mm=round(t_ext_req, 1),
+                   rings_required=bool(P_ext_allow < 0.101325))
+        print(f"  VACUUM SERVICE: unstiffened allowable external P = {P_ext_allow:.4f} MPa vs 0.1013 required"
+              f" -> {'stiffening rings (UG-29) or t >= %.1f mm needed' % t_ext_req if P_ext_allow < 0.101325 else 'OK'}")
+    print(f"  UG-27 shell: S={S_T:.0f} MPa, P={P_g:.3f} MPa g -> t_req={t_shell_req:.1f} mm, design={t_shell_des:.1f} mm (plate {t_nom} mm)")
+    print(f"  UG-32 head : t_req={t_head_req:.1f} mm, design={t_head_des:.1f} mm   MAWP={mawp*10:.2f} bar g   hydrotest={P_hydro*10:.2f} bar g")
+    print(f"  Volume={volume_m3:.1f} m3  steel mass~{mass_kg:,.0f} kg   material limit OK={temp_ok}")
+
+
+    LD = L_tan_m / D_inner_m                                    # [-] slenderness
+    print(f"  L/D = {LD:.2f}  ({'OK' if 1.5 <= LD <= 6.0 else 'outside 1.5-6 typical band: review layout/economics'})")
+    extra = dict(L_over_D=round(LD, 2))
+
+    APP_wall_mm = 6.0                                   # [mm] shell thickness shown in SuperChE
+    agree = abs(t_shell_des - APP_wall_mm) / APP_wall_mm < 0.01
+    print(f"  Agreement with SuperChE app wall ({APP_wall_mm} mm): {agree}")
+    res = dict(tag=TAG, t_shell_mm=round(t_shell_des, 2), t_head_mm=round(t_head_des, 2),
+               mawp_bar_g=round(mawp * 10, 3), hydro_bar_g=round(P_hydro * 10, 3), mass_kg=round(mass_kg),
+               volume_m3=round(volume_m3, 2), agrees_with_app=bool(agree), **extra, **ext)
+    print("RESULT_JSON=" + json.dumps(res))
+
+if __name__ == "__main__":
+    main()
 ```
 
 ### `B-101` — Air Contactor Axial Fan Array
-- **Calculation Method:** Rotating Compression — Isentropic / Polytropic Shaft Power
-- **Governing Equations:** `W_s = (k/(k−1)) · (Z·R·T₁ / MW) · [(P₂/P₁)^((k−1)/k) − 1] / η_poly` ; `BHP = ṁ · W_s / η_mech   (API 617 / GPSA Sec. 13)`
-- **References:** Perry's Chemical Engineers' Handbook, 9th Ed., Ch. 10 (Transport & Storage of Fluids); GPSA Engineering Data Book, 14th Ed., Sec. 13 (Compressors); API 617 / API 618
+- **Calculation Method:** Polytropic compressor / blower power check
+- **Governing Equations:** `(n-1)/n = (k-1)/(k*eta_p)` ; `W = n*m*(P1/rho1)/((n-1)/n)*(r^((n-1)/n)-1)/eta_mech`
+- **References:** Perry's 9th Ed., Sec. 10; API 617 / 618; GPSA Data Book 14th Ed. Sec. 13
 - **Parameters:** Material `FRP / Al-Mg Alloy` · Margin `10%` · CA `3 mm` · Weld Joint E `0.85`
 
 ```python
-# B-101 — Polytropic Compression Power Check
-W_shaft_kW = 545.8
-P1_bara, P2_bara = 0.68, 1.5
-k_gamma, eta_p = 1.28, 0.80
-head_ratio = (P2_bara / P1_bara) ** ((k_gamma - 1.0) / (k_gamma * eta_p)) - 1.0
-W_rated = W_shaft_kW * (1.0 + 10/100.0)
-print(f"B-101: PR={P2_bara/P1_bara:.2f}, HeadFactor={head_ratio:.3f}, Rated={W_rated:.1f} kWe")
+#!/usr/bin/env python3
+"""
+B-101 Air Contactor Axial Fan Array - Polytropic compressor / blower power check
+==============================================================================
+Plant / case : DAC-TSA / NOMINAL     design hash: DC-A4FF6277
+Purpose      : Independent shaft-power estimate from HMB flow, suction density and pressure ratio.
+Method       :
+  - Polytropic head from suction conditions (P1/rho1 replaces Z*R*T/MW) with equal-ratio intercooled stages.
+  - Driver rating = shaft power x (1 + margin). Compare with the SuperChE power.
+Equations    :
+  (n-1)/n = (k-1)/(k*eta_p)
+  w_stage = (P1/rho1) * (1/((n-1)/n)) * (r_stage^((n-1)/n) - 1)   [J/kg]
+  W_shaft = n_stages * m_dot * w_stage / eta_mech
+References   :
+  [1] Perry's 9th Ed., Sec. 10 (Compressors) - polytropic compression
+  [2] API 617 (axial & centrifugal compressors) / API 618 (reciprocating)
+  [3] GPSA Engineering Data Book, 14th Ed., Sec. 13
+Assumptions / validity limits (engineer must confirm):
+  - Single gas with constant k; real-gas (Z) effects are partly captured through the HMB density but not through k.
+  - Intercooling returns gas to suction temperature; interstage pressure drop is neglected.
+  - Vacuum pumps / screw machines have lower eta_poly - lower the input accordingly.
+Run          : python3 <this_file>.py   (standard library only)
+Output       : human-readable table + one line "RESULT_JSON={...}" for automation.
+NOT ENGINEERING ADVICE: preliminary computer-generated estimate provided "as-is";
+a licensed Professional Engineer must independently verify calculations and code compliance.
+"""
+
+import json
+import math
+
+# ============================================================================
+# 1. INPUTS (edit these; every line: [unit] meaning)
+# ============================================================================
+TAG = "B-101"            # [-] equipment tag
+NAME = "Air Contactor Axial Fan Array"   # [-] equipment description
+m_dot_kgs        = 2808.492  # [kg/s] compressed-gas mass flow (stream S-01)
+P_suction_bara   = 1.01      # [bara] suction pressure (HMB stream)
+P_discharge_bara = 1.01      # [bara] discharge pressure (HMB stream S-02)
+T_suction_C      = 15.0      # [degC] suction temperature
+rho_suction_kgm3 = 1.219999  # [kg/m3] suction density = P*MW/(Z*R*T)  (taken from HMB; MW/Z need not be known)
+k_gamma          = 1.28      # [-] isentropic exponent cp/cv (CO2 1.28, air/N2 1.40, CH4 1.31, H2 1.41, steam 1.30)
+eta_poly         = 0.78      # [-] polytropic efficiency of the compressor (centrifugal 0.76-0.82, screw 0.70-0.75)
+eta_mech         = 0.97      # [-] mechanical + gear efficiency
+n_stages         = 1.0       # [-] intercooled stages (parsed from the equipment name: 1)
+margin_pct       = 10.0      # [%] driver margin over normal shaft power (API 617: 10%)
+APP_power_kW     = 545.8     # [kW] shaft/electric power shown in SuperChE
+
+# ============================================================================
+# 2. RUN
+# ============================================================================
+
+def main():
+    if m_dot_kgs <= 0:
+        print("  No suction stream connected in the HMB: only inputs echoed; connect the unit to check power.")
+        print("RESULT_JSON=" + json.dumps(dict(tag=TAG, checked=False)))
+        return
+    r_total = P_discharge_bara / P_suction_bara                  # [-] overall pressure ratio
+    r_stage = r_total ** (1.0 / n_stages)                        # [-] equal pressure ratio per stage
+    n_exp = (k_gamma - 1.0) / (k_gamma * eta_poly)               # [-] polytropic exponent (n-1)/n
+    # polytropic work per stage (rho at suction: P/rho = Z*R*T/MW, no gas composition needed)
+    w_stage = (P_suction_bara * 1e5 / rho_suction_kgm3) / n_exp * (r_stage ** n_exp - 1.0)   # [J/kg]
+    W_gas_kW = n_stages * w_stage * m_dot_kgs / 1000.0           # [kW] power delivered to the gas (intercooled to T_suction)
+    W_shaft_kW = W_gas_kW / eta_mech                             # [kW] shaft power
+    W_driver_kW = W_shaft_kW * (1.0 + margin_pct / 100.0)        # [kW] driver rating
+    T_discharge_C = (T_suction_C + 273.15) * r_stage ** n_exp - 273.15   # [degC] per-stage discharge temperature
+    ratio = W_shaft_kW / APP_power_kW if APP_power_kW > 0 else float("nan")
+    print(f"{TAG} - {NAME}")
+    print(f"  PR={r_total:.2f} ({n_stages} stage(s), {r_stage:.2f}/stage)  head/stage={w_stage/1000:.1f} kJ/kg  T_dis/stage={T_discharge_C:.0f} degC")
+    print(f"  W_gas={W_gas_kW:.0f} kW  W_shaft={W_shaft_kW:.0f} kW  driver={W_driver_kW:.0f} kW  vs SuperChE {APP_power_kW:.0f} kW (ratio {ratio:.2f})")
+    print(f"  Cross-check verdict: {'consistent (+/-25%)' if 0.75 <= ratio <= 1.25 else 'DIFFERS >25% - review SuperChE power model or stage count'}")
+    print("RESULT_JSON=" + json.dumps(dict(tag=TAG, checked=True, pressure_ratio=round(r_total, 3), W_shaft_kW=round(W_shaft_kW, 1),
+                                          driver_kW=round(W_driver_kW, 1), ratio_to_app=round(ratio, 3), T_discharge_C=round(T_discharge_C, 1))))
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 ### `A-101` — TVSA Contactor Bank A (Adsorption)
-- **Calculation Method:** Packed/Tray Column — Souders-Brown & ASME Sec. VIII Shell
-- **Governing Equations:** `v_max = K_SB · √((ρ_L − ρ_G) / ρ_G),   D = √(4 · Q_G / (π · 0.80 · v_max))` ; `t = P·R / (S·E − 0.6·P) + CA   (UG-27(c)(1))`
-- **References:** Perry's Chemical Engineers' Handbook, 9th Ed., Ch. 14 (Distillation & Gas Absorption); ASME BPVC Section VIII Div. 1 (UG-27)
-- **Parameters:** Material `SS304L / Solid Amine` · Margin `10%` · CA `3 mm` · Weld Joint E `0.85` · ASME Shell `6.7 mm`
+- **Calculation Method:** Column shell (ASME VIII-1) + Souders-Brown vapour capacity
+- **Governing Equations:** `t_shell = P*R/(S*E - 0.6*P) + CA` ; `t_head = P*D/(2*S*E - 0.2*P) + CA` ; `v_flood = K_SB*sqrt((rho_L - rho_G)/rho_G);  D = sqrt(4 Q_G / (pi f v_flood))`
+- **References:** ASME BPVC Section VIII Division 1, UG-27, UG-28, UG-32, UG-99 (2023); ASME BPVC Section II Part D, Table 1A/1B (allowable stress - screening values used here); Perry's Chemical Engineers' Handbook, 9th Ed., Sec. 10 & 18 (vessels / storage); Perry's 9th Ed., Sec. 14 (Gas Absorption / Distillation), flooding & Souders-Brown
+- **Parameters:** Material `SS304L / Solid Amine` · Margin `10%` · CA `1.5 mm` · Weld Joint E `0.85` · ASME Shell `6 mm`
 
 ```python
-# A-101 — Column Diameter (Souders-Brown) & UG-27 Wall
+#!/usr/bin/env python3
+"""
+A-101 TVSA Contactor Bank A (Adsorption) - Column shell (ASME VIII-1) + Souders-Brown vapour capacity
+==============================================================================
+Plant / case : DAC-TSA / NOMINAL     design hash: DC-A4FF6277
+Purpose      : Wall thickness, MAWP, hydrotest, weight and application check for a pressure vessel.
+Method       :
+  - Gauge design pressure = absolute design pressure - 1.01325 bar.
+  - Shell and 2:1 head thickness from ASME VIII-1 with temperature-dependent allowable stress.
+  - MAWP, hydrotest pressure (1.3 x MAWP x S_amb/S_T), steel mass; vacuum screening (UG-28) when P < 1 bara.
+  - Application check: v_flood = K_SB*sqrt((rho_L - rho_G)/rho_G);  D = sqrt(4 Q_G / (pi f v_flood))
+Equations    :
+  t_shell = P*R/(S*E - 0.6*P) + CA      (UG-27(c)(1))
+  t_head  = P*D/(2*S*E - 0.2*P) + CA    (UG-32(d))
+  MAWP    = S*E*t/(R + 0.6*t)
+  v_flood = K_SB*sqrt((rho_L - rho_G)/rho_G);  D = sqrt(4 Q_G / (pi f v_flood))
+References   :
+  [1] ASME BPVC Section VIII Division 1, UG-27, UG-28, UG-32, UG-99 (2023)
+  [2] ASME BPVC Section II Part D, Table 1A/1B (allowable stress - screening values used here)
+  [3] Perry's Chemical Engineers' Handbook, 9th Ed., Sec. 10 & 18 (vessels / storage)
+  [4] Perry's 9th Ed., Sec. 14 (Gas Absorption / Distillation), flooding & Souders-Brown
+Assumptions / validity limits (engineer must confirm):
+  - Stress table is a conservative screening approximation (+/-10%); replace with the exact ASME II-D value of the specified plate grade.
+  - Internal pressure only; nozzle reinforcement (UG-37), wind/seismic, supports and fatigue are NOT included (use PV Elite / COMPRESS).
+  - Vacuum screening assumes a long unstiffened cylinder (conservative); rings per UG-29 reduce the required thickness.
+Run          : python3 <this_file>.py   (standard library only)
+Output       : human-readable table + one line "RESULT_JSON={...}" for automation.
+NOT ENGINEERING ADVICE: preliminary computer-generated estimate provided "as-is";
+a licensed Professional Engineer must independently verify calculations and code compliance.
+"""
+
+import json
 import math
-D_m, H_m, P_MPa = 3.6, 6.8, 0.2
-K_SB, rho_L, rho_G = 0.085, 980.0, 2.2
-v_flood = K_SB * math.sqrt((rho_L - rho_G) / rho_G)
-v_op = 0.78 * v_flood
-t_req = (P_MPa * (D_m * 500.0)) / max(1.0, 138 * 0.85 - 0.6 * P_MPa) + 3
-t_des = t_req * (1.0 + 10/100.0)
-print(f"A-101: D={D_m:.2f} m, H={H_m:.1f} m, v_op={v_op:.2f} m/s, t_des={t_des:.1f} mm")
+
+# ============================================================================
+# 1. INPUTS (edit these; every line: [unit] meaning)
+# ============================================================================
+TAG = "A-101"            # [-] equipment tag
+P_design_bara      = 2.0                     # [bara] design (absolute) pressure from SuperChE sizing
+P_operating_bara   = 1.01                    # [bara] normal operating absolute pressure
+T_design_C         = 130.0                   # [degC] design metal temperature
+D_inner_m          = 3.6                     # [m] shell inner diameter (3D model geometry)
+L_tan_m            = 6.8                     # [m] tangent-to-tangent length / height (3D model geometry)
+material           = "SS304L / Solid Amine"  # [-] shell material as specified in SuperChE
+material_class     = "SS"                    # [-] stress-table family: CS / SS / DUPLEX / NI
+T_MAX_MATERIAL_C   = 427.0                   # [degC] upper temperature limit of the stress table
+E_joint            = 0.85                    # [-] weld joint efficiency (0.85 spot RT, 1.0 full RT)
+CA_mm              = 1.5                     # [mm] corrosion allowance
+margin_pct         = 10.0                    # [%] design margin applied to the required thickness
+T_MIN_PRACTICAL_mm = 6.0                     # [mm] practical minimum plate thickness (handling / fabrication)
+RHO_STEEL          = 8000.0                  # [kg/m3] metal density (for weight estimate)
+P_ATM_bara         = 1.01325                 # [bara] atmospheric pressure (gauge = absolute - atmospheric)
+E_YOUNG_MPa        = 193000.0                # [MPa] Young's modulus at ~100 degC (external-pressure screening)
+rho_gas_kgm3       = 1.219999                # [kg/m3] vapour density (stream S-02)
+rho_liq_kgm3       = 980.0                   # [kg/m3] liquid density (default 980)
+Q_gas_m3s          = 2302.043                # [m3/s] actual vapour volumetric flow through the column (0 = not available)
+K_SB_ms            = 0.1                     # [m/s] Souders-Brown capacity factor (random packing ~0.08, trays 0.10-0.12, structured 0.12-0.2)
+flood_fraction     = 0.75                    # [-] design fraction of flooding velocity
+S_TABLE = [(40, 115), (150, 98), (200, 91), (260, 86), (316, 82), (371, 79), (427, 77)]  # [(degC, MPa)] allowable stress vs T (ASME II-D screening; verify plate grade)
+
+# ============================================================================
+# 2. ASME FUNCTIONS
+# ============================================================================
+
+def interp(table, x):
+    """Linear interpolation in a sorted [(x, y), ...] table; clamped at both ends."""
+    if x <= table[0][0]:
+        return table[0][1]
+    for (x0, y0), (x1, y1) in zip(table, table[1:]):
+        if x <= x1:
+            return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    return table[-1][1]
+
+
+def shell_t_mm(P_MPa, R_mm, S_MPa, E, CA_mm):
+    """ASME VIII-1 UG-27(c)(1): cylindrical shell minimum thickness incl. corrosion allowance [mm]."""
+    return P_MPa * R_mm / (S_MPa * E - 0.6 * P_MPa) + CA_mm
+
+
+def head_t_mm(P_MPa, D_mm, S_MPa, E, CA_mm):
+    """ASME VIII-1 UG-32(d): 2:1 ellipsoidal head minimum thickness incl. corrosion allowance [mm]."""
+    return P_MPa * D_mm / (2.0 * S_MPa * E - 0.2 * P_MPa) + CA_mm
+
+
+def mawp_MPa(t_nom_mm, R_mm, S_MPa, E, CA_mm):
+    """Maximum allowable working pressure of the nominal (corroded) shell [MPa gauge]."""
+    t = t_nom_mm - CA_mm
+    return S_MPa * E * t / (R_mm + 0.6 * t)
+
+
+# ============================================================================
+# 3. RUN
+# ============================================================================
+def main():
+    print("A-101 - TVSA Contactor Bank A (Adsorption)")
+
+    P_g = max(P_design_bara - P_ATM_bara, 0.0) * 0.1            # [MPa] design pressure, gauge
+    S_T = interp(S_TABLE, T_design_C)                           # [MPa] allowable stress at design T
+    S_amb = interp(S_TABLE, 20.0)                               # [MPa] allowable stress at hydrotest T
+    R_mm = D_inner_m * 500.0                                    # [mm] inside radius
+    t_shell_req = shell_t_mm(P_g, R_mm, S_T, E_joint, CA_mm)    # [mm] required incl. CA
+    t_head_req = head_t_mm(P_g, D_inner_m * 1000.0, S_T, E_joint, CA_mm)
+    t_shell_des = max(T_MIN_PRACTICAL_mm, t_shell_req * (1.0 + margin_pct / 100.0))   # [mm]
+    t_head_des = max(T_MIN_PRACTICAL_mm, t_head_req * (1.0 + margin_pct / 100.0))     # [mm]
+    t_nom = math.ceil(t_shell_des)                              # [mm] next whole millimetre of plate
+    mawp = mawp_MPa(t_nom, R_mm, S_T, E_joint, CA_mm)           # [MPa g]
+    P_hydro = 1.3 * max(P_g, mawp) * (S_amb / S_T)              # [MPa g] UG-99(b) hydrotest pressure
+    area_shell = math.pi * D_inner_m * L_tan_m                  # [m2]
+    area_heads = 2.0 * 1.084 * D_inner_m ** 2                   # [m2] two 2:1 ellipsoidal heads
+    mass_kg = RHO_STEEL * (area_shell * t_shell_des + area_heads * t_head_des) / 1000.0
+    volume_m3 = math.pi / 4.0 * D_inner_m ** 2 * L_tan_m        # [m3] cylindrical volume
+    temp_ok = T_design_C <= T_MAX_MATERIAL_C
+    vacuum = P_operating_bara < 1.0 or P_design_bara < 1.0
+    ext = {}
+    if vacuum:                                                  # UG-28 screening: long unstiffened cylinder, FS = 3
+        Do_mm = D_inner_m * 1000.0 + 2.0 * t_nom
+        P_ext_allow = 2.0 * E_YOUNG_MPa * ((t_nom - CA_mm) / Do_mm) ** 3 / (1.0 - 0.3 ** 2) / 3.0   # [MPa]
+        t_ext_req = Do_mm * (3.0 * 0.101325 * (1.0 - 0.3 ** 2) / (2.0 * E_YOUNG_MPa)) ** (1.0 / 3.0) + CA_mm
+        ext = dict(P_ext_allow_MPa=round(P_ext_allow, 4), t_full_vacuum_unstiffened_mm=round(t_ext_req, 1),
+                   rings_required=bool(P_ext_allow < 0.101325))
+        print(f"  VACUUM SERVICE: unstiffened allowable external P = {P_ext_allow:.4f} MPa vs 0.1013 required"
+              f" -> {'stiffening rings (UG-29) or t >= %.1f mm needed' % t_ext_req if P_ext_allow < 0.101325 else 'OK'}")
+    print(f"  UG-27 shell: S={S_T:.0f} MPa, P={P_g:.3f} MPa g -> t_req={t_shell_req:.1f} mm, design={t_shell_des:.1f} mm (plate {t_nom} mm)")
+    print(f"  UG-32 head : t_req={t_head_req:.1f} mm, design={t_head_des:.1f} mm   MAWP={mawp*10:.2f} bar g   hydrotest={P_hydro*10:.2f} bar g")
+    print(f"  Volume={volume_m3:.1f} m3  steel mass~{mass_kg:,.0f} kg   material limit OK={temp_ok}")
+
+
+    v_flood = K_SB_ms * math.sqrt(max(1e-9, (rho_liq_kgm3 - rho_gas_kgm3) / rho_gas_kgm3))   # [m/s]
+    v_actual = Q_gas_m3s / (math.pi / 4.0 * D_inner_m ** 2) if Q_gas_m3s > 0 else float("nan")   # [m/s]
+    D_req = math.sqrt(4.0 * Q_gas_m3s / (math.pi * flood_fraction * v_flood)) if Q_gas_m3s > 0 else float("nan")  # [m]
+    util = v_actual / v_flood if v_actual == v_actual else float("nan")
+    print(f"  Souders-Brown: v_flood={v_flood:.2f} m/s, actual={v_actual:.2f} m/s ({100*util:.0f}% of flood), D_required={D_req:.2f} m vs D={D_inner_m:.2f} m")
+    extra = dict(v_flood_ms=round(v_flood, 3), flood_pct=round(100 * util, 1) if util == util else None)
+
+    APP_wall_mm = 6.0                                   # [mm] shell thickness shown in SuperChE
+    agree = abs(t_shell_des - APP_wall_mm) / APP_wall_mm < 0.01
+    print(f"  Agreement with SuperChE app wall ({APP_wall_mm} mm): {agree}")
+    res = dict(tag=TAG, t_shell_mm=round(t_shell_des, 2), t_head_mm=round(t_head_des, 2),
+               mawp_bar_g=round(mawp * 10, 3), hydro_bar_g=round(P_hydro * 10, 3), mass_kg=round(mass_kg),
+               volume_m3=round(volume_m3, 2), agrees_with_app=bool(agree), **extra, **ext)
+    print("RESULT_JSON=" + json.dumps(res))
+
+if __name__ == "__main__":
+    main()
 ```
 
 ### `A-102` — TVSA Contactor Bank B (Desorption)
-- **Calculation Method:** Packed/Tray Column — Souders-Brown & ASME Sec. VIII Shell
-- **Governing Equations:** `v_max = K_SB · √((ρ_L − ρ_G) / ρ_G),   D = √(4 · Q_G / (π · 0.80 · v_max))` ; `t = P·R / (S·E − 0.6·P) + CA   (UG-27(c)(1))`
-- **References:** Perry's Chemical Engineers' Handbook, 9th Ed., Ch. 14 (Distillation & Gas Absorption); ASME BPVC Section VIII Div. 1 (UG-27)
+- **Calculation Method:** Column shell (ASME VIII-1) + Souders-Brown vapour capacity
+- **Governing Equations:** `t_shell = P*R/(S*E - 0.6*P) + CA` ; `t_head = P*D/(2*S*E - 0.2*P) + CA` ; `v_flood = K_SB*sqrt((rho_L - rho_G)/rho_G);  D = sqrt(4 Q_G / (pi f v_flood))`
+- **References:** ASME BPVC Section VIII Division 1, UG-27, UG-28, UG-32, UG-99 (2023); ASME BPVC Section II Part D, Table 1A/1B (allowable stress - screening values used here); Perry's Chemical Engineers' Handbook, 9th Ed., Sec. 10 & 18 (vessels / storage); Perry's 9th Ed., Sec. 14 (Gas Absorption / Distillation), flooding & Souders-Brown
 - **Parameters:** Material `SS316L / Solid Amine` · Margin `10%` · CA `1.5 mm` · Weld Joint E `0.85` · ASME Shell `6 mm`
 
 ```python
-# A-102 — Column Diameter (Souders-Brown) & UG-27 Wall
+#!/usr/bin/env python3
+"""
+A-102 TVSA Contactor Bank B (Desorption) - Column shell (ASME VIII-1) + Souders-Brown vapour capacity
+==============================================================================
+Plant / case : DAC-TSA / NOMINAL     design hash: DC-A4FF6277
+Purpose      : Wall thickness, MAWP, hydrotest, weight and application check for a pressure vessel.
+Method       :
+  - Gauge design pressure = absolute design pressure - 1.01325 bar.
+  - Shell and 2:1 head thickness from ASME VIII-1 with temperature-dependent allowable stress.
+  - MAWP, hydrotest pressure (1.3 x MAWP x S_amb/S_T), steel mass; vacuum screening (UG-28) when P < 1 bara.
+  - Application check: v_flood = K_SB*sqrt((rho_L - rho_G)/rho_G);  D = sqrt(4 Q_G / (pi f v_flood))
+Equations    :
+  t_shell = P*R/(S*E - 0.6*P) + CA      (UG-27(c)(1))
+  t_head  = P*D/(2*S*E - 0.2*P) + CA    (UG-32(d))
+  MAWP    = S*E*t/(R + 0.6*t)
+  v_flood = K_SB*sqrt((rho_L - rho_G)/rho_G);  D = sqrt(4 Q_G / (pi f v_flood))
+References   :
+  [1] ASME BPVC Section VIII Division 1, UG-27, UG-28, UG-32, UG-99 (2023)
+  [2] ASME BPVC Section II Part D, Table 1A/1B (allowable stress - screening values used here)
+  [3] Perry's Chemical Engineers' Handbook, 9th Ed., Sec. 10 & 18 (vessels / storage)
+  [4] Perry's 9th Ed., Sec. 14 (Gas Absorption / Distillation), flooding & Souders-Brown
+Assumptions / validity limits (engineer must confirm):
+  - Stress table is a conservative screening approximation (+/-10%); replace with the exact ASME II-D value of the specified plate grade.
+  - Internal pressure only; nozzle reinforcement (UG-37), wind/seismic, supports and fatigue are NOT included (use PV Elite / COMPRESS).
+  - Vacuum screening assumes a long unstiffened cylinder (conservative); rings per UG-29 reduce the required thickness.
+Run          : python3 <this_file>.py   (standard library only)
+Output       : human-readable table + one line "RESULT_JSON={...}" for automation.
+NOT ENGINEERING ADVICE: preliminary computer-generated estimate provided "as-is";
+a licensed Professional Engineer must independently verify calculations and code compliance.
+"""
+
+import json
 import math
-D_m, H_m, P_MPa = 3.6, 6.8, 0.25
-K_SB, rho_L, rho_G = 0.085, 980.0, 2.2
-v_flood = K_SB * math.sqrt((rho_L - rho_G) / rho_G)
-v_op = 0.78 * v_flood
-t_req = (P_MPa * (D_m * 500.0)) / max(1.0, 138 * 0.85 - 0.6 * P_MPa) + 1.5
-t_des = t_req * (1.0 + 10/100.0)
-print(f"A-102: D={D_m:.2f} m, H={H_m:.1f} m, v_op={v_op:.2f} m/s, t_des={t_des:.1f} mm")
+
+# ============================================================================
+# 1. INPUTS (edit these; every line: [unit] meaning)
+# ============================================================================
+TAG = "A-102"            # [-] equipment tag
+P_design_bara      = 2.5                     # [bara] design (absolute) pressure from SuperChE sizing
+P_operating_bara   = 0.2                     # [bara] normal operating absolute pressure
+T_design_C         = 135.0                   # [degC] design metal temperature
+D_inner_m          = 3.6                     # [m] shell inner diameter (3D model geometry)
+L_tan_m            = 6.8                     # [m] tangent-to-tangent length / height (3D model geometry)
+material           = "SS316L / Solid Amine"  # [-] shell material as specified in SuperChE
+material_class     = "SS"                    # [-] stress-table family: CS / SS / DUPLEX / NI
+T_MAX_MATERIAL_C   = 427.0                   # [degC] upper temperature limit of the stress table
+E_joint            = 0.85                    # [-] weld joint efficiency (0.85 spot RT, 1.0 full RT)
+CA_mm              = 1.5                     # [mm] corrosion allowance
+margin_pct         = 10.0                    # [%] design margin applied to the required thickness
+T_MIN_PRACTICAL_mm = 6.0                     # [mm] practical minimum plate thickness (handling / fabrication)
+RHO_STEEL          = 8000.0                  # [kg/m3] metal density (for weight estimate)
+P_ATM_bara         = 1.01325                 # [bara] atmospheric pressure (gauge = absolute - atmospheric)
+E_YOUNG_MPa        = 193000.0                # [MPa] Young's modulus at ~100 degC (external-pressure screening)
+rho_gas_kgm3       = 1.50017                 # [kg/m3] vapour density (stream S-03)
+rho_liq_kgm3       = 980.0                   # [kg/m3] liquid density (default 980)
+Q_gas_m3s          = 2.449722                # [m3/s] actual vapour volumetric flow through the column (0 = not available)
+K_SB_ms            = 0.1                     # [m/s] Souders-Brown capacity factor (random packing ~0.08, trays 0.10-0.12, structured 0.12-0.2)
+flood_fraction     = 0.75                    # [-] design fraction of flooding velocity
+S_TABLE = [(40, 115), (150, 98), (200, 91), (260, 86), (316, 82), (371, 79), (427, 77)]  # [(degC, MPa)] allowable stress vs T (ASME II-D screening; verify plate grade)
+
+# ============================================================================
+# 2. ASME FUNCTIONS
+# ============================================================================
+
+def interp(table, x):
+    """Linear interpolation in a sorted [(x, y), ...] table; clamped at both ends."""
+    if x <= table[0][0]:
+        return table[0][1]
+    for (x0, y0), (x1, y1) in zip(table, table[1:]):
+        if x <= x1:
+            return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    return table[-1][1]
+
+
+def shell_t_mm(P_MPa, R_mm, S_MPa, E, CA_mm):
+    """ASME VIII-1 UG-27(c)(1): cylindrical shell minimum thickness incl. corrosion allowance [mm]."""
+    return P_MPa * R_mm / (S_MPa * E - 0.6 * P_MPa) + CA_mm
+
+
+def head_t_mm(P_MPa, D_mm, S_MPa, E, CA_mm):
+    """ASME VIII-1 UG-32(d): 2:1 ellipsoidal head minimum thickness incl. corrosion allowance [mm]."""
+    return P_MPa * D_mm / (2.0 * S_MPa * E - 0.2 * P_MPa) + CA_mm
+
+
+def mawp_MPa(t_nom_mm, R_mm, S_MPa, E, CA_mm):
+    """Maximum allowable working pressure of the nominal (corroded) shell [MPa gauge]."""
+    t = t_nom_mm - CA_mm
+    return S_MPa * E * t / (R_mm + 0.6 * t)
+
+
+# ============================================================================
+# 3. RUN
+# ============================================================================
+def main():
+    print("A-102 - TVSA Contactor Bank B (Desorption)")
+
+    P_g = max(P_design_bara - P_ATM_bara, 0.0) * 0.1            # [MPa] design pressure, gauge
+    S_T = interp(S_TABLE, T_design_C)                           # [MPa] allowable stress at design T
+    S_amb = interp(S_TABLE, 20.0)                               # [MPa] allowable stress at hydrotest T
+    R_mm = D_inner_m * 500.0                                    # [mm] inside radius
+    t_shell_req = shell_t_mm(P_g, R_mm, S_T, E_joint, CA_mm)    # [mm] required incl. CA
+    t_head_req = head_t_mm(P_g, D_inner_m * 1000.0, S_T, E_joint, CA_mm)
+    t_shell_des = max(T_MIN_PRACTICAL_mm, t_shell_req * (1.0 + margin_pct / 100.0))   # [mm]
+    t_head_des = max(T_MIN_PRACTICAL_mm, t_head_req * (1.0 + margin_pct / 100.0))     # [mm]
+    t_nom = math.ceil(t_shell_des)                              # [mm] next whole millimetre of plate
+    mawp = mawp_MPa(t_nom, R_mm, S_T, E_joint, CA_mm)           # [MPa g]
+    P_hydro = 1.3 * max(P_g, mawp) * (S_amb / S_T)              # [MPa g] UG-99(b) hydrotest pressure
+    area_shell = math.pi * D_inner_m * L_tan_m                  # [m2]
+    area_heads = 2.0 * 1.084 * D_inner_m ** 2                   # [m2] two 2:1 ellipsoidal heads
+    mass_kg = RHO_STEEL * (area_shell * t_shell_des + area_heads * t_head_des) / 1000.0
+    volume_m3 = math.pi / 4.0 * D_inner_m ** 2 * L_tan_m        # [m3] cylindrical volume
+    temp_ok = T_design_C <= T_MAX_MATERIAL_C
+    vacuum = P_operating_bara < 1.0 or P_design_bara < 1.0
+    ext = {}
+    if vacuum:                                                  # UG-28 screening: long unstiffened cylinder, FS = 3
+        Do_mm = D_inner_m * 1000.0 + 2.0 * t_nom
+        P_ext_allow = 2.0 * E_YOUNG_MPa * ((t_nom - CA_mm) / Do_mm) ** 3 / (1.0 - 0.3 ** 2) / 3.0   # [MPa]
+        t_ext_req = Do_mm * (3.0 * 0.101325 * (1.0 - 0.3 ** 2) / (2.0 * E_YOUNG_MPa)) ** (1.0 / 3.0) + CA_mm
+        ext = dict(P_ext_allow_MPa=round(P_ext_allow, 4), t_full_vacuum_unstiffened_mm=round(t_ext_req, 1),
+                   rings_required=bool(P_ext_allow < 0.101325))
+        print(f"  VACUUM SERVICE: unstiffened allowable external P = {P_ext_allow:.4f} MPa vs 0.1013 required"
+              f" -> {'stiffening rings (UG-29) or t >= %.1f mm needed' % t_ext_req if P_ext_allow < 0.101325 else 'OK'}")
+    print(f"  UG-27 shell: S={S_T:.0f} MPa, P={P_g:.3f} MPa g -> t_req={t_shell_req:.1f} mm, design={t_shell_des:.1f} mm (plate {t_nom} mm)")
+    print(f"  UG-32 head : t_req={t_head_req:.1f} mm, design={t_head_des:.1f} mm   MAWP={mawp*10:.2f} bar g   hydrotest={P_hydro*10:.2f} bar g")
+    print(f"  Volume={volume_m3:.1f} m3  steel mass~{mass_kg:,.0f} kg   material limit OK={temp_ok}")
+
+
+    v_flood = K_SB_ms * math.sqrt(max(1e-9, (rho_liq_kgm3 - rho_gas_kgm3) / rho_gas_kgm3))   # [m/s]
+    v_actual = Q_gas_m3s / (math.pi / 4.0 * D_inner_m ** 2) if Q_gas_m3s > 0 else float("nan")   # [m/s]
+    D_req = math.sqrt(4.0 * Q_gas_m3s / (math.pi * flood_fraction * v_flood)) if Q_gas_m3s > 0 else float("nan")  # [m]
+    util = v_actual / v_flood if v_actual == v_actual else float("nan")
+    print(f"  Souders-Brown: v_flood={v_flood:.2f} m/s, actual={v_actual:.2f} m/s ({100*util:.0f}% of flood), D_required={D_req:.2f} m vs D={D_inner_m:.2f} m")
+    extra = dict(v_flood_ms=round(v_flood, 3), flood_pct=round(100 * util, 1) if util == util else None)
+
+    APP_wall_mm = 6.0                                   # [mm] shell thickness shown in SuperChE
+    agree = abs(t_shell_des - APP_wall_mm) / APP_wall_mm < 0.01
+    print(f"  Agreement with SuperChE app wall ({APP_wall_mm} mm): {agree}")
+    res = dict(tag=TAG, t_shell_mm=round(t_shell_des, 2), t_head_mm=round(t_head_des, 2),
+               mawp_bar_g=round(mawp * 10, 3), hydro_bar_g=round(P_hydro * 10, 3), mass_kg=round(mass_kg),
+               volume_m3=round(volume_m3, 2), agrees_with_app=bool(agree), **extra, **ext)
+    print("RESULT_JSON=" + json.dumps(res))
+
+if __name__ == "__main__":
+    main()
 ```
 
 ### `A-103` — TVSA Contactor Bank C (Cool/Purge)
-- **Calculation Method:** Packed/Tray Column — Souders-Brown & ASME Sec. VIII Shell
-- **Governing Equations:** `v_max = K_SB · √((ρ_L − ρ_G) / ρ_G),   D = √(4 · Q_G / (π · 0.80 · v_max))` ; `t = P·R / (S·E − 0.6·P) + CA   (UG-27(c)(1))`
-- **References:** Perry's Chemical Engineers' Handbook, 9th Ed., Ch. 14 (Distillation & Gas Absorption); ASME BPVC Section VIII Div. 1 (UG-27)
-- **Parameters:** Material `SS304L / Solid Amine` · Margin `10%` · CA `3 mm` · Weld Joint E `0.85` · ASME Shell `6.7 mm`
+- **Calculation Method:** Column shell (ASME VIII-1) + Souders-Brown vapour capacity
+- **Governing Equations:** `t_shell = P*R/(S*E - 0.6*P) + CA` ; `t_head = P*D/(2*S*E - 0.2*P) + CA` ; `v_flood = K_SB*sqrt((rho_L - rho_G)/rho_G);  D = sqrt(4 Q_G / (pi f v_flood))`
+- **References:** ASME BPVC Section VIII Division 1, UG-27, UG-28, UG-32, UG-99 (2023); ASME BPVC Section II Part D, Table 1A/1B (allowable stress - screening values used here); Perry's Chemical Engineers' Handbook, 9th Ed., Sec. 10 & 18 (vessels / storage); Perry's 9th Ed., Sec. 14 (Gas Absorption / Distillation), flooding & Souders-Brown
+- **Parameters:** Material `SS304L / Solid Amine` · Margin `10%` · CA `1.5 mm` · Weld Joint E `0.85` · ASME Shell `6 mm`
 
 ```python
-# A-103 — Column Diameter (Souders-Brown) & UG-27 Wall
+#!/usr/bin/env python3
+"""
+A-103 TVSA Contactor Bank C (Cool/Purge) - Column shell (ASME VIII-1) + Souders-Brown vapour capacity
+==============================================================================
+Plant / case : DAC-TSA / NOMINAL     design hash: DC-A4FF6277
+Purpose      : Wall thickness, MAWP, hydrotest, weight and application check for a pressure vessel.
+Method       :
+  - Gauge design pressure = absolute design pressure - 1.01325 bar.
+  - Shell and 2:1 head thickness from ASME VIII-1 with temperature-dependent allowable stress.
+  - MAWP, hydrotest pressure (1.3 x MAWP x S_amb/S_T), steel mass; vacuum screening (UG-28) when P < 1 bara.
+  - Application check: v_flood = K_SB*sqrt((rho_L - rho_G)/rho_G);  D = sqrt(4 Q_G / (pi f v_flood))
+Equations    :
+  t_shell = P*R/(S*E - 0.6*P) + CA      (UG-27(c)(1))
+  t_head  = P*D/(2*S*E - 0.2*P) + CA    (UG-32(d))
+  MAWP    = S*E*t/(R + 0.6*t)
+  v_flood = K_SB*sqrt((rho_L - rho_G)/rho_G);  D = sqrt(4 Q_G / (pi f v_flood))
+References   :
+  [1] ASME BPVC Section VIII Division 1, UG-27, UG-28, UG-32, UG-99 (2023)
+  [2] ASME BPVC Section II Part D, Table 1A/1B (allowable stress - screening values used here)
+  [3] Perry's Chemical Engineers' Handbook, 9th Ed., Sec. 10 & 18 (vessels / storage)
+  [4] Perry's 9th Ed., Sec. 14 (Gas Absorption / Distillation), flooding & Souders-Brown
+Assumptions / validity limits (engineer must confirm):
+  - Stress table is a conservative screening approximation (+/-10%); replace with the exact ASME II-D value of the specified plate grade.
+  - Internal pressure only; nozzle reinforcement (UG-37), wind/seismic, supports and fatigue are NOT included (use PV Elite / COMPRESS).
+  - Vacuum screening assumes a long unstiffened cylinder (conservative); rings per UG-29 reduce the required thickness.
+Run          : python3 <this_file>.py   (standard library only)
+Output       : human-readable table + one line "RESULT_JSON={...}" for automation.
+NOT ENGINEERING ADVICE: preliminary computer-generated estimate provided "as-is";
+a licensed Professional Engineer must independently verify calculations and code compliance.
+"""
+
+import json
 import math
-D_m, H_m, P_MPa = 3.6, 6.8, 0.2
-K_SB, rho_L, rho_G = 0.085, 980.0, 2.2
-v_flood = K_SB * math.sqrt((rho_L - rho_G) / rho_G)
-v_op = 0.78 * v_flood
-t_req = (P_MPa * (D_m * 500.0)) / max(1.0, 138 * 0.85 - 0.6 * P_MPa) + 3
-t_des = t_req * (1.0 + 10/100.0)
-print(f"A-103: D={D_m:.2f} m, H={H_m:.1f} m, v_op={v_op:.2f} m/s, t_des={t_des:.1f} mm")
+
+# ============================================================================
+# 1. INPUTS (edit these; every line: [unit] meaning)
+# ============================================================================
+TAG = "A-103"            # [-] equipment tag
+P_design_bara      = 2.0                     # [bara] design (absolute) pressure from SuperChE sizing
+P_operating_bara   = 0.95                    # [bara] normal operating absolute pressure
+T_design_C         = 130.0                   # [degC] design metal temperature
+D_inner_m          = 3.6                     # [m] shell inner diameter (3D model geometry)
+L_tan_m            = 6.8                     # [m] tangent-to-tangent length / height (3D model geometry)
+material           = "SS304L / Solid Amine"  # [-] shell material as specified in SuperChE
+material_class     = "SS"                    # [-] stress-table family: CS / SS / DUPLEX / NI
+T_MAX_MATERIAL_C   = 427.0                   # [degC] upper temperature limit of the stress table
+E_joint            = 0.85                    # [-] weld joint efficiency (0.85 spot RT, 1.0 full RT)
+CA_mm              = 1.5                     # [mm] corrosion allowance
+margin_pct         = 10.0                    # [%] design margin applied to the required thickness
+T_MIN_PRACTICAL_mm = 6.0                     # [mm] practical minimum plate thickness (handling / fabrication)
+RHO_STEEL          = 8000.0                  # [kg/m3] metal density (for weight estimate)
+P_ATM_bara         = 1.01325                 # [bara] atmospheric pressure (gauge = absolute - atmospheric)
+E_YOUNG_MPa        = 193000.0                # [MPa] Young's modulus at ~100 degC (external-pressure screening)
+rho_gas_kgm3       = 0.7991361               # [kg/m3] vapour density (stream S-04)
+rho_liq_kgm3       = 980.0                   # [kg/m3] liquid density (default 980)
+Q_gas_m3s          = 1.028889                # [m3/s] actual vapour volumetric flow through the column (0 = not available)
+K_SB_ms            = 0.1                     # [m/s] Souders-Brown capacity factor (random packing ~0.08, trays 0.10-0.12, structured 0.12-0.2)
+flood_fraction     = 0.75                    # [-] design fraction of flooding velocity
+S_TABLE = [(40, 115), (150, 98), (200, 91), (260, 86), (316, 82), (371, 79), (427, 77)]  # [(degC, MPa)] allowable stress vs T (ASME II-D screening; verify plate grade)
+
+# ============================================================================
+# 2. ASME FUNCTIONS
+# ============================================================================
+
+def interp(table, x):
+    """Linear interpolation in a sorted [(x, y), ...] table; clamped at both ends."""
+    if x <= table[0][0]:
+        return table[0][1]
+    for (x0, y0), (x1, y1) in zip(table, table[1:]):
+        if x <= x1:
+            return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    return table[-1][1]
+
+
+def shell_t_mm(P_MPa, R_mm, S_MPa, E, CA_mm):
+    """ASME VIII-1 UG-27(c)(1): cylindrical shell minimum thickness incl. corrosion allowance [mm]."""
+    return P_MPa * R_mm / (S_MPa * E - 0.6 * P_MPa) + CA_mm
+
+
+def head_t_mm(P_MPa, D_mm, S_MPa, E, CA_mm):
+    """ASME VIII-1 UG-32(d): 2:1 ellipsoidal head minimum thickness incl. corrosion allowance [mm]."""
+    return P_MPa * D_mm / (2.0 * S_MPa * E - 0.2 * P_MPa) + CA_mm
+
+
+def mawp_MPa(t_nom_mm, R_mm, S_MPa, E, CA_mm):
+    """Maximum allowable working pressure of the nominal (corroded) shell [MPa gauge]."""
+    t = t_nom_mm - CA_mm
+    return S_MPa * E * t / (R_mm + 0.6 * t)
+
+
+# ============================================================================
+# 3. RUN
+# ============================================================================
+def main():
+    print("A-103 - TVSA Contactor Bank C (Cool/Purge)")
+
+    P_g = max(P_design_bara - P_ATM_bara, 0.0) * 0.1            # [MPa] design pressure, gauge
+    S_T = interp(S_TABLE, T_design_C)                           # [MPa] allowable stress at design T
+    S_amb = interp(S_TABLE, 20.0)                               # [MPa] allowable stress at hydrotest T
+    R_mm = D_inner_m * 500.0                                    # [mm] inside radius
+    t_shell_req = shell_t_mm(P_g, R_mm, S_T, E_joint, CA_mm)    # [mm] required incl. CA
+    t_head_req = head_t_mm(P_g, D_inner_m * 1000.0, S_T, E_joint, CA_mm)
+    t_shell_des = max(T_MIN_PRACTICAL_mm, t_shell_req * (1.0 + margin_pct / 100.0))   # [mm]
+    t_head_des = max(T_MIN_PRACTICAL_mm, t_head_req * (1.0 + margin_pct / 100.0))     # [mm]
+    t_nom = math.ceil(t_shell_des)                              # [mm] next whole millimetre of plate
+    mawp = mawp_MPa(t_nom, R_mm, S_T, E_joint, CA_mm)           # [MPa g]
+    P_hydro = 1.3 * max(P_g, mawp) * (S_amb / S_T)              # [MPa g] UG-99(b) hydrotest pressure
+    area_shell = math.pi * D_inner_m * L_tan_m                  # [m2]
+    area_heads = 2.0 * 1.084 * D_inner_m ** 2                   # [m2] two 2:1 ellipsoidal heads
+    mass_kg = RHO_STEEL * (area_shell * t_shell_des + area_heads * t_head_des) / 1000.0
+    volume_m3 = math.pi / 4.0 * D_inner_m ** 2 * L_tan_m        # [m3] cylindrical volume
+    temp_ok = T_design_C <= T_MAX_MATERIAL_C
+    vacuum = P_operating_bara < 1.0 or P_design_bara < 1.0
+    ext = {}
+    if vacuum:                                                  # UG-28 screening: long unstiffened cylinder, FS = 3
+        Do_mm = D_inner_m * 1000.0 + 2.0 * t_nom
+        P_ext_allow = 2.0 * E_YOUNG_MPa * ((t_nom - CA_mm) / Do_mm) ** 3 / (1.0 - 0.3 ** 2) / 3.0   # [MPa]
+        t_ext_req = Do_mm * (3.0 * 0.101325 * (1.0 - 0.3 ** 2) / (2.0 * E_YOUNG_MPa)) ** (1.0 / 3.0) + CA_mm
+        ext = dict(P_ext_allow_MPa=round(P_ext_allow, 4), t_full_vacuum_unstiffened_mm=round(t_ext_req, 1),
+                   rings_required=bool(P_ext_allow < 0.101325))
+        print(f"  VACUUM SERVICE: unstiffened allowable external P = {P_ext_allow:.4f} MPa vs 0.1013 required"
+              f" -> {'stiffening rings (UG-29) or t >= %.1f mm needed' % t_ext_req if P_ext_allow < 0.101325 else 'OK'}")
+    print(f"  UG-27 shell: S={S_T:.0f} MPa, P={P_g:.3f} MPa g -> t_req={t_shell_req:.1f} mm, design={t_shell_des:.1f} mm (plate {t_nom} mm)")
+    print(f"  UG-32 head : t_req={t_head_req:.1f} mm, design={t_head_des:.1f} mm   MAWP={mawp*10:.2f} bar g   hydrotest={P_hydro*10:.2f} bar g")
+    print(f"  Volume={volume_m3:.1f} m3  steel mass~{mass_kg:,.0f} kg   material limit OK={temp_ok}")
+
+
+    v_flood = K_SB_ms * math.sqrt(max(1e-9, (rho_liq_kgm3 - rho_gas_kgm3) / rho_gas_kgm3))   # [m/s]
+    v_actual = Q_gas_m3s / (math.pi / 4.0 * D_inner_m ** 2) if Q_gas_m3s > 0 else float("nan")   # [m/s]
+    D_req = math.sqrt(4.0 * Q_gas_m3s / (math.pi * flood_fraction * v_flood)) if Q_gas_m3s > 0 else float("nan")  # [m]
+    util = v_actual / v_flood if v_actual == v_actual else float("nan")
+    print(f"  Souders-Brown: v_flood={v_flood:.2f} m/s, actual={v_actual:.2f} m/s ({100*util:.0f}% of flood), D_required={D_req:.2f} m vs D={D_inner_m:.2f} m")
+    extra = dict(v_flood_ms=round(v_flood, 3), flood_pct=round(100 * util, 1) if util == util else None)
+
+    APP_wall_mm = 6.0                                   # [mm] shell thickness shown in SuperChE
+    agree = abs(t_shell_des - APP_wall_mm) / APP_wall_mm < 0.01
+    print(f"  Agreement with SuperChE app wall ({APP_wall_mm} mm): {agree}")
+    res = dict(tag=TAG, t_shell_mm=round(t_shell_des, 2), t_head_mm=round(t_head_des, 2),
+               mawp_bar_g=round(mawp * 10, 3), hydro_bar_g=round(P_hydro * 10, 3), mass_kg=round(mass_kg),
+               volume_m3=round(volume_m3, 2), agrees_with_app=bool(agree), **extra, **ext)
+    print("RESULT_JSON=" + json.dumps(res))
+
+if __name__ == "__main__":
+    main()
 ```
 
 ### `E-201` — Desorption Overhead Steam Condenser
-- **Calculation Method:** Heat Transfer — ε-NTU & ASME Sec. VIII Shell Check
-- **Governing Equations:** `Q = ε · C_min · (T_h,in − T_c,in),   NTU = U_eff · A / C_min` ; `1 / U_eff = 1 / U_clean + R_f,   t = P·R / (S·E − 0.6·P) + CA`
-- **References:** Perry's Chemical Engineers' Handbook, 9th Ed., Ch. 11; Kays & London, Compact Heat Exchangers, 3rd Ed. (1984); TEMA Standards, 10th Ed.
+- **Calculation Method:** Heat exchanger shell (ASME) + e-NTU area
+- **Governing Equations:** `t_shell = P*R/(S*E - 0.6*P) + CA` ; `t_head = P*D/(2*S*E - 0.2*P) + CA`
+- **References:** ASME BPVC Section VIII Division 1, UG-27, UG-28, UG-32, UG-99 (2023); ASME BPVC Section II Part D, Table 1A/1B (allowable stress - screening values used here); Perry's Chemical Engineers' Handbook, 9th Ed., Sec. 10 & 18 (vessels / storage)
 - **Parameters:** Material `SS316L Plate/Tube` · Margin `10%` · CA `1.5 mm` · Weld Joint E `0.85` · ASME Shell `6 mm`
 
 ```python
-# E-201 — Heat Exchanger Area & Shell Thickness
-Q_MW, U, Rf, LMTD_C = 5.09, 650.0, 0.0002, 12.0
-U_eff = 1.0 / (1.0 / U + Rf)
-A_des = (Q_MW * 1e6 / (U_eff * LMTD_C)) * (1.0 + 10/100.0)
-P_MPa, R_mm, S_MPa, E, CA = 0.35, 600, 138, 0.85, 1.5
-t_req = (P_MPa * R_mm) / max(1.0, S_MPa * E - 0.6 * P_MPa) + CA
-print(f"E-201: A_des={A_des:.1f} m2, t_shell={t_req:.1f} mm")
+#!/usr/bin/env python3
+"""
+E-201 Desorption Overhead Steam Condenser - Heat exchanger shell (ASME) + e-NTU area
+==============================================================================
+Plant / case : DAC-TSA / NOMINAL     design hash: DC-A4FF6277
+Purpose      : Shell wall, MAWP and the thermal area of the exchanger (full e-NTU audit is in Section 1).
+Method       :
+  - Gauge design pressure = absolute design pressure - 1.01325 bar.
+  - Shell and 2:1 head thickness from ASME VIII-1 with temperature-dependent allowable stress.
+  - MAWP, hydrotest pressure (1.3 x MAWP x S_amb/S_T), steel mass; vacuum screening (UG-28) when P < 1 bara.
+Equations    :
+  t_shell = P*R/(S*E - 0.6*P) + CA      (UG-27(c)(1))
+  t_head  = P*D/(2*S*E - 0.2*P) + CA    (UG-32(d))
+  MAWP    = S*E*t/(R + 0.6*t)
+References   :
+  [1] ASME BPVC Section VIII Division 1, UG-27, UG-28, UG-32, UG-99 (2023)
+  [2] ASME BPVC Section II Part D, Table 1A/1B (allowable stress - screening values used here)
+  [3] Perry's Chemical Engineers' Handbook, 9th Ed., Sec. 10 & 18 (vessels / storage)
+Assumptions / validity limits (engineer must confirm):
+  - Stress table is a conservative screening approximation (+/-10%); replace with the exact ASME II-D value of the specified plate grade.
+  - Internal pressure only; nozzle reinforcement (UG-37), wind/seismic, supports and fatigue are NOT included (use PV Elite / COMPRESS).
+  - Vacuum screening assumes a long unstiffened cylinder (conservative); rings per UG-29 reduce the required thickness.
+Run          : python3 <this_file>.py   (standard library only)
+Output       : human-readable table + one line "RESULT_JSON={...}" for automation.
+NOT ENGINEERING ADVICE: preliminary computer-generated estimate provided "as-is";
+a licensed Professional Engineer must independently verify calculations and code compliance.
+"""
+
+import json
+import math
+
+# ============================================================================
+# 1. INPUTS (edit these; every line: [unit] meaning)
+# ============================================================================
+TAG = "E-201"            # [-] equipment tag
+P_design_bara      = 3.5                  # [bara] design (absolute) pressure from SuperChE sizing
+P_operating_bara   = 0.2                  # [bara] normal operating absolute pressure
+T_design_C         = 130.0                # [degC] design metal temperature
+D_inner_m          = 1.2                  # [m] shell inner diameter (3D model geometry)
+L_tan_m            = 2.4                  # [m] tangent-to-tangent length / height (3D model geometry)
+material           = "SS316L Plate/Tube"  # [-] shell material as specified in SuperChE
+material_class     = "SS"                 # [-] stress-table family: CS / SS / DUPLEX / NI
+T_MAX_MATERIAL_C   = 427.0                # [degC] upper temperature limit of the stress table
+E_joint            = 0.85                 # [-] weld joint efficiency (0.85 spot RT, 1.0 full RT)
+CA_mm              = 1.5                  # [mm] corrosion allowance
+margin_pct         = 10.0                 # [%] design margin applied to the required thickness
+T_MIN_PRACTICAL_mm = 6.0                  # [mm] practical minimum plate thickness (handling / fabrication)
+RHO_STEEL          = 8000.0               # [kg/m3] metal density (for weight estimate)
+P_ATM_bara         = 1.01325              # [bara] atmospheric pressure (gauge = absolute - atmospheric)
+E_YOUNG_MPa        = 193000.0             # [MPa] Young's modulus at ~100 degC (external-pressure screening)
+S_TABLE = [(40, 115), (150, 98), (200, 91), (260, 86), (316, 82), (371, 79), (427, 77)]  # [(degC, MPa)] allowable stress vs T (ASME II-D screening; verify plate grade)
+
+# ============================================================================
+# 2. ASME FUNCTIONS
+# ============================================================================
+
+def interp(table, x):
+    """Linear interpolation in a sorted [(x, y), ...] table; clamped at both ends."""
+    if x <= table[0][0]:
+        return table[0][1]
+    for (x0, y0), (x1, y1) in zip(table, table[1:]):
+        if x <= x1:
+            return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    return table[-1][1]
+
+
+def shell_t_mm(P_MPa, R_mm, S_MPa, E, CA_mm):
+    """ASME VIII-1 UG-27(c)(1): cylindrical shell minimum thickness incl. corrosion allowance [mm]."""
+    return P_MPa * R_mm / (S_MPa * E - 0.6 * P_MPa) + CA_mm
+
+
+def head_t_mm(P_MPa, D_mm, S_MPa, E, CA_mm):
+    """ASME VIII-1 UG-32(d): 2:1 ellipsoidal head minimum thickness incl. corrosion allowance [mm]."""
+    return P_MPa * D_mm / (2.0 * S_MPa * E - 0.2 * P_MPa) + CA_mm
+
+
+def mawp_MPa(t_nom_mm, R_mm, S_MPa, E, CA_mm):
+    """Maximum allowable working pressure of the nominal (corroded) shell [MPa gauge]."""
+    t = t_nom_mm - CA_mm
+    return S_MPa * E * t / (R_mm + 0.6 * t)
+
+
+# ============================================================================
+# 3. RUN
+# ============================================================================
+def main():
+    print("E-201 - Desorption Overhead Steam Condenser")
+
+    P_g = max(P_design_bara - P_ATM_bara, 0.0) * 0.1            # [MPa] design pressure, gauge
+    S_T = interp(S_TABLE, T_design_C)                           # [MPa] allowable stress at design T
+    S_amb = interp(S_TABLE, 20.0)                               # [MPa] allowable stress at hydrotest T
+    R_mm = D_inner_m * 500.0                                    # [mm] inside radius
+    t_shell_req = shell_t_mm(P_g, R_mm, S_T, E_joint, CA_mm)    # [mm] required incl. CA
+    t_head_req = head_t_mm(P_g, D_inner_m * 1000.0, S_T, E_joint, CA_mm)
+    t_shell_des = max(T_MIN_PRACTICAL_mm, t_shell_req * (1.0 + margin_pct / 100.0))   # [mm]
+    t_head_des = max(T_MIN_PRACTICAL_mm, t_head_req * (1.0 + margin_pct / 100.0))     # [mm]
+    t_nom = math.ceil(t_shell_des)                              # [mm] next whole millimetre of plate
+    mawp = mawp_MPa(t_nom, R_mm, S_T, E_joint, CA_mm)           # [MPa g]
+    P_hydro = 1.3 * max(P_g, mawp) * (S_amb / S_T)              # [MPa g] UG-99(b) hydrotest pressure
+    area_shell = math.pi * D_inner_m * L_tan_m                  # [m2]
+    area_heads = 2.0 * 1.084 * D_inner_m ** 2                   # [m2] two 2:1 ellipsoidal heads
+    mass_kg = RHO_STEEL * (area_shell * t_shell_des + area_heads * t_head_des) / 1000.0
+    volume_m3 = math.pi / 4.0 * D_inner_m ** 2 * L_tan_m        # [m3] cylindrical volume
+    temp_ok = T_design_C <= T_MAX_MATERIAL_C
+    vacuum = P_operating_bara < 1.0 or P_design_bara < 1.0
+    ext = {}
+    if vacuum:                                                  # UG-28 screening: long unstiffened cylinder, FS = 3
+        Do_mm = D_inner_m * 1000.0 + 2.0 * t_nom
+        P_ext_allow = 2.0 * E_YOUNG_MPa * ((t_nom - CA_mm) / Do_mm) ** 3 / (1.0 - 0.3 ** 2) / 3.0   # [MPa]
+        t_ext_req = Do_mm * (3.0 * 0.101325 * (1.0 - 0.3 ** 2) / (2.0 * E_YOUNG_MPa)) ** (1.0 / 3.0) + CA_mm
+        ext = dict(P_ext_allow_MPa=round(P_ext_allow, 4), t_full_vacuum_unstiffened_mm=round(t_ext_req, 1),
+                   rings_required=bool(P_ext_allow < 0.101325))
+        print(f"  VACUUM SERVICE: unstiffened allowable external P = {P_ext_allow:.4f} MPa vs 0.1013 required"
+              f" -> {'stiffening rings (UG-29) or t >= %.1f mm needed' % t_ext_req if P_ext_allow < 0.101325 else 'OK'}")
+    print(f"  UG-27 shell: S={S_T:.0f} MPa, P={P_g:.3f} MPa g -> t_req={t_shell_req:.1f} mm, design={t_shell_des:.1f} mm (plate {t_nom} mm)")
+    print(f"  UG-32 head : t_req={t_head_req:.1f} mm, design={t_head_des:.1f} mm   MAWP={mawp*10:.2f} bar g   hydrotest={P_hydro*10:.2f} bar g")
+    print(f"  Volume={volume_m3:.1f} m3  steel mass~{mass_kg:,.0f} kg   material limit OK={temp_ok}")
+
+
+    LD = L_tan_m / D_inner_m                                    # [-] slenderness
+    print(f"  L/D = {LD:.2f}  ({'OK' if 1.5 <= LD <= 6.0 else 'outside 1.5-6 typical band: review layout/economics'})")
+    extra = dict(L_over_D=round(LD, 2))
+
+    APP_wall_mm = 6.0                                   # [mm] shell thickness shown in SuperChE
+    agree = abs(t_shell_des - APP_wall_mm) / APP_wall_mm < 0.01
+    print(f"  Agreement with SuperChE app wall ({APP_wall_mm} mm): {agree}")
+
+    # ---- thermal add-on: tube count from the e-NTU design area ----
+    hx_area_design_m2 = 140.2  # [m2] design heat-transfer area from the e-NTU sheet (Section 1)
+    hx_duty_MW        = 5.09   # [MW] heat duty
+    hx_U_eff_Wm2K     = 675.0  # [W/m2/K] fouled overall U
+    hx_tube_od_mm     = 19.05  # [mm] tube outside diameter (3/4 in)
+    hx_tube_len_m     = 6.096  # [m] tube length (20 ft)
+    n_tubes = hx_area_design_m2 / (math.pi * hx_tube_od_mm / 1000.0 * hx_tube_len_m) if hx_area_design_m2 > 0 else 0   # [-]
+    print(f"  Tube bundle: ~{n_tubes:.0f} tubes of {hx_tube_od_mm} mm x {hx_tube_len_m} m for A={hx_area_design_m2:.1f} m2 (single shell equivalent)")
+    extra["n_tubes_est"] = round(n_tubes)
+    res = dict(tag=TAG, t_shell_mm=round(t_shell_des, 2), t_head_mm=round(t_head_des, 2),
+               mawp_bar_g=round(mawp * 10, 3), hydro_bar_g=round(P_hydro * 10, 3), mass_kg=round(mass_kg),
+               volume_m3=round(volume_m3, 2), agrees_with_app=bool(agree), **extra, **ext)
+    print("RESULT_JSON=" + json.dumps(res))
+
+if __name__ == "__main__":
+    main()
 ```
 
 ### `V-201` — Atmospheric Water / CO₂ KO Drum
-- **Calculation Method:** Pressure Vessel / Utility Package — ASME Sec. VIII Div. 1 (UG-27)
-- **Governing Equations:** `t_shell = (P · R) / (S · E − 0.6 · P) + CA   (Cylindrical shell)` ; `t_head = (P · D) / (2 · S · E − 0.2 · P) + CA   (2:1 Ellipsoidal head)`
-- **References:** ASME BPVC Section VIII Division 1 (UG-27, UG-32); Perry's Chemical Engineers' Handbook, 9th Ed., Ch. 10 & Ch. 18
+- **Calculation Method:** Pressure vessel shell, heads and MAWP (ASME VIII-1)
+- **Governing Equations:** `t_shell = P*R/(S*E - 0.6*P) + CA` ; `t_head = P*D/(2*S*E - 0.2*P) + CA`
+- **References:** ASME BPVC Section VIII Division 1, UG-27, UG-28, UG-32, UG-99 (2023); ASME BPVC Section II Part D, Table 1A/1B (allowable stress - screening values used here); Perry's Chemical Engineers' Handbook, 9th Ed., Sec. 10 & 18 (vessels / storage)
 - **Parameters:** Material `SS316L` · Margin `10%` · CA `1.5 mm` · Weld Joint E `0.85` · ASME Shell `6 mm`
 
 ```python
-# V-201 — Vessel / Tank Wall Thickness (ASME UG-27)
+#!/usr/bin/env python3
+"""
+V-201 Atmospheric Water / CO2 KO Drum - Pressure vessel shell, heads and MAWP (ASME VIII-1)
+==============================================================================
+Plant / case : DAC-TSA / NOMINAL     design hash: DC-A4FF6277
+Purpose      : Wall thickness, MAWP, hydrotest, weight and application check for a pressure vessel.
+Method       :
+  - Gauge design pressure = absolute design pressure - 1.01325 bar.
+  - Shell and 2:1 head thickness from ASME VIII-1 with temperature-dependent allowable stress.
+  - MAWP, hydrotest pressure (1.3 x MAWP x S_amb/S_T), steel mass; vacuum screening (UG-28) when P < 1 bara.
+Equations    :
+  t_shell = P*R/(S*E - 0.6*P) + CA      (UG-27(c)(1))
+  t_head  = P*D/(2*S*E - 0.2*P) + CA    (UG-32(d))
+  MAWP    = S*E*t/(R + 0.6*t)
+References   :
+  [1] ASME BPVC Section VIII Division 1, UG-27, UG-28, UG-32, UG-99 (2023)
+  [2] ASME BPVC Section II Part D, Table 1A/1B (allowable stress - screening values used here)
+  [3] Perry's Chemical Engineers' Handbook, 9th Ed., Sec. 10 & 18 (vessels / storage)
+Assumptions / validity limits (engineer must confirm):
+  - Stress table is a conservative screening approximation (+/-10%); replace with the exact ASME II-D value of the specified plate grade.
+  - Internal pressure only; nozzle reinforcement (UG-37), wind/seismic, supports and fatigue are NOT included (use PV Elite / COMPRESS).
+  - Vacuum screening assumes a long unstiffened cylinder (conservative); rings per UG-29 reduce the required thickness.
+Run          : python3 <this_file>.py   (standard library only)
+Output       : human-readable table + one line "RESULT_JSON={...}" for automation.
+NOT ENGINEERING ADVICE: preliminary computer-generated estimate provided "as-is";
+a licensed Professional Engineer must independently verify calculations and code compliance.
+"""
+
+import json
 import math
-D_m, H_m, P_MPa = 1.5, 4.2, 0.35
-V_m3 = (math.pi / 4.0) * D_m**2 * H_m
-t_shell = (P_MPa * D_m * 500.0) / max(1.0, 138 * 0.85 - 0.6 * P_MPa) + 1.5
-t_des = max(6.0, t_shell * (1.0 + 10/100.0))
-print(f"V-201: V={V_m3:.2f} m3, t_shell={t_shell:.1f} mm, t_des={t_des:.1f} mm")
+
+# ============================================================================
+# 1. INPUTS (edit these; every line: [unit] meaning)
+# ============================================================================
+TAG = "V-201"            # [-] equipment tag
+P_design_bara      = 3.5       # [bara] design (absolute) pressure from SuperChE sizing
+P_operating_bara   = 0.2       # [bara] normal operating absolute pressure
+T_design_C         = 120.0     # [degC] design metal temperature
+D_inner_m          = 1.5       # [m] shell inner diameter (3D model geometry)
+L_tan_m            = 4.2       # [m] tangent-to-tangent length / height (3D model geometry)
+material           = "SS316L"  # [-] shell material as specified in SuperChE
+material_class     = "SS"      # [-] stress-table family: CS / SS / DUPLEX / NI
+T_MAX_MATERIAL_C   = 427.0     # [degC] upper temperature limit of the stress table
+E_joint            = 0.85      # [-] weld joint efficiency (0.85 spot RT, 1.0 full RT)
+CA_mm              = 1.5       # [mm] corrosion allowance
+margin_pct         = 10.0      # [%] design margin applied to the required thickness
+T_MIN_PRACTICAL_mm = 6.0       # [mm] practical minimum plate thickness (handling / fabrication)
+RHO_STEEL          = 8000.0    # [kg/m3] metal density (for weight estimate)
+P_ATM_bara         = 1.01325   # [bara] atmospheric pressure (gauge = absolute - atmospheric)
+E_YOUNG_MPa        = 193000.0  # [MPa] Young's modulus at ~100 degC (external-pressure screening)
+S_TABLE = [(40, 115), (150, 98), (200, 91), (260, 86), (316, 82), (371, 79), (427, 77)]  # [(degC, MPa)] allowable stress vs T (ASME II-D screening; verify plate grade)
+
+# ============================================================================
+# 2. ASME FUNCTIONS
+# ============================================================================
+
+def interp(table, x):
+    """Linear interpolation in a sorted [(x, y), ...] table; clamped at both ends."""
+    if x <= table[0][0]:
+        return table[0][1]
+    for (x0, y0), (x1, y1) in zip(table, table[1:]):
+        if x <= x1:
+            return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    return table[-1][1]
+
+
+def shell_t_mm(P_MPa, R_mm, S_MPa, E, CA_mm):
+    """ASME VIII-1 UG-27(c)(1): cylindrical shell minimum thickness incl. corrosion allowance [mm]."""
+    return P_MPa * R_mm / (S_MPa * E - 0.6 * P_MPa) + CA_mm
+
+
+def head_t_mm(P_MPa, D_mm, S_MPa, E, CA_mm):
+    """ASME VIII-1 UG-32(d): 2:1 ellipsoidal head minimum thickness incl. corrosion allowance [mm]."""
+    return P_MPa * D_mm / (2.0 * S_MPa * E - 0.2 * P_MPa) + CA_mm
+
+
+def mawp_MPa(t_nom_mm, R_mm, S_MPa, E, CA_mm):
+    """Maximum allowable working pressure of the nominal (corroded) shell [MPa gauge]."""
+    t = t_nom_mm - CA_mm
+    return S_MPa * E * t / (R_mm + 0.6 * t)
+
+
+# ============================================================================
+# 3. RUN
+# ============================================================================
+def main():
+    print("V-201 - Atmospheric Water / CO2 KO Drum")
+
+    P_g = max(P_design_bara - P_ATM_bara, 0.0) * 0.1            # [MPa] design pressure, gauge
+    S_T = interp(S_TABLE, T_design_C)                           # [MPa] allowable stress at design T
+    S_amb = interp(S_TABLE, 20.0)                               # [MPa] allowable stress at hydrotest T
+    R_mm = D_inner_m * 500.0                                    # [mm] inside radius
+    t_shell_req = shell_t_mm(P_g, R_mm, S_T, E_joint, CA_mm)    # [mm] required incl. CA
+    t_head_req = head_t_mm(P_g, D_inner_m * 1000.0, S_T, E_joint, CA_mm)
+    t_shell_des = max(T_MIN_PRACTICAL_mm, t_shell_req * (1.0 + margin_pct / 100.0))   # [mm]
+    t_head_des = max(T_MIN_PRACTICAL_mm, t_head_req * (1.0 + margin_pct / 100.0))     # [mm]
+    t_nom = math.ceil(t_shell_des)                              # [mm] next whole millimetre of plate
+    mawp = mawp_MPa(t_nom, R_mm, S_T, E_joint, CA_mm)           # [MPa g]
+    P_hydro = 1.3 * max(P_g, mawp) * (S_amb / S_T)              # [MPa g] UG-99(b) hydrotest pressure
+    area_shell = math.pi * D_inner_m * L_tan_m                  # [m2]
+    area_heads = 2.0 * 1.084 * D_inner_m ** 2                   # [m2] two 2:1 ellipsoidal heads
+    mass_kg = RHO_STEEL * (area_shell * t_shell_des + area_heads * t_head_des) / 1000.0
+    volume_m3 = math.pi / 4.0 * D_inner_m ** 2 * L_tan_m        # [m3] cylindrical volume
+    temp_ok = T_design_C <= T_MAX_MATERIAL_C
+    vacuum = P_operating_bara < 1.0 or P_design_bara < 1.0
+    ext = {}
+    if vacuum:                                                  # UG-28 screening: long unstiffened cylinder, FS = 3
+        Do_mm = D_inner_m * 1000.0 + 2.0 * t_nom
+        P_ext_allow = 2.0 * E_YOUNG_MPa * ((t_nom - CA_mm) / Do_mm) ** 3 / (1.0 - 0.3 ** 2) / 3.0   # [MPa]
+        t_ext_req = Do_mm * (3.0 * 0.101325 * (1.0 - 0.3 ** 2) / (2.0 * E_YOUNG_MPa)) ** (1.0 / 3.0) + CA_mm
+        ext = dict(P_ext_allow_MPa=round(P_ext_allow, 4), t_full_vacuum_unstiffened_mm=round(t_ext_req, 1),
+                   rings_required=bool(P_ext_allow < 0.101325))
+        print(f"  VACUUM SERVICE: unstiffened allowable external P = {P_ext_allow:.4f} MPa vs 0.1013 required"
+              f" -> {'stiffening rings (UG-29) or t >= %.1f mm needed' % t_ext_req if P_ext_allow < 0.101325 else 'OK'}")
+    print(f"  UG-27 shell: S={S_T:.0f} MPa, P={P_g:.3f} MPa g -> t_req={t_shell_req:.1f} mm, design={t_shell_des:.1f} mm (plate {t_nom} mm)")
+    print(f"  UG-32 head : t_req={t_head_req:.1f} mm, design={t_head_des:.1f} mm   MAWP={mawp*10:.2f} bar g   hydrotest={P_hydro*10:.2f} bar g")
+    print(f"  Volume={volume_m3:.1f} m3  steel mass~{mass_kg:,.0f} kg   material limit OK={temp_ok}")
+
+
+    LD = L_tan_m / D_inner_m                                    # [-] slenderness
+    print(f"  L/D = {LD:.2f}  ({'OK' if 1.5 <= LD <= 6.0 else 'outside 1.5-6 typical band: review layout/economics'})")
+    extra = dict(L_over_D=round(LD, 2))
+
+    APP_wall_mm = 6.0                                   # [mm] shell thickness shown in SuperChE
+    agree = abs(t_shell_des - APP_wall_mm) / APP_wall_mm < 0.01
+    print(f"  Agreement with SuperChE app wall ({APP_wall_mm} mm): {agree}")
+    res = dict(tag=TAG, t_shell_mm=round(t_shell_des, 2), t_head_mm=round(t_head_des, 2),
+               mawp_bar_g=round(mawp * 10, 3), hydro_bar_g=round(P_hydro * 10, 3), mass_kg=round(mass_kg),
+               volume_m3=round(volume_m3, 2), agrees_with_app=bool(agree), **extra, **ext)
+    print("RESULT_JSON=" + json.dumps(res))
+
+if __name__ == "__main__":
+    main()
 ```
 
 ### `VP-201` — Dry Screw Vacuum Pump Skid (0.20b)
-- **Calculation Method:** Rotating Compression — Isentropic / Polytropic Shaft Power
-- **Governing Equations:** `W_s = (k/(k−1)) · (Z·R·T₁ / MW) · [(P₂/P₁)^((k−1)/k) − 1] / η_poly` ; `BHP = ṁ · W_s / η_mech   (API 617 / GPSA Sec. 13)`
-- **References:** Perry's Chemical Engineers' Handbook, 9th Ed., Ch. 10 (Transport & Storage of Fluids); GPSA Engineering Data Book, 14th Ed., Sec. 13 (Compressors); API 617 / API 618
+- **Calculation Method:** Polytropic compressor / blower power check
+- **Governing Equations:** `(n-1)/n = (k-1)/(k*eta_p)` ; `W = n*m*(P1/rho1)/((n-1)/n)*(r^((n-1)/n)-1)/eta_mech`
+- **References:** Perry's 9th Ed., Sec. 10; API 617 / 618; GPSA Data Book 14th Ed. Sec. 13
 - **Parameters:** Material `SS316L / PTFE Coat` · Margin `10%` · CA `1.5 mm` · Weld Joint E `0.85`
 
 ```python
-# VP-201 — Polytropic Compression Power Check
-W_shaft_kW = 525
-P1_bara, P2_bara = 2.25, 5
-k_gamma, eta_p = 1.28, 0.80
-head_ratio = (P2_bara / P1_bara) ** ((k_gamma - 1.0) / (k_gamma * eta_p)) - 1.0
-W_rated = W_shaft_kW * (1.0 + 10/100.0)
-print(f"VP-201: PR={P2_bara/P1_bara:.2f}, HeadFactor={head_ratio:.3f}, Rated={W_rated:.1f} kWe")
+#!/usr/bin/env python3
+"""
+VP-201 Dry Screw Vacuum Pump Skid (0.20b) - Polytropic compressor / blower power check
+==============================================================================
+Plant / case : DAC-TSA / NOMINAL     design hash: DC-A4FF6277
+Purpose      : Independent shaft-power estimate from HMB flow, suction density and pressure ratio.
+Method       :
+  - Polytropic head from suction conditions (P1/rho1 replaces Z*R*T/MW) with equal-ratio intercooled stages.
+  - Driver rating = shaft power x (1 + margin). Compare with the SuperChE power.
+Equations    :
+  (n-1)/n = (k-1)/(k*eta_p)
+  w_stage = (P1/rho1) * (1/((n-1)/n)) * (r_stage^((n-1)/n) - 1)   [J/kg]
+  W_shaft = n_stages * m_dot * w_stage / eta_mech
+References   :
+  [1] Perry's 9th Ed., Sec. 10 (Compressors) - polytropic compression
+  [2] API 617 (axial & centrifugal compressors) / API 618 (reciprocating)
+  [3] GPSA Engineering Data Book, 14th Ed., Sec. 13
+Assumptions / validity limits (engineer must confirm):
+  - Single gas with constant k; real-gas (Z) effects are partly captured through the HMB density but not through k.
+  - Intercooling returns gas to suction temperature; interstage pressure drop is neglected.
+  - Vacuum pumps / screw machines have lower eta_poly - lower the input accordingly.
+Run          : python3 <this_file>.py   (standard library only)
+Output       : human-readable table + one line "RESULT_JSON={...}" for automation.
+NOT ENGINEERING ADVICE: preliminary computer-generated estimate provided "as-is";
+a licensed Professional Engineer must independently verify calculations and code compliance.
+"""
+
+import json
+import math
+
+# ============================================================================
+# 1. INPUTS (edit these; every line: [unit] meaning)
+# ============================================================================
+TAG = "VP-201"            # [-] equipment tag
+NAME = "Dry Screw Vacuum Pump Skid (0.20b)"   # [-] equipment description
+m_dot_kgs        = 1.202778   # [kg/s] compressed-gas mass flow (stream S-07)
+P_suction_bara   = 0.2        # [bara] suction pressure (HMB stream)
+P_discharge_bara = 1.15       # [bara] discharge pressure (HMB stream S-09)
+T_suction_C      = 35.0       # [degC] suction temperature
+rho_suction_kgm3 = 0.3397411  # [kg/m3] suction density = P*MW/(Z*R*T)  (taken from HMB; MW/Z need not be known)
+k_gamma          = 1.28       # [-] isentropic exponent cp/cv (CO2 1.28, air/N2 1.40, CH4 1.31, H2 1.41, steam 1.30)
+eta_poly         = 0.78       # [-] polytropic efficiency of the compressor (centrifugal 0.76-0.82, screw 0.70-0.75)
+eta_mech         = 0.97       # [-] mechanical + gear efficiency
+n_stages         = 1.0        # [-] intercooled stages (parsed from the equipment name: 1)
+margin_pct       = 10.0       # [%] driver margin over normal shaft power (API 617: 10%)
+APP_power_kW     = 525.0      # [kW] shaft/electric power shown in SuperChE
+
+# ============================================================================
+# 2. RUN
+# ============================================================================
+
+def main():
+    if m_dot_kgs <= 0:
+        print("  No suction stream connected in the HMB: only inputs echoed; connect the unit to check power.")
+        print("RESULT_JSON=" + json.dumps(dict(tag=TAG, checked=False)))
+        return
+    r_total = P_discharge_bara / P_suction_bara                  # [-] overall pressure ratio
+    r_stage = r_total ** (1.0 / n_stages)                        # [-] equal pressure ratio per stage
+    n_exp = (k_gamma - 1.0) / (k_gamma * eta_poly)               # [-] polytropic exponent (n-1)/n
+    # polytropic work per stage (rho at suction: P/rho = Z*R*T/MW, no gas composition needed)
+    w_stage = (P_suction_bara * 1e5 / rho_suction_kgm3) / n_exp * (r_stage ** n_exp - 1.0)   # [J/kg]
+    W_gas_kW = n_stages * w_stage * m_dot_kgs / 1000.0           # [kW] power delivered to the gas (intercooled to T_suction)
+    W_shaft_kW = W_gas_kW / eta_mech                             # [kW] shaft power
+    W_driver_kW = W_shaft_kW * (1.0 + margin_pct / 100.0)        # [kW] driver rating
+    T_discharge_C = (T_suction_C + 273.15) * r_stage ** n_exp - 273.15   # [degC] per-stage discharge temperature
+    ratio = W_shaft_kW / APP_power_kW if APP_power_kW > 0 else float("nan")
+    print(f"{TAG} - {NAME}")
+    print(f"  PR={r_total:.2f} ({n_stages} stage(s), {r_stage:.2f}/stage)  head/stage={w_stage/1000:.1f} kJ/kg  T_dis/stage={T_discharge_C:.0f} degC")
+    print(f"  W_gas={W_gas_kW:.0f} kW  W_shaft={W_shaft_kW:.0f} kW  driver={W_driver_kW:.0f} kW  vs SuperChE {APP_power_kW:.0f} kW (ratio {ratio:.2f})")
+    print(f"  Cross-check verdict: {'consistent (+/-25%)' if 0.75 <= ratio <= 1.25 else 'DIFFERS >25% - review SuperChE power model or stage count'}")
+    print("RESULT_JSON=" + json.dumps(dict(tag=TAG, checked=True, pressure_ratio=round(r_total, 3), W_shaft_kW=round(W_shaft_kW, 1),
+                                          driver_kW=round(W_driver_kW, 1), ratio_to_app=round(ratio, 3), T_discharge_C=round(T_discharge_C, 1))))
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 ### `E-202` — Vacuum Discharge Aftercooler
-- **Calculation Method:** Heat Transfer — ε-NTU & ASME Sec. VIII Shell Check
-- **Governing Equations:** `Q = ε · C_min · (T_h,in − T_c,in),   NTU = U_eff · A / C_min` ; `1 / U_eff = 1 / U_clean + R_f,   t = P·R / (S·E − 0.6·P) + CA`
-- **References:** Perry's Chemical Engineers' Handbook, 9th Ed., Ch. 11; Kays & London, Compact Heat Exchangers, 3rd Ed. (1984); TEMA Standards, 10th Ed.
+- **Calculation Method:** Heat exchanger shell (ASME) + e-NTU area
+- **Governing Equations:** `t_shell = P*R/(S*E - 0.6*P) + CA` ; `t_head = P*D/(2*S*E - 0.2*P) + CA`
+- **References:** ASME BPVC Section VIII Division 1, UG-27, UG-28, UG-32, UG-99 (2023); ASME BPVC Section II Part D, Table 1A/1B (allowable stress - screening values used here); Perry's Chemical Engineers' Handbook, 9th Ed., Sec. 10 & 18 (vessels / storage)
 - **Parameters:** Material `SS316L` · Margin `10%` · CA `1.5 mm` · Weld Joint E `0.85` · ASME Shell `6 mm`
 
 ```python
-# E-202 — Heat Exchanger Area & Shell Thickness
-Q_MW, U, Rf, LMTD_C = 0.39, 650.0, 0.0002, 12.0
-U_eff = 1.0 / (1.0 / U + Rf)
-A_des = (Q_MW * 1e6 / (U_eff * LMTD_C)) * (1.0 + 10/100.0)
-P_MPa, R_mm, S_MPa, E, CA = 0.5, 450, 138, 0.85, 1.5
-t_req = (P_MPa * R_mm) / max(1.0, S_MPa * E - 0.6 * P_MPa) + CA
-print(f"E-202: A_des={A_des:.1f} m2, t_shell={t_req:.1f} mm")
+#!/usr/bin/env python3
+"""
+E-202 Vacuum Discharge Aftercooler - Heat exchanger shell (ASME) + e-NTU area
+=============================================================================
+Plant / case : DAC-TSA / NOMINAL     design hash: DC-A4FF6277
+Purpose      : Shell wall, MAWP and the thermal area of the exchanger (full e-NTU audit is in Section 1).
+Method       :
+  - Gauge design pressure = absolute design pressure - 1.01325 bar.
+  - Shell and 2:1 head thickness from ASME VIII-1 with temperature-dependent allowable stress.
+  - MAWP, hydrotest pressure (1.3 x MAWP x S_amb/S_T), steel mass; vacuum screening (UG-28) when P < 1 bara.
+Equations    :
+  t_shell = P*R/(S*E - 0.6*P) + CA      (UG-27(c)(1))
+  t_head  = P*D/(2*S*E - 0.2*P) + CA    (UG-32(d))
+  MAWP    = S*E*t/(R + 0.6*t)
+References   :
+  [1] ASME BPVC Section VIII Division 1, UG-27, UG-28, UG-32, UG-99 (2023)
+  [2] ASME BPVC Section II Part D, Table 1A/1B (allowable stress - screening values used here)
+  [3] Perry's Chemical Engineers' Handbook, 9th Ed., Sec. 10 & 18 (vessels / storage)
+Assumptions / validity limits (engineer must confirm):
+  - Stress table is a conservative screening approximation (+/-10%); replace with the exact ASME II-D value of the specified plate grade.
+  - Internal pressure only; nozzle reinforcement (UG-37), wind/seismic, supports and fatigue are NOT included (use PV Elite / COMPRESS).
+  - Vacuum screening assumes a long unstiffened cylinder (conservative); rings per UG-29 reduce the required thickness.
+Run          : python3 <this_file>.py   (standard library only)
+Output       : human-readable table + one line "RESULT_JSON={...}" for automation.
+NOT ENGINEERING ADVICE: preliminary computer-generated estimate provided "as-is";
+a licensed Professional Engineer must independently verify calculations and code compliance.
+"""
+
+import json
+import math
+
+# ============================================================================
+# 1. INPUTS (edit these; every line: [unit] meaning)
+# ============================================================================
+TAG = "E-202"            # [-] equipment tag
+P_design_bara      = 5.0       # [bara] design (absolute) pressure from SuperChE sizing
+P_operating_bara   = 1.12      # [bara] normal operating absolute pressure
+T_design_C         = 130.0     # [degC] design metal temperature
+D_inner_m          = 0.9       # [m] shell inner diameter (3D model geometry)
+L_tan_m            = 1.8       # [m] tangent-to-tangent length / height (3D model geometry)
+material           = "SS316L"  # [-] shell material as specified in SuperChE
+material_class     = "SS"      # [-] stress-table family: CS / SS / DUPLEX / NI
+T_MAX_MATERIAL_C   = 427.0     # [degC] upper temperature limit of the stress table
+E_joint            = 0.85      # [-] weld joint efficiency (0.85 spot RT, 1.0 full RT)
+CA_mm              = 1.5       # [mm] corrosion allowance
+margin_pct         = 10.0      # [%] design margin applied to the required thickness
+T_MIN_PRACTICAL_mm = 6.0       # [mm] practical minimum plate thickness (handling / fabrication)
+RHO_STEEL          = 8000.0    # [kg/m3] metal density (for weight estimate)
+P_ATM_bara         = 1.01325   # [bara] atmospheric pressure (gauge = absolute - atmospheric)
+E_YOUNG_MPa        = 193000.0  # [MPa] Young's modulus at ~100 degC (external-pressure screening)
+S_TABLE = [(40, 115), (150, 98), (200, 91), (260, 86), (316, 82), (371, 79), (427, 77)]  # [(degC, MPa)] allowable stress vs T (ASME II-D screening; verify plate grade)
+
+# ============================================================================
+# 2. ASME FUNCTIONS
+# ============================================================================
+
+def interp(table, x):
+    """Linear interpolation in a sorted [(x, y), ...] table; clamped at both ends."""
+    if x <= table[0][0]:
+        return table[0][1]
+    for (x0, y0), (x1, y1) in zip(table, table[1:]):
+        if x <= x1:
+            return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    return table[-1][1]
+
+
+def shell_t_mm(P_MPa, R_mm, S_MPa, E, CA_mm):
+    """ASME VIII-1 UG-27(c)(1): cylindrical shell minimum thickness incl. corrosion allowance [mm]."""
+    return P_MPa * R_mm / (S_MPa * E - 0.6 * P_MPa) + CA_mm
+
+
+def head_t_mm(P_MPa, D_mm, S_MPa, E, CA_mm):
+    """ASME VIII-1 UG-32(d): 2:1 ellipsoidal head minimum thickness incl. corrosion allowance [mm]."""
+    return P_MPa * D_mm / (2.0 * S_MPa * E - 0.2 * P_MPa) + CA_mm
+
+
+def mawp_MPa(t_nom_mm, R_mm, S_MPa, E, CA_mm):
+    """Maximum allowable working pressure of the nominal (corroded) shell [MPa gauge]."""
+    t = t_nom_mm - CA_mm
+    return S_MPa * E * t / (R_mm + 0.6 * t)
+
+
+# ============================================================================
+# 3. RUN
+# ============================================================================
+def main():
+    print("E-202 - Vacuum Discharge Aftercooler")
+
+    P_g = max(P_design_bara - P_ATM_bara, 0.0) * 0.1            # [MPa] design pressure, gauge
+    S_T = interp(S_TABLE, T_design_C)                           # [MPa] allowable stress at design T
+    S_amb = interp(S_TABLE, 20.0)                               # [MPa] allowable stress at hydrotest T
+    R_mm = D_inner_m * 500.0                                    # [mm] inside radius
+    t_shell_req = shell_t_mm(P_g, R_mm, S_T, E_joint, CA_mm)    # [mm] required incl. CA
+    t_head_req = head_t_mm(P_g, D_inner_m * 1000.0, S_T, E_joint, CA_mm)
+    t_shell_des = max(T_MIN_PRACTICAL_mm, t_shell_req * (1.0 + margin_pct / 100.0))   # [mm]
+    t_head_des = max(T_MIN_PRACTICAL_mm, t_head_req * (1.0 + margin_pct / 100.0))     # [mm]
+    t_nom = math.ceil(t_shell_des)                              # [mm] next whole millimetre of plate
+    mawp = mawp_MPa(t_nom, R_mm, S_T, E_joint, CA_mm)           # [MPa g]
+    P_hydro = 1.3 * max(P_g, mawp) * (S_amb / S_T)              # [MPa g] UG-99(b) hydrotest pressure
+    area_shell = math.pi * D_inner_m * L_tan_m                  # [m2]
+    area_heads = 2.0 * 1.084 * D_inner_m ** 2                   # [m2] two 2:1 ellipsoidal heads
+    mass_kg = RHO_STEEL * (area_shell * t_shell_des + area_heads * t_head_des) / 1000.0
+    volume_m3 = math.pi / 4.0 * D_inner_m ** 2 * L_tan_m        # [m3] cylindrical volume
+    temp_ok = T_design_C <= T_MAX_MATERIAL_C
+    vacuum = P_operating_bara < 1.0 or P_design_bara < 1.0
+    ext = {}
+    if vacuum:                                                  # UG-28 screening: long unstiffened cylinder, FS = 3
+        Do_mm = D_inner_m * 1000.0 + 2.0 * t_nom
+        P_ext_allow = 2.0 * E_YOUNG_MPa * ((t_nom - CA_mm) / Do_mm) ** 3 / (1.0 - 0.3 ** 2) / 3.0   # [MPa]
+        t_ext_req = Do_mm * (3.0 * 0.101325 * (1.0 - 0.3 ** 2) / (2.0 * E_YOUNG_MPa)) ** (1.0 / 3.0) + CA_mm
+        ext = dict(P_ext_allow_MPa=round(P_ext_allow, 4), t_full_vacuum_unstiffened_mm=round(t_ext_req, 1),
+                   rings_required=bool(P_ext_allow < 0.101325))
+        print(f"  VACUUM SERVICE: unstiffened allowable external P = {P_ext_allow:.4f} MPa vs 0.1013 required"
+              f" -> {'stiffening rings (UG-29) or t >= %.1f mm needed' % t_ext_req if P_ext_allow < 0.101325 else 'OK'}")
+    print(f"  UG-27 shell: S={S_T:.0f} MPa, P={P_g:.3f} MPa g -> t_req={t_shell_req:.1f} mm, design={t_shell_des:.1f} mm (plate {t_nom} mm)")
+    print(f"  UG-32 head : t_req={t_head_req:.1f} mm, design={t_head_des:.1f} mm   MAWP={mawp*10:.2f} bar g   hydrotest={P_hydro*10:.2f} bar g")
+    print(f"  Volume={volume_m3:.1f} m3  steel mass~{mass_kg:,.0f} kg   material limit OK={temp_ok}")
+
+
+    LD = L_tan_m / D_inner_m                                    # [-] slenderness
+    print(f"  L/D = {LD:.2f}  ({'OK' if 1.5 <= LD <= 6.0 else 'outside 1.5-6 typical band: review layout/economics'})")
+    extra = dict(L_over_D=round(LD, 2))
+
+    APP_wall_mm = 6.0                                   # [mm] shell thickness shown in SuperChE
+    agree = abs(t_shell_des - APP_wall_mm) / APP_wall_mm < 0.01
+    print(f"  Agreement with SuperChE app wall ({APP_wall_mm} mm): {agree}")
+
+    # ---- thermal add-on: tube count from the e-NTU design area ----
+    hx_area_design_m2 = 64.4   # [m2] design heat-transfer area from the e-NTU sheet (Section 1)
+    hx_duty_MW        = 0.39   # [MW] heat duty
+    hx_U_eff_Wm2K     = 438.0  # [W/m2/K] fouled overall U
+    hx_tube_od_mm     = 19.05  # [mm] tube outside diameter (3/4 in)
+    hx_tube_len_m     = 6.096  # [m] tube length (20 ft)
+    n_tubes = hx_area_design_m2 / (math.pi * hx_tube_od_mm / 1000.0 * hx_tube_len_m) if hx_area_design_m2 > 0 else 0   # [-]
+    print(f"  Tube bundle: ~{n_tubes:.0f} tubes of {hx_tube_od_mm} mm x {hx_tube_len_m} m for A={hx_area_design_m2:.1f} m2 (single shell equivalent)")
+    extra["n_tubes_est"] = round(n_tubes)
+    res = dict(tag=TAG, t_shell_mm=round(t_shell_des, 2), t_head_mm=round(t_head_des, 2),
+               mawp_bar_g=round(mawp * 10, 3), hydro_bar_g=round(P_hydro * 10, 3), mass_kg=round(mass_kg),
+               volume_m3=round(volume_m3, 2), agrees_with_app=bool(agree), **extra, **ext)
+    print("RESULT_JSON=" + json.dumps(res))
+
+if __name__ == "__main__":
+    main()
 ```
 
 ### `HP-301` — High-Temp Heat Pump (105 °C, COP 2.8)
-- **Calculation Method:** Rotating Compression — Isentropic / Polytropic Shaft Power
-- **Governing Equations:** `W_s = (k/(k−1)) · (Z·R·T₁ / MW) · [(P₂/P₁)^((k−1)/k) − 1] / η_poly` ; `BHP = ṁ · W_s / η_mech   (API 617 / GPSA Sec. 13)`
-- **References:** Perry's Chemical Engineers' Handbook, 9th Ed., Ch. 10 (Transport & Storage of Fluids); GPSA Engineering Data Book, 14th Ed., Sec. 13 (Compressors); API 617 / API 618
-- **Parameters:** Material `Duplex SS / CS` · Margin `10%` · CA `3 mm` · Weld Joint E `0.85`
+- **Calculation Method:** Heat pump - COP vs Carnot (second-law) check
+- **Governing Equations:** `COP = Q/W` ; `eta_II = COP/COP_Carnot` ; `(n-1)/n = (k-1)/(k*eta_p)`
+- **References:** Perry's 9th Ed. Sec. 11-12; IEA HPT Annex 58
+- **Parameters:** Material `Duplex SS / CS` · Margin `10%` · CA `1.5 mm` · Weld Joint E `0.85`
 
 ```python
-# HP-301 — Polytropic Compression Power Check
-W_shaft_kW = 2976.2
-P1_bara, P2_bara = 5.4, 12
-k_gamma, eta_p = 1.28, 0.80
-head_ratio = (P2_bara / P1_bara) ** ((k_gamma - 1.0) / (k_gamma * eta_p)) - 1.0
-W_rated = W_shaft_kW * (1.0 + 10/100.0)
-print(f"HP-301: PR={P2_bara/P1_bara:.2f}, HeadFactor={head_ratio:.3f}, Rated={W_rated:.1f} kWe")
+#!/usr/bin/env python3
+"""
+HP-301 High-Temp Heat Pump (105  deg C, COP 2.8) - heat-pump COP second-law check
+=============================================================================
+Plant / case : DAC-TSA / NOMINAL     design hash: DC-A4FF6277
+Purpose      : Verify that the heat-pump COP assumed in the model is thermodynamically plausible.
+Method       :
+  - COP = Q_cond / W; Carnot COP from the cycle temperature lift; eta_II = COP/COP_Carnot.
+Equations    :
+  COP_Carnot = T_cond / (T_cond - T_evap)
+  eta_II = COP / COP_Carnot
+References   :
+  [1] Perry's 9th Ed., Sec. 11 & 12 (Refrigeration / heat pumps)
+  [2] IEA HPT Annex 58 - High-Temperature Heat Pumps (2022)
+Assumptions / validity limits (engineer must confirm):
+  - Source temperature taken from cooling-water return; replace with the real heat-source temperature.
+  - Single-stage cycle; no refrigerant selection or compressor map used.
+Run          : python3 <this_file>.py   (standard library only)
+Output       : human-readable table + one line "RESULT_JSON={...}" for automation.
+NOT ENGINEERING ADVICE: preliminary computer-generated estimate provided "as-is";
+a licensed Professional Engineer must independently verify calculations and code compliance.
+"""
+
+import json
+
+# ============================================================================
+# 1. INPUTS (edit these; every line: [unit] meaning)
+# ============================================================================
+TAG = "HP-301"            # [-] equipment tag
+Q_cond_MW  = 8.33    # [MW] condenser (heat delivered) duty from SuperChE
+W_elec_kW  = 2976.2  # [kW] electric compressor power from SuperChE
+T_sink_C   = 105.0   # [degC] condensing / delivery temperature
+T_source_C = 33.0    # [degC] evaporator source temperature (cooling-water return = supply + 5 K, assumption)
+approach_K = 10.0    # [K] combined evaporator + condenser temperature approach in the cycle
+
+# ============================================================================
+# 2. RUN
+# ============================================================================
+
+def main():
+    cop = Q_cond_MW * 1000.0 / W_elec_kW if W_elec_kW > 0 else float("nan")        # [-] actual COP (heating or cooling)
+    is_chiller = T_sink_C < T_source_C                                             # True when cooling below ambient/CW
+    if is_chiller:
+        T_evap = T_sink_C - approach_K / 2.0 + 273.15                              # [K] evaporator cold temperature
+        T_cond = T_source_C + approach_K / 2.0 + 273.15                            # [K] condenser rejection temperature
+        cop_carnot = T_evap / max(1.0, T_cond - T_evap)                            # [-] refrigeration Carnot COP
+    else:
+        T_cond = T_sink_C + approach_K / 2.0 + 273.15                              # [K] cycle condensing temperature
+        T_evap = T_source_C - approach_K / 2.0 + 273.15                            # [K] cycle evaporating temperature
+        cop_carnot = T_cond / max(1.0, T_cond - T_evap)                            # [-] heating Carnot COP
+    eta_II = cop / cop_carnot                                                      # [-] second-law efficiency
+    mode = "Chiller (cooling)" if is_chiller else "Heat Pump (heating)"
+    print(f"{TAG} [{mode}]: COP={cop:.2f}  COP_Carnot={cop_carnot:.2f}  eta_II={eta_II:.2f}  (typical industrial 0.30-0.60)")
+    verdict = "plausible" if 0.25 <= eta_II <= 0.70 else ("IMPOSSIBLE (eta_II>1)" if eta_II > 1.0 else "check COP assumption")
+    print(f"  Second-law check: {verdict}")
+    print("RESULT_JSON=" + json.dumps(dict(tag=TAG, mode=mode, cop=round(cop, 3), cop_carnot=round(cop_carnot, 3), eta_II=round(eta_II, 3))))
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 ### `BLR-301` — Auxiliary LP Steam / Trim Boiler
-- **Calculation Method:** Pressure Vessel / Utility Package — ASME Sec. VIII Div. 1 (UG-27)
-- **Governing Equations:** `t_shell = (P · R) / (S · E − 0.6 · P) + CA   (Cylindrical shell)` ; `t_head = (P · D) / (2 · S · E − 0.2 · P) + CA   (2:1 Ellipsoidal head)`
-- **References:** ASME BPVC Section VIII Division 1 (UG-27, UG-32); Perry's Chemical Engineers' Handbook, 9th Ed., Ch. 10 & Ch. 18
+- **Calculation Method:** Boiler / steam generator energy balance
+- **Governing Equations:** `dh = Q / m_steam;  Q_fuel = Q / eta_boiler`
+- **References:** Perry's 9th Ed., Sec. 24 (Steam generation); ASME PTC 4 (Fired Steam Generators)
 - **Parameters:** Material `SA-516 Gr.70 CS` · Margin `10%` · CA `3 mm` · Weld Joint E `0.85`
 
 ```python
-# BLR-301 — Vessel / Tank Wall Thickness (ASME UG-27)
+#!/usr/bin/env python3
+"""
+BLR-301 Auxiliary LP Steam / Trim Boiler - Boiler / steam generator energy balance
+==============================================================================
+Plant / case : DAC-TSA / NOMINAL     design hash: DC-A4FF6277
+Purpose      : Implied enthalpy rise per kg steam and fuel/electric input.
+Method       :
+  - Duty / steam flow = enthalpy rise; compare to latent heat plus preheat.
+Equations    :
+  dh = Q / m_steam;  Q_fuel = Q / eta_boiler
+References   :
+  [1] Perry's 9th Ed., Sec. 24 (Steam generation)
+  [2] ASME PTC 4 (Fired Steam Generators)
+Assumptions / validity limits (engineer must confirm):
+  - Steam pressure taken from the outlet stream; enthalpies are screening values.
+  - Combustion/flue-gas side is not modelled here.
+Run          : python3 <this_file>.py   (standard library only)
+Output       : human-readable table + one line "RESULT_JSON={...}" for automation.
+NOT ENGINEERING ADVICE: preliminary computer-generated estimate provided "as-is";
+a licensed Professional Engineer must independently verify calculations and code compliance.
+"""
+
+import json
 import math
-D_m, H_m, P_MPa = 1.8, 3.5, 0.6
-V_m3 = (math.pi / 4.0) * D_m**2 * H_m
-t_shell = (P_MPa * D_m * 500.0) / max(1.0, 138 * 0.85 - 0.6 * P_MPa) + 3
-t_des = max(6.0, t_shell * (1.0 + 10/100.0))
-print(f"BLR-301: V={V_m3:.2f} m3, t_shell={t_shell:.1f} mm, t_des={t_des:.1f} mm")
+
+# ============================================================================
+# 1. INPUTS (edit these; every line: [unit] meaning)
+# ============================================================================
+TAG = "BLR-301"            # [-] equipment tag
+Q_duty_MW     = 0.93       # [MW] boiler duty (SuperChE)
+m_steam_kgs   = 0.4111111  # [kg/s] steam flow (stream S-16)
+P_steam_bara  = 2.5        # [bara] steam pressure
+T_feedwater_C = 105.0      # [degC] boiler feed-water temperature (deaerator)
+eta_boiler    = 0.9        # [-] thermal efficiency on LHV (packaged boiler 0.88-0.93)
+cp_water      = 4.18       # [kJ/kg/K] water specific heat
+
+# ============================================================================
+# 2. RUN
+# ============================================================================
+
+def main():
+    h_fg = 2257.0 - 4.0 * (P_steam_bara - 1.0) * 10.0 / 3.5      # [kJ/kg] crude latent-heat trend (screening)
+    T_sat = 100.0 + 26.0 * math.log(P_steam_bara) if P_steam_bara > 1 else 100.0   # [degC] crude saturation T (screening)
+    dh_expected = h_fg + cp_water * max(0.0, T_sat - T_feedwater_C)               # [kJ/kg] feedwater -> saturated steam
+    dh_implied = Q_duty_MW * 1000.0 / m_steam_kgs if m_steam_kgs > 0 else float("nan")   # [kJ/kg] from SuperChE numbers
+    Q_fuel = Q_duty_MW / eta_boiler                              # [MW] fuel / electric input
+    ratio = dh_implied / dh_expected if dh_implied == dh_implied else float("nan")
+    print(f"{TAG}: implied dh={dh_implied:.0f} kJ/kg vs expected {dh_expected:.0f} kJ/kg (ratio {ratio:.2f})   fuel input={Q_fuel:.2f} MW")
+    print("RESULT_JSON=" + json.dumps(dict(tag=TAG, dh_implied=round(dh_implied, 1), dh_expected=round(dh_expected, 1), fuel_MW=round(Q_fuel, 3))))
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 ### `TK-301` — Hot Water Thermal Storage (TES)
-- **Calculation Method:** Pressure Vessel / Utility Package — ASME Sec. VIII Div. 1 (UG-27)
-- **Governing Equations:** `t_shell = (P · R) / (S · E − 0.6 · P) + CA   (Cylindrical shell)` ; `t_head = (P · D) / (2 · S · E − 0.2 · P) + CA   (2:1 Ellipsoidal head)`
-- **References:** ASME BPVC Section VIII Division 1 (UG-27, UG-32); Perry's Chemical Engineers' Handbook, 9th Ed., Ch. 10 & Ch. 18
-- **Parameters:** Material `SS304L Insulated` · Margin `10%` · CA `3 mm` · Weld Joint E `0.85` · ASME Shell `7.8 mm`
+- **Calculation Method:** Storage tank / vessel shell (ASME VIII-1 or API 650)
+- **Governing Equations:** `t_shell = P*R/(S*E - 0.6*P) + CA` ; `t_head = P*D/(2*S*E - 0.2*P) + CA`
+- **References:** ASME BPVC Section VIII Division 1, UG-27, UG-28, UG-32, UG-99 (2023); ASME BPVC Section II Part D, Table 1A/1B (allowable stress - screening values used here); Perry's Chemical Engineers' Handbook, 9th Ed., Sec. 10 & 18 (vessels / storage)
+- **Parameters:** Material `SS304L Insulated` · Margin `10%` · CA `1.5 mm` · Weld Joint E `0.85` · ASME Shell `6 mm`
 
 ```python
-# TK-301 — Vessel / Tank Wall Thickness (ASME UG-27)
+#!/usr/bin/env python3
+"""
+TK-301 Hot Water Thermal Storage (TES) - Storage tank / vessel shell (ASME VIII-1 or API 650)
+==============================================================================
+Plant / case : DAC-TSA / NOMINAL     design hash: DC-A4FF6277
+Purpose      : Wall thickness, MAWP, hydrotest, weight and application check for a pressure vessel.
+Method       :
+  - Gauge design pressure = absolute design pressure - 1.01325 bar.
+  - Shell and 2:1 head thickness from ASME VIII-1 with temperature-dependent allowable stress.
+  - MAWP, hydrotest pressure (1.3 x MAWP x S_amb/S_T), steel mass; vacuum screening (UG-28) when P < 1 bara.
+Equations    :
+  t_shell = P*R/(S*E - 0.6*P) + CA      (UG-27(c)(1))
+  t_head  = P*D/(2*S*E - 0.2*P) + CA    (UG-32(d))
+  MAWP    = S*E*t/(R + 0.6*t)
+References   :
+  [1] ASME BPVC Section VIII Division 1, UG-27, UG-28, UG-32, UG-99 (2023)
+  [2] ASME BPVC Section II Part D, Table 1A/1B (allowable stress - screening values used here)
+  [3] Perry's Chemical Engineers' Handbook, 9th Ed., Sec. 10 & 18 (vessels / storage)
+Assumptions / validity limits (engineer must confirm):
+  - Stress table is a conservative screening approximation (+/-10%); replace with the exact ASME II-D value of the specified plate grade.
+  - Internal pressure only; nozzle reinforcement (UG-37), wind/seismic, supports and fatigue are NOT included (use PV Elite / COMPRESS).
+  - Vacuum screening assumes a long unstiffened cylinder (conservative); rings per UG-29 reduce the required thickness.
+Run          : python3 <this_file>.py   (standard library only)
+Output       : human-readable table + one line "RESULT_JSON={...}" for automation.
+NOT ENGINEERING ADVICE: preliminary computer-generated estimate provided "as-is";
+a licensed Professional Engineer must independently verify calculations and code compliance.
+"""
+
+import json
 import math
-D_m, H_m, P_MPa = 3.2, 5.2, 0.3
-V_m3 = (math.pi / 4.0) * D_m**2 * H_m
-t_shell = (P_MPa * D_m * 500.0) / max(1.0, 138 * 0.85 - 0.6 * P_MPa) + 3
-t_des = max(6.0, t_shell * (1.0 + 10/100.0))
-print(f"TK-301: V={V_m3:.2f} m3, t_shell={t_shell:.1f} mm, t_des={t_des:.1f} mm")
+
+# ============================================================================
+# 1. INPUTS (edit these; every line: [unit] meaning)
+# ============================================================================
+TAG = "TK-301"            # [-] equipment tag
+P_design_bara      = 3.0                 # [bara] design (absolute) pressure from SuperChE sizing
+P_operating_bara   = 1.8                 # [bara] normal operating absolute pressure
+T_design_C         = 120.0               # [degC] design metal temperature
+D_inner_m          = 3.2                 # [m] shell inner diameter (3D model geometry)
+L_tan_m            = 5.2                 # [m] tangent-to-tangent length / height (3D model geometry)
+material           = "SS304L Insulated"  # [-] shell material as specified in SuperChE
+material_class     = "SS"                # [-] stress-table family: CS / SS / DUPLEX / NI
+T_MAX_MATERIAL_C   = 427.0               # [degC] upper temperature limit of the stress table
+E_joint            = 0.85                # [-] weld joint efficiency (0.85 spot RT, 1.0 full RT)
+CA_mm              = 1.5                 # [mm] corrosion allowance
+margin_pct         = 10.0                # [%] design margin applied to the required thickness
+T_MIN_PRACTICAL_mm = 6.0                 # [mm] practical minimum plate thickness (handling / fabrication)
+RHO_STEEL          = 8000.0              # [kg/m3] metal density (for weight estimate)
+P_ATM_bara         = 1.01325             # [bara] atmospheric pressure (gauge = absolute - atmospheric)
+E_YOUNG_MPa        = 193000.0            # [MPa] Young's modulus at ~100 degC (external-pressure screening)
+S_TABLE = [(40, 115), (150, 98), (200, 91), (260, 86), (316, 82), (371, 79), (427, 77)]  # [(degC, MPa)] allowable stress vs T (ASME II-D screening; verify plate grade)
+
+# ============================================================================
+# 2. ASME FUNCTIONS
+# ============================================================================
+
+def interp(table, x):
+    """Linear interpolation in a sorted [(x, y), ...] table; clamped at both ends."""
+    if x <= table[0][0]:
+        return table[0][1]
+    for (x0, y0), (x1, y1) in zip(table, table[1:]):
+        if x <= x1:
+            return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    return table[-1][1]
+
+
+def shell_t_mm(P_MPa, R_mm, S_MPa, E, CA_mm):
+    """ASME VIII-1 UG-27(c)(1): cylindrical shell minimum thickness incl. corrosion allowance [mm]."""
+    return P_MPa * R_mm / (S_MPa * E - 0.6 * P_MPa) + CA_mm
+
+
+def head_t_mm(P_MPa, D_mm, S_MPa, E, CA_mm):
+    """ASME VIII-1 UG-32(d): 2:1 ellipsoidal head minimum thickness incl. corrosion allowance [mm]."""
+    return P_MPa * D_mm / (2.0 * S_MPa * E - 0.2 * P_MPa) + CA_mm
+
+
+def mawp_MPa(t_nom_mm, R_mm, S_MPa, E, CA_mm):
+    """Maximum allowable working pressure of the nominal (corroded) shell [MPa gauge]."""
+    t = t_nom_mm - CA_mm
+    return S_MPa * E * t / (R_mm + 0.6 * t)
+
+
+# ============================================================================
+# 3. RUN
+# ============================================================================
+def main():
+    print("TK-301 - Hot Water Thermal Storage (TES)")
+
+    P_g = max(P_design_bara - P_ATM_bara, 0.0) * 0.1            # [MPa] design pressure, gauge
+    S_T = interp(S_TABLE, T_design_C)                           # [MPa] allowable stress at design T
+    S_amb = interp(S_TABLE, 20.0)                               # [MPa] allowable stress at hydrotest T
+    R_mm = D_inner_m * 500.0                                    # [mm] inside radius
+    t_shell_req = shell_t_mm(P_g, R_mm, S_T, E_joint, CA_mm)    # [mm] required incl. CA
+    t_head_req = head_t_mm(P_g, D_inner_m * 1000.0, S_T, E_joint, CA_mm)
+    t_shell_des = max(T_MIN_PRACTICAL_mm, t_shell_req * (1.0 + margin_pct / 100.0))   # [mm]
+    t_head_des = max(T_MIN_PRACTICAL_mm, t_head_req * (1.0 + margin_pct / 100.0))     # [mm]
+    t_nom = math.ceil(t_shell_des)                              # [mm] next whole millimetre of plate
+    mawp = mawp_MPa(t_nom, R_mm, S_T, E_joint, CA_mm)           # [MPa g]
+    P_hydro = 1.3 * max(P_g, mawp) * (S_amb / S_T)              # [MPa g] UG-99(b) hydrotest pressure
+    area_shell = math.pi * D_inner_m * L_tan_m                  # [m2]
+    area_heads = 2.0 * 1.084 * D_inner_m ** 2                   # [m2] two 2:1 ellipsoidal heads
+    mass_kg = RHO_STEEL * (area_shell * t_shell_des + area_heads * t_head_des) / 1000.0
+    volume_m3 = math.pi / 4.0 * D_inner_m ** 2 * L_tan_m        # [m3] cylindrical volume
+    temp_ok = T_design_C <= T_MAX_MATERIAL_C
+    vacuum = P_operating_bara < 1.0 or P_design_bara < 1.0
+    ext = {}
+    if vacuum:                                                  # UG-28 screening: long unstiffened cylinder, FS = 3
+        Do_mm = D_inner_m * 1000.0 + 2.0 * t_nom
+        P_ext_allow = 2.0 * E_YOUNG_MPa * ((t_nom - CA_mm) / Do_mm) ** 3 / (1.0 - 0.3 ** 2) / 3.0   # [MPa]
+        t_ext_req = Do_mm * (3.0 * 0.101325 * (1.0 - 0.3 ** 2) / (2.0 * E_YOUNG_MPa)) ** (1.0 / 3.0) + CA_mm
+        ext = dict(P_ext_allow_MPa=round(P_ext_allow, 4), t_full_vacuum_unstiffened_mm=round(t_ext_req, 1),
+                   rings_required=bool(P_ext_allow < 0.101325))
+        print(f"  VACUUM SERVICE: unstiffened allowable external P = {P_ext_allow:.4f} MPa vs 0.1013 required"
+              f" -> {'stiffening rings (UG-29) or t >= %.1f mm needed' % t_ext_req if P_ext_allow < 0.101325 else 'OK'}")
+    print(f"  UG-27 shell: S={S_T:.0f} MPa, P={P_g:.3f} MPa g -> t_req={t_shell_req:.1f} mm, design={t_shell_des:.1f} mm (plate {t_nom} mm)")
+    print(f"  UG-32 head : t_req={t_head_req:.1f} mm, design={t_head_des:.1f} mm   MAWP={mawp*10:.2f} bar g   hydrotest={P_hydro*10:.2f} bar g")
+    print(f"  Volume={volume_m3:.1f} m3  steel mass~{mass_kg:,.0f} kg   material limit OK={temp_ok}")
+
+
+    LD = L_tan_m / D_inner_m                                    # [-] slenderness
+    print(f"  L/D = {LD:.2f}  ({'OK' if 1.5 <= LD <= 6.0 else 'outside 1.5-6 typical band: review layout/economics'})")
+    extra = dict(L_over_D=round(LD, 2))
+
+    APP_wall_mm = 6.0                                   # [mm] shell thickness shown in SuperChE
+    agree = abs(t_shell_des - APP_wall_mm) / APP_wall_mm < 0.01
+    print(f"  Agreement with SuperChE app wall ({APP_wall_mm} mm): {agree}")
+    res = dict(tag=TAG, t_shell_mm=round(t_shell_des, 2), t_head_mm=round(t_head_des, 2),
+               mawp_bar_g=round(mawp * 10, 3), hydro_bar_g=round(P_hydro * 10, 3), mass_kg=round(mass_kg),
+               volume_m3=round(volume_m3, 2), agrees_with_app=bool(agree), **extra, **ext)
+    print("RESULT_JSON=" + json.dumps(res))
+
+if __name__ == "__main__":
+    main()
 ```
 
 ### `E-301` — Sorbent Bed Thermal Manifold HX
-- **Calculation Method:** Pressure Vessel / Utility Package — ASME Sec. VIII Div. 1 (UG-27)
-- **Governing Equations:** `t_shell = (P · R) / (S · E − 0.6 · P) + CA   (Cylindrical shell)` ; `t_head = (P · D) / (2 · S · E − 0.2 · P) + CA   (2:1 Ellipsoidal head)`
-- **References:** ASME BPVC Section VIII Division 1 (UG-27, UG-32); Perry's Chemical Engineers' Handbook, 9th Ed., Ch. 10 & Ch. 18
-- **Parameters:** Material `SS316L` · Margin `10%` · CA `1.5 mm` · Weld Joint E `0.85`
+- **Calculation Method:** Heat exchanger shell (ASME) + e-NTU area
+- **Governing Equations:** `t_shell = P*R/(S*E - 0.6*P) + CA` ; `t_head = P*D/(2*S*E - 0.2*P) + CA`
+- **References:** ASME BPVC Section VIII Division 1, UG-27, UG-28, UG-32, UG-99 (2023); ASME BPVC Section II Part D, Table 1A/1B (allowable stress - screening values used here); Perry's Chemical Engineers' Handbook, 9th Ed., Sec. 10 & 18 (vessels / storage)
+- **Parameters:** Material `SS316L` · Margin `10%` · CA `1.5 mm` · Weld Joint E `0.85` · ASME Shell `6 mm`
 
 ```python
-# E-301 — Vessel / Tank Wall Thickness (ASME UG-27)
+#!/usr/bin/env python3
+"""
+E-301 Sorbent Bed Thermal Manifold HX - Heat exchanger shell (ASME) + e-NTU area
+==============================================================================
+Plant / case : DAC-TSA / NOMINAL     design hash: DC-A4FF6277
+Purpose      : Shell wall, MAWP and the thermal area of the exchanger (full e-NTU audit is in Section 1).
+Method       :
+  - Gauge design pressure = absolute design pressure - 1.01325 bar.
+  - Shell and 2:1 head thickness from ASME VIII-1 with temperature-dependent allowable stress.
+  - MAWP, hydrotest pressure (1.3 x MAWP x S_amb/S_T), steel mass; vacuum screening (UG-28) when P < 1 bara.
+Equations    :
+  t_shell = P*R/(S*E - 0.6*P) + CA      (UG-27(c)(1))
+  t_head  = P*D/(2*S*E - 0.2*P) + CA    (UG-32(d))
+  MAWP    = S*E*t/(R + 0.6*t)
+References   :
+  [1] ASME BPVC Section VIII Division 1, UG-27, UG-28, UG-32, UG-99 (2023)
+  [2] ASME BPVC Section II Part D, Table 1A/1B (allowable stress - screening values used here)
+  [3] Perry's Chemical Engineers' Handbook, 9th Ed., Sec. 10 & 18 (vessels / storage)
+Assumptions / validity limits (engineer must confirm):
+  - Stress table is a conservative screening approximation (+/-10%); replace with the exact ASME II-D value of the specified plate grade.
+  - Internal pressure only; nozzle reinforcement (UG-37), wind/seismic, supports and fatigue are NOT included (use PV Elite / COMPRESS).
+  - Vacuum screening assumes a long unstiffened cylinder (conservative); rings per UG-29 reduce the required thickness.
+Run          : python3 <this_file>.py   (standard library only)
+Output       : human-readable table + one line "RESULT_JSON={...}" for automation.
+NOT ENGINEERING ADVICE: preliminary computer-generated estimate provided "as-is";
+a licensed Professional Engineer must independently verify calculations and code compliance.
+"""
+
+import json
 import math
-D_m, H_m, P_MPa = 1.3, 2.2, 0.6
-V_m3 = (math.pi / 4.0) * D_m**2 * H_m
-t_shell = (P_MPa * D_m * 500.0) / max(1.0, 138 * 0.85 - 0.6 * P_MPa) + 1.5
-t_des = max(6.0, t_shell * (1.0 + 10/100.0))
-print(f"E-301: V={V_m3:.2f} m3, t_shell={t_shell:.1f} mm, t_des={t_des:.1f} mm")
+
+# ============================================================================
+# 1. INPUTS (edit these; every line: [unit] meaning)
+# ============================================================================
+TAG = "E-301"            # [-] equipment tag
+P_design_bara      = 6.0       # [bara] design (absolute) pressure from SuperChE sizing
+P_operating_bara   = 2.0       # [bara] normal operating absolute pressure
+T_design_C         = 145.0     # [degC] design metal temperature
+D_inner_m          = 1.3       # [m] shell inner diameter (3D model geometry)
+L_tan_m            = 2.2       # [m] tangent-to-tangent length / height (3D model geometry)
+material           = "SS316L"  # [-] shell material as specified in SuperChE
+material_class     = "SS"      # [-] stress-table family: CS / SS / DUPLEX / NI
+T_MAX_MATERIAL_C   = 427.0     # [degC] upper temperature limit of the stress table
+E_joint            = 0.85      # [-] weld joint efficiency (0.85 spot RT, 1.0 full RT)
+CA_mm              = 1.5       # [mm] corrosion allowance
+margin_pct         = 10.0      # [%] design margin applied to the required thickness
+T_MIN_PRACTICAL_mm = 6.0       # [mm] practical minimum plate thickness (handling / fabrication)
+RHO_STEEL          = 8000.0    # [kg/m3] metal density (for weight estimate)
+P_ATM_bara         = 1.01325   # [bara] atmospheric pressure (gauge = absolute - atmospheric)
+E_YOUNG_MPa        = 193000.0  # [MPa] Young's modulus at ~100 degC (external-pressure screening)
+S_TABLE = [(40, 115), (150, 98), (200, 91), (260, 86), (316, 82), (371, 79), (427, 77)]  # [(degC, MPa)] allowable stress vs T (ASME II-D screening; verify plate grade)
+
+# ============================================================================
+# 2. ASME FUNCTIONS
+# ============================================================================
+
+def interp(table, x):
+    """Linear interpolation in a sorted [(x, y), ...] table; clamped at both ends."""
+    if x <= table[0][0]:
+        return table[0][1]
+    for (x0, y0), (x1, y1) in zip(table, table[1:]):
+        if x <= x1:
+            return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    return table[-1][1]
+
+
+def shell_t_mm(P_MPa, R_mm, S_MPa, E, CA_mm):
+    """ASME VIII-1 UG-27(c)(1): cylindrical shell minimum thickness incl. corrosion allowance [mm]."""
+    return P_MPa * R_mm / (S_MPa * E - 0.6 * P_MPa) + CA_mm
+
+
+def head_t_mm(P_MPa, D_mm, S_MPa, E, CA_mm):
+    """ASME VIII-1 UG-32(d): 2:1 ellipsoidal head minimum thickness incl. corrosion allowance [mm]."""
+    return P_MPa * D_mm / (2.0 * S_MPa * E - 0.2 * P_MPa) + CA_mm
+
+
+def mawp_MPa(t_nom_mm, R_mm, S_MPa, E, CA_mm):
+    """Maximum allowable working pressure of the nominal (corroded) shell [MPa gauge]."""
+    t = t_nom_mm - CA_mm
+    return S_MPa * E * t / (R_mm + 0.6 * t)
+
+
+# ============================================================================
+# 3. RUN
+# ============================================================================
+def main():
+    print("E-301 - Sorbent Bed Thermal Manifold HX")
+
+    P_g = max(P_design_bara - P_ATM_bara, 0.0) * 0.1            # [MPa] design pressure, gauge
+    S_T = interp(S_TABLE, T_design_C)                           # [MPa] allowable stress at design T
+    S_amb = interp(S_TABLE, 20.0)                               # [MPa] allowable stress at hydrotest T
+    R_mm = D_inner_m * 500.0                                    # [mm] inside radius
+    t_shell_req = shell_t_mm(P_g, R_mm, S_T, E_joint, CA_mm)    # [mm] required incl. CA
+    t_head_req = head_t_mm(P_g, D_inner_m * 1000.0, S_T, E_joint, CA_mm)
+    t_shell_des = max(T_MIN_PRACTICAL_mm, t_shell_req * (1.0 + margin_pct / 100.0))   # [mm]
+    t_head_des = max(T_MIN_PRACTICAL_mm, t_head_req * (1.0 + margin_pct / 100.0))     # [mm]
+    t_nom = math.ceil(t_shell_des)                              # [mm] next whole millimetre of plate
+    mawp = mawp_MPa(t_nom, R_mm, S_T, E_joint, CA_mm)           # [MPa g]
+    P_hydro = 1.3 * max(P_g, mawp) * (S_amb / S_T)              # [MPa g] UG-99(b) hydrotest pressure
+    area_shell = math.pi * D_inner_m * L_tan_m                  # [m2]
+    area_heads = 2.0 * 1.084 * D_inner_m ** 2                   # [m2] two 2:1 ellipsoidal heads
+    mass_kg = RHO_STEEL * (area_shell * t_shell_des + area_heads * t_head_des) / 1000.0
+    volume_m3 = math.pi / 4.0 * D_inner_m ** 2 * L_tan_m        # [m3] cylindrical volume
+    temp_ok = T_design_C <= T_MAX_MATERIAL_C
+    vacuum = P_operating_bara < 1.0 or P_design_bara < 1.0
+    ext = {}
+    if vacuum:                                                  # UG-28 screening: long unstiffened cylinder, FS = 3
+        Do_mm = D_inner_m * 1000.0 + 2.0 * t_nom
+        P_ext_allow = 2.0 * E_YOUNG_MPa * ((t_nom - CA_mm) / Do_mm) ** 3 / (1.0 - 0.3 ** 2) / 3.0   # [MPa]
+        t_ext_req = Do_mm * (3.0 * 0.101325 * (1.0 - 0.3 ** 2) / (2.0 * E_YOUNG_MPa)) ** (1.0 / 3.0) + CA_mm
+        ext = dict(P_ext_allow_MPa=round(P_ext_allow, 4), t_full_vacuum_unstiffened_mm=round(t_ext_req, 1),
+                   rings_required=bool(P_ext_allow < 0.101325))
+        print(f"  VACUUM SERVICE: unstiffened allowable external P = {P_ext_allow:.4f} MPa vs 0.1013 required"
+              f" -> {'stiffening rings (UG-29) or t >= %.1f mm needed' % t_ext_req if P_ext_allow < 0.101325 else 'OK'}")
+    print(f"  UG-27 shell: S={S_T:.0f} MPa, P={P_g:.3f} MPa g -> t_req={t_shell_req:.1f} mm, design={t_shell_des:.1f} mm (plate {t_nom} mm)")
+    print(f"  UG-32 head : t_req={t_head_req:.1f} mm, design={t_head_des:.1f} mm   MAWP={mawp*10:.2f} bar g   hydrotest={P_hydro*10:.2f} bar g")
+    print(f"  Volume={volume_m3:.1f} m3  steel mass~{mass_kg:,.0f} kg   material limit OK={temp_ok}")
+
+
+    LD = L_tan_m / D_inner_m                                    # [-] slenderness
+    print(f"  L/D = {LD:.2f}  ({'OK' if 1.5 <= LD <= 6.0 else 'outside 1.5-6 typical band: review layout/economics'})")
+    extra = dict(L_over_D=round(LD, 2))
+
+    APP_wall_mm = 6.0                                   # [mm] shell thickness shown in SuperChE
+    agree = abs(t_shell_des - APP_wall_mm) / APP_wall_mm < 0.01
+    print(f"  Agreement with SuperChE app wall ({APP_wall_mm} mm): {agree}")
+
+    # ---- thermal add-on: tube count from the e-NTU design area ----
+    hx_area_design_m2 = 819.8   # [m2] design heat-transfer area from the e-NTU sheet (Section 1)
+    hx_duty_MW        = 9.26    # [MW] heat duty
+    hx_U_eff_Wm2K     = 1000.0  # [W/m2/K] fouled overall U
+    hx_tube_od_mm     = 19.05   # [mm] tube outside diameter (3/4 in)
+    hx_tube_len_m     = 6.096   # [m] tube length (20 ft)
+    n_tubes = hx_area_design_m2 / (math.pi * hx_tube_od_mm / 1000.0 * hx_tube_len_m) if hx_area_design_m2 > 0 else 0   # [-]
+    print(f"  Tube bundle: ~{n_tubes:.0f} tubes of {hx_tube_od_mm} mm x {hx_tube_len_m} m for A={hx_area_design_m2:.1f} m2 (single shell equivalent)")
+    extra["n_tubes_est"] = round(n_tubes)
+    res = dict(tag=TAG, t_shell_mm=round(t_shell_des, 2), t_head_mm=round(t_head_des, 2),
+               mawp_bar_g=round(mawp * 10, 3), hydro_bar_g=round(P_hydro * 10, 3), mass_kg=round(mass_kg),
+               volume_m3=round(volume_m3, 2), agrees_with_app=bool(agree), **extra, **ext)
+    print("RESULT_JSON=" + json.dumps(res))
+
+if __name__ == "__main__":
+    main()
 ```
 
 ### `K-401` — Multi-Stage CO₂ Compressor
-- **Calculation Method:** Rotating Compression — Isentropic / Polytropic Shaft Power
-- **Governing Equations:** `W_s = (k/(k−1)) · (Z·R·T₁ / MW) · [(P₂/P₁)^((k−1)/k) − 1] / η_poly` ; `BHP = ṁ · W_s / η_mech   (API 617 / GPSA Sec. 13)`
-- **References:** Perry's Chemical Engineers' Handbook, 9th Ed., Ch. 10 (Transport & Storage of Fluids); GPSA Engineering Data Book, 14th Ed., Sec. 13 (Compressors); API 617 / API 618
+- **Calculation Method:** Polytropic compressor / blower power check
+- **Governing Equations:** `(n-1)/n = (k-1)/(k*eta_p)` ; `W = n*m*(P1/rho1)/((n-1)/n)*(r^((n-1)/n)-1)/eta_mech`
+- **References:** Perry's 9th Ed., Sec. 10; API 617 / 618; GPSA Data Book 14th Ed. Sec. 13
 - **Parameters:** Material `SS316L / 17-4PH` · Margin `10%` · CA `1.5 mm` · Weld Joint E `0.85`
 
 ```python
-# K-401 — Polytropic Compression Power Check
-W_shaft_kW = 450
-P1_bara, P2_bara = 44.1, 98
-k_gamma, eta_p = 1.28, 0.80
-head_ratio = (P2_bara / P1_bara) ** ((k_gamma - 1.0) / (k_gamma * eta_p)) - 1.0
-W_rated = W_shaft_kW * (1.0 + 10/100.0)
-print(f"K-401: PR={P2_bara/P1_bara:.2f}, HeadFactor={head_ratio:.3f}, Rated={W_rated:.1f} kWe")
+#!/usr/bin/env python3
+"""
+K-401 Multi-Stage CO2 Compressor - Polytropic compressor / blower power check
+=============================================================================
+Plant / case : DAC-TSA / NOMINAL     design hash: DC-A4FF6277
+Purpose      : Independent shaft-power estimate from HMB flow, suction density and pressure ratio.
+Method       :
+  - Polytropic head from suction conditions (P1/rho1 replaces Z*R*T/MW) with equal-ratio intercooled stages.
+  - Driver rating = shaft power x (1 + margin). Compare with the SuperChE power.
+Equations    :
+  (n-1)/n = (k-1)/(k*eta_p)
+  w_stage = (P1/rho1) * (1/((n-1)/n)) * (r_stage^((n-1)/n) - 1)   [J/kg]
+  W_shaft = n_stages * m_dot * w_stage / eta_mech
+References   :
+  [1] Perry's 9th Ed., Sec. 10 (Compressors) - polytropic compression
+  [2] API 617 (axial & centrifugal compressors) / API 618 (reciprocating)
+  [3] GPSA Engineering Data Book, 14th Ed., Sec. 13
+Assumptions / validity limits (engineer must confirm):
+  - Single gas with constant k; real-gas (Z) effects are partly captured through the HMB density but not through k.
+  - Intercooling returns gas to suction temperature; interstage pressure drop is neglected.
+  - Vacuum pumps / screw machines have lower eta_poly - lower the input accordingly.
+Run          : python3 <this_file>.py   (standard library only)
+Output       : human-readable table + one line "RESULT_JSON={...}" for automation.
+NOT ENGINEERING ADVICE: preliminary computer-generated estimate provided "as-is";
+a licensed Professional Engineer must independently verify calculations and code compliance.
+"""
+
+import json
+import math
+
+# ============================================================================
+# 1. INPUTS (edit these; every line: [unit] meaning)
+# ============================================================================
+TAG = "K-401"            # [-] equipment tag
+NAME = "Multi-Stage CO2 Compressor"   # [-] equipment description
+m_dot_kgs        = 1.180556  # [kg/s] compressed-gas mass flow (stream S-10)
+P_suction_bara   = 1.12      # [bara] suction pressure (HMB stream)
+P_discharge_bara = 85.0      # [bara] discharge pressure (HMB stream S-11)
+T_suction_C      = 38.0      # [degC] suction temperature
+rho_suction_kgm3 = 1.980429  # [kg/m3] suction density = P*MW/(Z*R*T)  (taken from HMB; MW/Z need not be known)
+k_gamma          = 1.28      # [-] isentropic exponent cp/cv (CO2 1.28, air/N2 1.40, CH4 1.31, H2 1.41, steam 1.30)
+eta_poly         = 0.78      # [-] polytropic efficiency of the compressor (centrifugal 0.76-0.82, screw 0.70-0.75)
+eta_mech         = 0.97      # [-] mechanical + gear efficiency
+n_stages         = 1.0       # [-] intercooled stages (parsed from the equipment name: 1)
+margin_pct       = 10.0      # [%] driver margin over normal shaft power (API 617: 10%)
+APP_power_kW     = 450.0     # [kW] shaft/electric power shown in SuperChE
+
+# ============================================================================
+# 2. RUN
+# ============================================================================
+
+def main():
+    if m_dot_kgs <= 0:
+        print("  No suction stream connected in the HMB: only inputs echoed; connect the unit to check power.")
+        print("RESULT_JSON=" + json.dumps(dict(tag=TAG, checked=False)))
+        return
+    r_total = P_discharge_bara / P_suction_bara                  # [-] overall pressure ratio
+    r_stage = r_total ** (1.0 / n_stages)                        # [-] equal pressure ratio per stage
+    n_exp = (k_gamma - 1.0) / (k_gamma * eta_poly)               # [-] polytropic exponent (n-1)/n
+    # polytropic work per stage (rho at suction: P/rho = Z*R*T/MW, no gas composition needed)
+    w_stage = (P_suction_bara * 1e5 / rho_suction_kgm3) / n_exp * (r_stage ** n_exp - 1.0)   # [J/kg]
+    W_gas_kW = n_stages * w_stage * m_dot_kgs / 1000.0           # [kW] power delivered to the gas (intercooled to T_suction)
+    W_shaft_kW = W_gas_kW / eta_mech                             # [kW] shaft power
+    W_driver_kW = W_shaft_kW * (1.0 + margin_pct / 100.0)        # [kW] driver rating
+    T_discharge_C = (T_suction_C + 273.15) * r_stage ** n_exp - 273.15   # [degC] per-stage discharge temperature
+    ratio = W_shaft_kW / APP_power_kW if APP_power_kW > 0 else float("nan")
+    print(f"{TAG} - {NAME}")
+    print(f"  PR={r_total:.2f} ({n_stages} stage(s), {r_stage:.2f}/stage)  head/stage={w_stage/1000:.1f} kJ/kg  T_dis/stage={T_discharge_C:.0f} degC")
+    print(f"  W_gas={W_gas_kW:.0f} kW  W_shaft={W_shaft_kW:.0f} kW  driver={W_driver_kW:.0f} kW  vs SuperChE {APP_power_kW:.0f} kW (ratio {ratio:.2f})")
+    print(f"  Cross-check verdict: {'consistent (+/-25%)' if 0.75 <= ratio <= 1.25 else 'DIFFERS >25% - review SuperChE power model or stage count'}")
+    print("RESULT_JSON=" + json.dumps(dict(tag=TAG, checked=True, pressure_ratio=round(r_total, 3), W_shaft_kW=round(W_shaft_kW, 1),
+                                          driver_kW=round(W_driver_kW, 1), ratio_to_app=round(ratio, 3), T_discharge_C=round(T_discharge_C, 1))))
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 ### `D-401` — Mol-Sieve CO₂ Dryer (<30 ppmv H₂O)
-- **Calculation Method:** Reactor / Adsorption Bed — Steady Sizing + Barton Index-1 DAE
-- **Governing Equations:** `V = F_A0 · ∫ dX / (−r_A)   (Steady-State)  |  f(ẋ, x, y, u, t) = 0, g(x, y, t) = 0 (Transient DAE)` ; `Ergun ΔP/L = 150·(1−ε)²/ε³·μv/d_p² + 1.75·(1−ε)/ε³·ρv²/d_p`
-- **References:** Levenspiel, Chemical Reaction Engineering, 3rd Ed. (1999); Ruthven, Principles of Adsorption & Adsorption Processes (1984); Barton, P.I., MIT Dynamic Simulation Lecture Notes (10.34/10.55)
-- **Parameters:** Material `SA-516 Gr.70 / 3A` · Margin `10%` · CA `3 mm` · Weld Joint E `0.85` · ASME Shell `56.5 mm`
+- **Calculation Method:** Reactor / bed shell (ASME VIII-1) + space time
+- **Governing Equations:** `t_shell = P*R/(S*E - 0.6*P) + CA` ; `t_head = P*D/(2*S*E - 0.2*P) + CA` ; `tau = V*eps/Q;  GHSV = Q/V`
+- **References:** ASME BPVC Section VIII Division 1, UG-27, UG-28, UG-32, UG-99 (2023); ASME BPVC Section II Part D, Table 1A/1B (allowable stress - screening values used here); Perry's Chemical Engineers' Handbook, 9th Ed., Sec. 10 & 18 (vessels / storage); Levenspiel, Chemical Reaction Engineering, 3rd Ed. (1999); Ruthven, Principles of Adsorption and Adsorption Processes (1984)
+- **Parameters:** Material `SA-516 Gr.70 / 3A` · Margin `10%` · CA `3 mm` · Weld Joint E `0.85` · ASME Shell `55.9 mm`
 
 ```python
-# D-401 — Reactor/Bed Volume & ASME UG-27 Shell Check
+#!/usr/bin/env python3
+"""
+D-401 Mol-Sieve CO2 Dryer (<30 ppmv H2O) - Reactor / bed shell (ASME VIII-1) + space time
+==============================================================================
+Plant / case : DAC-TSA / NOMINAL     design hash: DC-A4FF6277
+Purpose      : Wall thickness, MAWP, hydrotest, weight and application check for a pressure vessel.
+Method       :
+  - Gauge design pressure = absolute design pressure - 1.01325 bar.
+  - Shell and 2:1 head thickness from ASME VIII-1 with temperature-dependent allowable stress.
+  - MAWP, hydrotest pressure (1.3 x MAWP x S_amb/S_T), steel mass; vacuum screening (UG-28) when P < 1 bara.
+  - Application check: tau = V*eps/Q;  GHSV = Q/V
+Equations    :
+  t_shell = P*R/(S*E - 0.6*P) + CA      (UG-27(c)(1))
+  t_head  = P*D/(2*S*E - 0.2*P) + CA    (UG-32(d))
+  MAWP    = S*E*t/(R + 0.6*t)
+  tau = V*eps/Q;  GHSV = Q/V
+References   :
+  [1] ASME BPVC Section VIII Division 1, UG-27, UG-28, UG-32, UG-99 (2023)
+  [2] ASME BPVC Section II Part D, Table 1A/1B (allowable stress - screening values used here)
+  [3] Perry's Chemical Engineers' Handbook, 9th Ed., Sec. 10 & 18 (vessels / storage)
+  [4] Levenspiel, Chemical Reaction Engineering, 3rd Ed. (1999)
+  [5] Ruthven, Principles of Adsorption and Adsorption Processes (1984)
+Assumptions / validity limits (engineer must confirm):
+  - Stress table is a conservative screening approximation (+/-10%); replace with the exact ASME II-D value of the specified plate grade.
+  - Internal pressure only; nozzle reinforcement (UG-37), wind/seismic, supports and fatigue are NOT included (use PV Elite / COMPRESS).
+  - Vacuum screening assumes a long unstiffened cylinder (conservative); rings per UG-29 reduce the required thickness.
+Run          : python3 <this_file>.py   (standard library only)
+Output       : human-readable table + one line "RESULT_JSON={...}" for automation.
+NOT ENGINEERING ADVICE: preliminary computer-generated estimate provided "as-is";
+a licensed Professional Engineer must independently verify calculations and code compliance.
+"""
+
+import json
 import math
-D_m, H_m, P_MPa = 1.1, 4.8, 9.8
-V_m3 = (math.pi / 4.0) * D_m**2 * H_m * (1.0 + 10/100.0)
-t_req = (P_MPa * D_m * 500.0) / max(1.0, 138 * 0.85 - 0.6 * P_MPa) + 3
-print(f"D-401: V_des={V_m3:.2f} m3, Q=0 MWth, t_shell={t_req:.1f} mm")
+
+# ============================================================================
+# 1. INPUTS (edit these; every line: [unit] meaning)
+# ============================================================================
+TAG = "D-401"            # [-] equipment tag
+P_design_bara      = 98.0                 # [bara] design (absolute) pressure from SuperChE sizing
+P_operating_bara   = 84.0                 # [bara] normal operating absolute pressure
+T_design_C         = 65.0                 # [degC] design metal temperature
+D_inner_m          = 1.1                  # [m] shell inner diameter (3D model geometry)
+L_tan_m            = 4.8                  # [m] tangent-to-tangent length / height (3D model geometry)
+material           = "SA-516 Gr.70 / 3A"  # [-] shell material as specified in SuperChE
+material_class     = "CS"                 # [-] stress-table family: CS / SS / DUPLEX / NI
+T_MAX_MATERIAL_C   = 482.0                # [degC] upper temperature limit of the stress table
+E_joint            = 0.85                 # [-] weld joint efficiency (0.85 spot RT, 1.0 full RT)
+CA_mm              = 3.0                  # [mm] corrosion allowance
+margin_pct         = 10.0                 # [%] design margin applied to the required thickness
+T_MIN_PRACTICAL_mm = 6.0                  # [mm] practical minimum plate thickness (handling / fabrication)
+RHO_STEEL          = 7850.0               # [kg/m3] metal density (for weight estimate)
+P_ATM_bara         = 1.01325              # [bara] atmospheric pressure (gauge = absolute - atmospheric)
+E_YOUNG_MPa        = 195000.0             # [MPa] Young's modulus at ~100 degC (external-pressure screening)
+Q_inlet_m3h        = 7.0                  # [m3/h] volumetric feed to the unit (stream S-11)
+void_fraction      = 0.4                  # [-] packed-bed void fraction (typical 0.35-0.45); use 1.0 for an empty reactor
+S_TABLE = [(40, 138), (343, 138), (371, 134), (399, 120), (427, 102), (454, 83), (482, 64)]  # [(degC, MPa)] allowable stress vs T (ASME II-D screening; verify plate grade)
+
+# ============================================================================
+# 2. ASME FUNCTIONS
+# ============================================================================
+
+def interp(table, x):
+    """Linear interpolation in a sorted [(x, y), ...] table; clamped at both ends."""
+    if x <= table[0][0]:
+        return table[0][1]
+    for (x0, y0), (x1, y1) in zip(table, table[1:]):
+        if x <= x1:
+            return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    return table[-1][1]
+
+
+def shell_t_mm(P_MPa, R_mm, S_MPa, E, CA_mm):
+    """ASME VIII-1 UG-27(c)(1): cylindrical shell minimum thickness incl. corrosion allowance [mm]."""
+    return P_MPa * R_mm / (S_MPa * E - 0.6 * P_MPa) + CA_mm
+
+
+def head_t_mm(P_MPa, D_mm, S_MPa, E, CA_mm):
+    """ASME VIII-1 UG-32(d): 2:1 ellipsoidal head minimum thickness incl. corrosion allowance [mm]."""
+    return P_MPa * D_mm / (2.0 * S_MPa * E - 0.2 * P_MPa) + CA_mm
+
+
+def mawp_MPa(t_nom_mm, R_mm, S_MPa, E, CA_mm):
+    """Maximum allowable working pressure of the nominal (corroded) shell [MPa gauge]."""
+    t = t_nom_mm - CA_mm
+    return S_MPa * E * t / (R_mm + 0.6 * t)
+
+
+# ============================================================================
+# 3. RUN
+# ============================================================================
+def main():
+    print("D-401 - Mol-Sieve CO2 Dryer (<30 ppmv H2O)")
+
+    P_g = max(P_design_bara - P_ATM_bara, 0.0) * 0.1            # [MPa] design pressure, gauge
+    S_T = interp(S_TABLE, T_design_C)                           # [MPa] allowable stress at design T
+    S_amb = interp(S_TABLE, 20.0)                               # [MPa] allowable stress at hydrotest T
+    R_mm = D_inner_m * 500.0                                    # [mm] inside radius
+    t_shell_req = shell_t_mm(P_g, R_mm, S_T, E_joint, CA_mm)    # [mm] required incl. CA
+    t_head_req = head_t_mm(P_g, D_inner_m * 1000.0, S_T, E_joint, CA_mm)
+    t_shell_des = max(T_MIN_PRACTICAL_mm, t_shell_req * (1.0 + margin_pct / 100.0))   # [mm]
+    t_head_des = max(T_MIN_PRACTICAL_mm, t_head_req * (1.0 + margin_pct / 100.0))     # [mm]
+    t_nom = math.ceil(t_shell_des)                              # [mm] next whole millimetre of plate
+    mawp = mawp_MPa(t_nom, R_mm, S_T, E_joint, CA_mm)           # [MPa g]
+    P_hydro = 1.3 * max(P_g, mawp) * (S_amb / S_T)              # [MPa g] UG-99(b) hydrotest pressure
+    area_shell = math.pi * D_inner_m * L_tan_m                  # [m2]
+    area_heads = 2.0 * 1.084 * D_inner_m ** 2                   # [m2] two 2:1 ellipsoidal heads
+    mass_kg = RHO_STEEL * (area_shell * t_shell_des + area_heads * t_head_des) / 1000.0
+    volume_m3 = math.pi / 4.0 * D_inner_m ** 2 * L_tan_m        # [m3] cylindrical volume
+    temp_ok = T_design_C <= T_MAX_MATERIAL_C
+    vacuum = P_operating_bara < 1.0 or P_design_bara < 1.0
+    ext = {}
+    if vacuum:                                                  # UG-28 screening: long unstiffened cylinder, FS = 3
+        Do_mm = D_inner_m * 1000.0 + 2.0 * t_nom
+        P_ext_allow = 2.0 * E_YOUNG_MPa * ((t_nom - CA_mm) / Do_mm) ** 3 / (1.0 - 0.3 ** 2) / 3.0   # [MPa]
+        t_ext_req = Do_mm * (3.0 * 0.101325 * (1.0 - 0.3 ** 2) / (2.0 * E_YOUNG_MPa)) ** (1.0 / 3.0) + CA_mm
+        ext = dict(P_ext_allow_MPa=round(P_ext_allow, 4), t_full_vacuum_unstiffened_mm=round(t_ext_req, 1),
+                   rings_required=bool(P_ext_allow < 0.101325))
+        print(f"  VACUUM SERVICE: unstiffened allowable external P = {P_ext_allow:.4f} MPa vs 0.1013 required"
+              f" -> {'stiffening rings (UG-29) or t >= %.1f mm needed' % t_ext_req if P_ext_allow < 0.101325 else 'OK'}")
+    print(f"  UG-27 shell: S={S_T:.0f} MPa, P={P_g:.3f} MPa g -> t_req={t_shell_req:.1f} mm, design={t_shell_des:.1f} mm (plate {t_nom} mm)")
+    print(f"  UG-32 head : t_req={t_head_req:.1f} mm, design={t_head_des:.1f} mm   MAWP={mawp*10:.2f} bar g   hydrotest={P_hydro*10:.2f} bar g")
+    print(f"  Volume={volume_m3:.1f} m3  steel mass~{mass_kg:,.0f} kg   material limit OK={temp_ok}")
+
+
+    tau_min = volume_m3 * void_fraction / (Q_inlet_m3h / 60.0) if Q_inlet_m3h > 0 else float("nan")   # [min] space time
+    ghsv = Q_inlet_m3h / (volume_m3) if volume_m3 > 0 else float("nan")                                  # [1/h] bed volumes per hour
+    print(f"  Residence/space time={tau_min:.2f} min   GHSV={ghsv:.0f} 1/h   (dynamic behaviour: see Section 2 Barton DAE sheet)")
+    extra = dict(tau_min=round(tau_min, 3) if tau_min == tau_min else None, ghsv_1ph=round(ghsv, 1) if ghsv == ghsv else None)
+
+    APP_wall_mm = 55.9                                   # [mm] shell thickness shown in SuperChE
+    agree = abs(t_shell_des - APP_wall_mm) / APP_wall_mm < 0.01
+    print(f"  Agreement with SuperChE app wall ({APP_wall_mm} mm): {agree}")
+    res = dict(tag=TAG, t_shell_mm=round(t_shell_des, 2), t_head_mm=round(t_head_des, 2),
+               mawp_bar_g=round(mawp * 10, 3), hydro_bar_g=round(P_hydro * 10, 3), mass_kg=round(mass_kg),
+               volume_m3=round(volume_m3, 2), agrees_with_app=bool(agree), **extra, **ext)
+    print("RESULT_JSON=" + json.dumps(res))
+
+if __name__ == "__main__":
+    main()
 ```
 
 ### `P-401` — Dense-Phase CO₂ Export Pump (150b)
-- **Calculation Method:** Centrifugal Pump — Hydraulic Power & NPSHa Check
-- **Governing Equations:** `P_hyd = ρ · g · Q · H,   P_brake = P_hyd / η_pump` ; `NPSHa = (P_suc − P_vap)/(ρ·g) + z_s − h_f  ≥  NPSHr + 1.0 m`
-- **References:** Perry's Chemical Engineers' Handbook, 9th Ed., Ch. 10 (Pumps); API 610 / HI 9.6.1 NPSH Margin
-- **Parameters:** Material `Duplex 2205` · Margin `10%` · CA `3 mm` · Weld Joint E `0.85`
+- **Calculation Method:** Centrifugal pump - hydraulic & motor power
+- **Governing Equations:** `P_hyd = Q*dP` ; `P_brake = P_hyd/eta`
+- **References:** Perry's 9th Ed. Sec. 10; API 610; HI 9.6.1
+- **Parameters:** Material `Duplex 2205` · Margin `10%` · CA `1.5 mm` · Weld Joint E `0.85`
 
 ```python
-# P-401 — Pump Brake Power & Margin Check
-W_kW, P_disc_bara, eta = 66.7, 173, 0.72
-P_rated_kW = W_kW * (1.0 + 10/100.0)
-motor_kW = P_rated_kW / 0.94
-print(f"P-401: P_disc={P_disc_bara:.2f} bara, P_rated={P_rated_kW:.1f} kWe, Motor={motor_kW:.1f} kWe")
+#!/usr/bin/env python3
+"""
+P-401 Dense-Phase CO2 Export Pump (150b) - centrifugal pump hydraulic power
+===========================================================================
+Plant / case : DAC-TSA / NOMINAL     design hash: DC-A4FF6277
+Purpose      : Differential head, hydraulic/brake/motor power from HMB flow and pressures.
+Method       :
+  - Head from differential pressure; efficiency from a size trend; motor rating with margin.
+Equations    :
+  P_hyd = Q * dP
+  P_brake = P_hyd / eta
+  motor >= P_brake * (1 + margin)
+References   :
+  [1] Perry's 9th Ed., Sec. 10 (Pumps)
+  [2] API 610 / ISO 13709
+  [3] Hydraulic Institute ANSI/HI 9.6.1 (NPSH margin)
+Assumptions / validity limits (engineer must confirm):
+  - NPSHa is not evaluated (needs suction line losses and vapour pressure).
+  - Efficiency is a size trend, replace with the vendor curve at RFQ.
+Run          : python3 <this_file>.py   (standard library only)
+Output       : human-readable table + one line "RESULT_JSON={...}" for automation.
+NOT ENGINEERING ADVICE: preliminary computer-generated estimate provided "as-is";
+a licensed Professional Engineer must independently verify calculations and code compliance.
+"""
+
+import json
+import math
+
+# ============================================================================
+# 1. INPUTS (edit these; every line: [unit] meaning)
+# ============================================================================
+TAG = "P-401"            # [-] equipment tag
+Q_m3h            = 5.0    # [m3/h] pumped volumetric flow (stream S-13)
+rho_kgm3         = 834.0  # [kg/m3] liquid density from HMB (995 default)
+P_suction_bara   = 84.0   # [bara] suction pressure (HMB)
+P_discharge_bara = 150.0  # [bara] discharge pressure (HMB)
+eta_pump_min     = 0.45   # [-] lowest credible efficiency (small pumps)
+eta_motor        = 0.94   # [-] electric motor efficiency (IE3, > 75 kW)
+margin_pct       = 10.0   # [%] motor margin (API 610: 10-25% depending on rating)
+APP_power_kW     = 66.7   # [kW] power shown in SuperChE
+
+# ============================================================================
+# 2. RUN
+# ============================================================================
+
+def main():
+    if Q_m3h <= 0:
+        print("  No flow stream connected: only inputs echoed.")
+        print("RESULT_JSON=" + json.dumps(dict(tag=TAG, checked=False)))
+        return
+    Q = Q_m3h / 3600.0                                           # [m3/s]
+    dP_Pa = (P_discharge_bara - P_suction_bara) * 1e5            # [Pa] differential pressure
+    head_m = dP_Pa / (rho_kgm3 * 9.80665)                        # [m] differential head
+    P_hyd_kW = Q * dP_Pa / 1000.0                                # [kW] hydraulic power
+    # efficiency vs size (Hydraulic Institute style trend): eta rises with flow, 0.45 -> 0.82
+    eta = min(0.82, max(eta_pump_min, 0.45 + 0.07 * math.log10(max(1.0, Q_m3h))))   # [-]
+    P_brake_kW = P_hyd_kW / eta                                  # [kW] shaft power
+    P_motor_kW = P_brake_kW * (1.0 + margin_pct / 100.0)         # [kW] motor rating
+    P_elec_kW = P_brake_kW / eta_motor                           # [kW] electric draw
+    ratio = P_elec_kW / APP_power_kW if APP_power_kW > 0 else float("nan")
+    print(f"{TAG}: Q={Q_m3h:.1f} m3/h  dP={dP_Pa/1e5:.2f} bar  head={head_m:.0f} m  eta={eta:.2f}")
+    print(f"  P_hyd={P_hyd_kW:.1f} kW  P_brake={P_brake_kW:.1f} kW  motor>={P_motor_kW:.1f} kW  electric={P_elec_kW:.1f} kW vs SuperChE {APP_power_kW:.1f} kW (ratio {ratio:.2f})")
+    print(f"  Cross-check verdict: {'consistent (+/-25%)' if 0.75 <= ratio <= 1.25 else 'DIFFERS >25% - review'}")
+    print("RESULT_JSON=" + json.dumps(dict(tag=TAG, checked=True, head_m=round(head_m, 1), P_hyd_kW=round(P_hyd_kW, 2), P_elec_kW=round(P_elec_kW, 2), ratio_to_app=round(ratio, 3))))
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 ### `V-402` — CO₂ Export Surge Drum / Bullets
-- **Calculation Method:** Pressure Vessel / Utility Package — ASME Sec. VIII Div. 1 (UG-27)
-- **Governing Equations:** `t_shell = (P · R) / (S · E − 0.6 · P) + CA   (Cylindrical shell)` ; `t_head = (P · D) / (2 · S · E − 0.2 · P) + CA   (2:1 Ellipsoidal head)`
-- **References:** ASME BPVC Section VIII Division 1 (UG-27, UG-32); Perry's Chemical Engineers' Handbook, 9th Ed., Ch. 10 & Ch. 18
-- **Parameters:** Material `LTCS SA-333 Gr.6` · Margin `10%` · CA `3 mm` · Weld Joint E `0.85` · ASME Shell `110.1 mm`
+- **Calculation Method:** Pressure vessel shell, heads and MAWP (ASME VIII-1)
+- **Governing Equations:** `t_shell = P*R/(S*E - 0.6*P) + CA` ; `t_head = P*D/(2*S*E - 0.2*P) + CA`
+- **References:** ASME BPVC Section VIII Division 1, UG-27, UG-28, UG-32, UG-99 (2023); ASME BPVC Section II Part D, Table 1A/1B (allowable stress - screening values used here); Perry's Chemical Engineers' Handbook, 9th Ed., Sec. 10 & 18 (vessels / storage)
+- **Parameters:** Material `LTCS SA-333 Gr.6` · Margin `10%` · CA `3 mm` · Weld Joint E `0.85` · ASME Shell `109.4 mm`
 
 ```python
-# V-402 — Vessel / Tank Wall Thickness (ASME UG-27)
+#!/usr/bin/env python3
+"""
+V-402 CO2 Export Surge Drum / Bullets - Pressure vessel shell, heads and MAWP (ASME VIII-1)
+==============================================================================
+Plant / case : DAC-TSA / NOMINAL     design hash: DC-A4FF6277
+Purpose      : Wall thickness, MAWP, hydrotest, weight and application check for a pressure vessel.
+Method       :
+  - Gauge design pressure = absolute design pressure - 1.01325 bar.
+  - Shell and 2:1 head thickness from ASME VIII-1 with temperature-dependent allowable stress.
+  - MAWP, hydrotest pressure (1.3 x MAWP x S_amb/S_T), steel mass; vacuum screening (UG-28) when P < 1 bara.
+Equations    :
+  t_shell = P*R/(S*E - 0.6*P) + CA      (UG-27(c)(1))
+  t_head  = P*D/(2*S*E - 0.2*P) + CA    (UG-32(d))
+  MAWP    = S*E*t/(R + 0.6*t)
+References   :
+  [1] ASME BPVC Section VIII Division 1, UG-27, UG-28, UG-32, UG-99 (2023)
+  [2] ASME BPVC Section II Part D, Table 1A/1B (allowable stress - screening values used here)
+  [3] Perry's Chemical Engineers' Handbook, 9th Ed., Sec. 10 & 18 (vessels / storage)
+Assumptions / validity limits (engineer must confirm):
+  - Stress table is a conservative screening approximation (+/-10%); replace with the exact ASME II-D value of the specified plate grade.
+  - Internal pressure only; nozzle reinforcement (UG-37), wind/seismic, supports and fatigue are NOT included (use PV Elite / COMPRESS).
+  - Vacuum screening assumes a long unstiffened cylinder (conservative); rings per UG-29 reduce the required thickness.
+Run          : python3 <this_file>.py   (standard library only)
+Output       : human-readable table + one line "RESULT_JSON={...}" for automation.
+NOT ENGINEERING ADVICE: preliminary computer-generated estimate provided "as-is";
+a licensed Professional Engineer must independently verify calculations and code compliance.
+"""
+
+import json
 import math
-D_m, H_m, P_MPa = 1.2, 2.8, 17.3
-V_m3 = (math.pi / 4.0) * D_m**2 * H_m
-t_shell = (P_MPa * D_m * 500.0) / max(1.0, 138 * 0.85 - 0.6 * P_MPa) + 3
-t_des = max(6.0, t_shell * (1.0 + 10/100.0))
-print(f"V-402: V={V_m3:.2f} m3, t_shell={t_shell:.1f} mm, t_des={t_des:.1f} mm")
+
+# ============================================================================
+# 1. INPUTS (edit these; every line: [unit] meaning)
+# ============================================================================
+TAG = "V-402"            # [-] equipment tag
+P_design_bara      = 173.0               # [bara] design (absolute) pressure from SuperChE sizing
+P_operating_bara   = 150.0               # [bara] normal operating absolute pressure
+T_design_C         = 50.0                # [degC] design metal temperature
+D_inner_m          = 1.2                 # [m] shell inner diameter (3D model geometry)
+L_tan_m            = 2.8                 # [m] tangent-to-tangent length / height (3D model geometry)
+material           = "LTCS SA-333 Gr.6"  # [-] shell material as specified in SuperChE
+material_class     = "CS"                # [-] stress-table family: CS / SS / DUPLEX / NI
+T_MAX_MATERIAL_C   = 482.0               # [degC] upper temperature limit of the stress table
+E_joint            = 0.85                # [-] weld joint efficiency (0.85 spot RT, 1.0 full RT)
+CA_mm              = 3.0                 # [mm] corrosion allowance
+margin_pct         = 10.0                # [%] design margin applied to the required thickness
+T_MIN_PRACTICAL_mm = 6.0                 # [mm] practical minimum plate thickness (handling / fabrication)
+RHO_STEEL          = 7850.0              # [kg/m3] metal density (for weight estimate)
+P_ATM_bara         = 1.01325             # [bara] atmospheric pressure (gauge = absolute - atmospheric)
+E_YOUNG_MPa        = 195000.0            # [MPa] Young's modulus at ~100 degC (external-pressure screening)
+S_TABLE = [(40, 138), (343, 138), (371, 134), (399, 120), (427, 102), (454, 83), (482, 64)]  # [(degC, MPa)] allowable stress vs T (ASME II-D screening; verify plate grade)
+
+# ============================================================================
+# 2. ASME FUNCTIONS
+# ============================================================================
+
+def interp(table, x):
+    """Linear interpolation in a sorted [(x, y), ...] table; clamped at both ends."""
+    if x <= table[0][0]:
+        return table[0][1]
+    for (x0, y0), (x1, y1) in zip(table, table[1:]):
+        if x <= x1:
+            return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    return table[-1][1]
+
+
+def shell_t_mm(P_MPa, R_mm, S_MPa, E, CA_mm):
+    """ASME VIII-1 UG-27(c)(1): cylindrical shell minimum thickness incl. corrosion allowance [mm]."""
+    return P_MPa * R_mm / (S_MPa * E - 0.6 * P_MPa) + CA_mm
+
+
+def head_t_mm(P_MPa, D_mm, S_MPa, E, CA_mm):
+    """ASME VIII-1 UG-32(d): 2:1 ellipsoidal head minimum thickness incl. corrosion allowance [mm]."""
+    return P_MPa * D_mm / (2.0 * S_MPa * E - 0.2 * P_MPa) + CA_mm
+
+
+def mawp_MPa(t_nom_mm, R_mm, S_MPa, E, CA_mm):
+    """Maximum allowable working pressure of the nominal (corroded) shell [MPa gauge]."""
+    t = t_nom_mm - CA_mm
+    return S_MPa * E * t / (R_mm + 0.6 * t)
+
+
+# ============================================================================
+# 3. RUN
+# ============================================================================
+def main():
+    print("V-402 - CO2 Export Surge Drum / Bullets")
+
+    P_g = max(P_design_bara - P_ATM_bara, 0.0) * 0.1            # [MPa] design pressure, gauge
+    S_T = interp(S_TABLE, T_design_C)                           # [MPa] allowable stress at design T
+    S_amb = interp(S_TABLE, 20.0)                               # [MPa] allowable stress at hydrotest T
+    R_mm = D_inner_m * 500.0                                    # [mm] inside radius
+    t_shell_req = shell_t_mm(P_g, R_mm, S_T, E_joint, CA_mm)    # [mm] required incl. CA
+    t_head_req = head_t_mm(P_g, D_inner_m * 1000.0, S_T, E_joint, CA_mm)
+    t_shell_des = max(T_MIN_PRACTICAL_mm, t_shell_req * (1.0 + margin_pct / 100.0))   # [mm]
+    t_head_des = max(T_MIN_PRACTICAL_mm, t_head_req * (1.0 + margin_pct / 100.0))     # [mm]
+    t_nom = math.ceil(t_shell_des)                              # [mm] next whole millimetre of plate
+    mawp = mawp_MPa(t_nom, R_mm, S_T, E_joint, CA_mm)           # [MPa g]
+    P_hydro = 1.3 * max(P_g, mawp) * (S_amb / S_T)              # [MPa g] UG-99(b) hydrotest pressure
+    area_shell = math.pi * D_inner_m * L_tan_m                  # [m2]
+    area_heads = 2.0 * 1.084 * D_inner_m ** 2                   # [m2] two 2:1 ellipsoidal heads
+    mass_kg = RHO_STEEL * (area_shell * t_shell_des + area_heads * t_head_des) / 1000.0
+    volume_m3 = math.pi / 4.0 * D_inner_m ** 2 * L_tan_m        # [m3] cylindrical volume
+    temp_ok = T_design_C <= T_MAX_MATERIAL_C
+    vacuum = P_operating_bara < 1.0 or P_design_bara < 1.0
+    ext = {}
+    if vacuum:                                                  # UG-28 screening: long unstiffened cylinder, FS = 3
+        Do_mm = D_inner_m * 1000.0 + 2.0 * t_nom
+        P_ext_allow = 2.0 * E_YOUNG_MPa * ((t_nom - CA_mm) / Do_mm) ** 3 / (1.0 - 0.3 ** 2) / 3.0   # [MPa]
+        t_ext_req = Do_mm * (3.0 * 0.101325 * (1.0 - 0.3 ** 2) / (2.0 * E_YOUNG_MPa)) ** (1.0 / 3.0) + CA_mm
+        ext = dict(P_ext_allow_MPa=round(P_ext_allow, 4), t_full_vacuum_unstiffened_mm=round(t_ext_req, 1),
+                   rings_required=bool(P_ext_allow < 0.101325))
+        print(f"  VACUUM SERVICE: unstiffened allowable external P = {P_ext_allow:.4f} MPa vs 0.1013 required"
+              f" -> {'stiffening rings (UG-29) or t >= %.1f mm needed' % t_ext_req if P_ext_allow < 0.101325 else 'OK'}")
+    print(f"  UG-27 shell: S={S_T:.0f} MPa, P={P_g:.3f} MPa g -> t_req={t_shell_req:.1f} mm, design={t_shell_des:.1f} mm (plate {t_nom} mm)")
+    print(f"  UG-32 head : t_req={t_head_req:.1f} mm, design={t_head_des:.1f} mm   MAWP={mawp*10:.2f} bar g   hydrotest={P_hydro*10:.2f} bar g")
+    print(f"  Volume={volume_m3:.1f} m3  steel mass~{mass_kg:,.0f} kg   material limit OK={temp_ok}")
+
+
+    LD = L_tan_m / D_inner_m                                    # [-] slenderness
+    print(f"  L/D = {LD:.2f}  ({'OK' if 1.5 <= LD <= 6.0 else 'outside 1.5-6 typical band: review layout/economics'})")
+    extra = dict(L_over_D=round(LD, 2))
+
+    APP_wall_mm = 109.4                                   # [mm] shell thickness shown in SuperChE
+    agree = abs(t_shell_des - APP_wall_mm) / APP_wall_mm < 0.01
+    print(f"  Agreement with SuperChE app wall ({APP_wall_mm} mm): {agree}")
+    res = dict(tag=TAG, t_shell_mm=round(t_shell_des, 2), t_head_mm=round(t_head_des, 2),
+               mawp_bar_g=round(mawp * 10, 3), hydro_bar_g=round(P_hydro * 10, 3), mass_kg=round(mass_kg),
+               volume_m3=round(volume_m3, 2), agrees_with_app=bool(agree), **extra, **ext)
+    print("RESULT_JSON=" + json.dumps(res))
+
+if __name__ == "__main__":
+    main()
 ```
 
 ### `PSV-401` — CO₂ Train Safety Relief Valve
-- **Calculation Method:** Pressure Vessel / Utility Package — ASME Sec. VIII Div. 1 (UG-27)
-- **Governing Equations:** `t_shell = (P · R) / (S · E − 0.6 · P) + CA   (Cylindrical shell)` ; `t_head = (P · D) / (2 · S · E − 0.2 · P) + CA   (2:1 Ellipsoidal head)`
-- **References:** ASME BPVC Section VIII Division 1 (UG-27, UG-32); Perry's Chemical Engineers' Handbook, 9th Ed., Ch. 10 & Ch. 18
+- **Calculation Method:** Pressure relief valve orifice (API 520 gas/vapour, critical flow)
+- **Governing Equations:** `G = Kd*sqrt(k*rho1*P1*(2/(k+1))^((k+1)/(k-1)));   A = W / (G*Kb*Kc)`
+- **References:** API Std 520 Part I (10th Ed.) - Sizing, Selection, Installation; API Std 526 (Flanged Steel PRVs) - orifice areas; API Std 521 (Pressure-relieving and Depressuring Systems)
 - **Parameters:** Material `SS316L / Inconel` · Margin `10%` · CA `1.5 mm` · Weld Joint E `0.85`
 
 ```python
-# PSV-401 — Vessel / Tank Wall Thickness (ASME UG-27)
+#!/usr/bin/env python3
+"""
+PSV-401 CO2 Train Safety Relief Valve - Pressure relief valve orifice (API 520 gas/vapour, critical flow)
+==============================================================================
+Plant / case : DAC-TSA / NOMINAL     design hash: DC-A4FF6277
+Purpose      : Required effective orifice area and API 526 letter for the governing relief load.
+Method       :
+  - Choked-flow mass flux G = Kd*sqrt(k*rho1*P1*(2/(k+1))^((k+1)/(k-1))); A = W/(G*Kb*Kc).
+Equations    :
+  G = Kd*sqrt(k*rho1*P1*(2/(k+1))^((k+1)/(k-1)));   A = W / (G*Kb*Kc)
+References   :
+  [1] API Std 520 Part I (10th Ed.) - Sizing, Selection, Installation
+  [2] API Std 526 (Flanged Steel PRVs) - orifice areas
+  [3] API Std 521 (Pressure-relieving and Depressuring Systems)
+Assumptions / validity limits (engineer must confirm):
+  - Gas/vapour, critical (choked) flow; liquid, two-phase and fire-case wetted-area scenarios need their own sheets (API 520 Part I Sec. 5-6, API 521).
+  - Relief density is taken from the HMB relief stream or estimated from pressure; confirm with the governing scenario.
+  - Inlet/outlet line losses (3% rule) are not checked.
+Run          : python3 <this_file>.py   (standard library only)
+Output       : human-readable table + one line "RESULT_JSON={...}" for automation.
+NOT ENGINEERING ADVICE: preliminary computer-generated estimate provided "as-is";
+a licensed Professional Engineer must independently verify calculations and code compliance.
+"""
+
+import json
 import math
-D_m, H_m, P_MPa = 0.65, 1.4, 16.5
-V_m3 = (math.pi / 4.0) * D_m**2 * H_m
-t_shell = (P_MPa * D_m * 500.0) / max(1.0, 138 * 0.85 - 0.6 * P_MPa) + 1.5
-t_des = max(6.0, t_shell * (1.0 + 10/100.0))
-print(f"PSV-401: V={V_m3:.2f} m3, t_shell={t_shell:.1f} mm, t_des={t_des:.1f} mm")
+
+# ============================================================================
+# 1. INPUTS (edit these; every line: [unit] meaning)
+# ============================================================================
+TAG = "PSV-401"            # [-] equipment tag
+W_relief_kgs    = 0.0    # [kg/s] governing relief mass flow (SuperChE safety case)
+P_set_bara      = 165.0  # [bara] set pressure = vessel design pressure
+overpressure    = 0.1    # [-] allowable overpressure (10% single valve; 21% fire)
+rho_relief_kgm3 = 326.7  # [kg/m3] gas density at relieving conditions (HMB stream S-14)
+k_gamma         = 1.3    # [-] isentropic exponent of the relieving gas
+Kd              = 0.975  # [-] effective coefficient of discharge (gas, API 520)
+Kb              = 1.0    # [-] back-pressure correction (conventional valve, back pressure < 10% set)
+Kc              = 1.0    # [-] combination correction (1.0 without rupture disk)
+APP_orifice     = "E"    # [-] orifice letter selected in SuperChE
+
+# ============================================================================
+# 2. RUN
+# ============================================================================
+
+API526_MM2 = [("D", 71.0), ("E", 126.5), ("F", 198.1), ("G", 324.5), ("H", 506.5), ("J", 830.3), ("K", 1185.8),
+              ("L", 1840.6), ("M", 2322.6), ("N", 2800.0), ("P", 4116.1), ("Q", 7129.0), ("R", 10322.6), ("T", 16774.2)]   # [(letter, mm2)] API 526
+
+
+def main():
+    P1 = P_set_bara * (1.0 + overpressure) * 1e5                 # [Pa abs] relieving pressure
+    G = Kd * math.sqrt(k_gamma * rho_relief_kgm3 * P1 * (2.0 / (k_gamma + 1.0)) ** ((k_gamma + 1.0) / (k_gamma - 1.0)))   # [kg/m2/s]
+    A_mm2 = W_relief_kgs / (G * Kb * Kc) * 1e6                  # [mm2] required effective area
+    pick = next((l for l, a in API526_MM2 if a >= A_mm2), "multiple valves")
+    print(f"{TAG}: W={W_relief_kgs*3.6:.2f} t/h  P1={P1/1e5:.2f} bara  G={G:.0f} kg/m2/s  A_req={A_mm2:.0f} mm2 -> API 526 orifice {pick} (SuperChE: {APP_orifice})")
+    print("RESULT_JSON=" + json.dumps(dict(tag=TAG, A_req_mm2=round(A_mm2, 1), orifice=pick, app_orifice=APP_orifice)))
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 ### `CT-501` — Induced-Draft Cooling Tower
-- **Calculation Method:** Pressure Vessel / Utility Package — ASME Sec. VIII Div. 1 (UG-27)
-- **Governing Equations:** `t_shell = (P · R) / (S · E − 0.6 · P) + CA   (Cylindrical shell)` ; `t_head = (P · D) / (2 · S · E − 0.2 · P) + CA   (2:1 Ellipsoidal head)`
-- **References:** ASME BPVC Section VIII Division 1 (UG-27, UG-32); Perry's Chemical Engineers' Handbook, 9th Ed., Ch. 10 & Ch. 18
+- **Calculation Method:** Cooling tower water balance (range / approach / makeup)
+- **Governing Equations:** `E = Q / h_fg;  B = E / (COC - 1);  M = E + B + D_drift`
+- **References:** Perry's 9th Ed., Sec. 12 (Evaporative cooling); CTI ATC-105 / Cooling Technology Institute Handbook
 - **Parameters:** Material `FRP Structural` · Margin `10%` · CA `3 mm` · Weld Joint E `0.85`
 
 ```python
-# CT-501 — Vessel / Tank Wall Thickness (ASME UG-27)
+#!/usr/bin/env python3
+"""
+CT-501 Induced-Draft Cooling Tower - Cooling tower water balance (range / approach / makeup)
+==============================================================================
+Plant / case : DAC-TSA / NOMINAL     design hash: DC-A4FF6277
+Purpose      : Evaporation, blowdown and makeup for the heat rejected, and approach-to-wet-bulb sanity check.
+Method       :
+  - Q = m_cw * cp * range; evaporation from latent heat; blowdown from cycles of concentration.
+Equations    :
+  E = Q / h_fg;  B = E / (COC - 1);  M = E + B + D_drift
+References   :
+  [1] Perry's 9th Ed., Sec. 12 (Evaporative cooling)
+  [2] CTI ATC-105 / Cooling Technology Institute Handbook
+Assumptions / validity limits (engineer must confirm):
+  - Sensible heat transfer ignored (conservative: raises makeup slightly); drift loss 0.001% of circulation.
+  - Wet-bulb temperature is not in the model - approach is reported against the CW supply only.
+Run          : python3 <this_file>.py   (standard library only)
+Output       : human-readable table + one line "RESULT_JSON={...}" for automation.
+NOT ENGINEERING ADVICE: preliminary computer-generated estimate provided "as-is";
+a licensed Professional Engineer must independently verify calculations and code compliance.
+"""
+
+import json
 import math
-D_m, H_m, P_MPa = 4.5, 5.5, 0.15
-V_m3 = (math.pi / 4.0) * D_m**2 * H_m
-t_shell = (P_MPa * D_m * 500.0) / max(1.0, 138 * 0.85 - 0.6 * P_MPa) + 3
-t_des = max(6.0, t_shell * (1.0 + 10/100.0))
-print(f"CT-501: V={V_m3:.2f} m3, t_shell={t_shell:.1f} mm, t_des={t_des:.1f} mm")
+
+# ============================================================================
+# 1. INPUTS (edit these; every line: [unit] meaning)
+# ============================================================================
+TAG = "CT-501"            # [-] equipment tag
+Q_reject_MW   = 6.26     # [MW] heat rejected to atmosphere (SuperChE)
+m_cw_m3h      = 538.0    # [m3/h] circulating cooling-water flow (SuperChE KPI)
+rho_water     = 995.0    # [kg/m3] water density
+cp_water      = 4.18     # [kJ/kg/K] water specific heat
+h_fg          = 2430.0   # [kJ/kg] latent heat of vaporisation at ~30 degC
+COC           = 4.0      # [-] cycles of concentration (typically 3-6)
+drift_frac    = 0.00001  # [-] drift loss as fraction of circulation (modern eliminators 0.001%)
+T_cw_supply_C = 28.0     # [degC] cold-water temperature leaving the tower (design basis)
+
+# ============================================================================
+# 2. RUN
+# ============================================================================
+
+def main():
+    m_cw = m_cw_m3h * rho_water / 3600.0                         # [kg/s] circulation
+    rng = Q_reject_MW * 1000.0 / (m_cw * cp_water) if m_cw > 0 else float("nan")   # [K] cooling range
+    E = Q_reject_MW * 1000.0 / h_fg                              # [kg/s] evaporation
+    B = E / (COC - 1.0)                                          # [kg/s] blowdown
+    D = drift_frac * m_cw                                        # [kg/s] drift
+    M = E + B + D                                                # [kg/s] makeup
+    print(f"{TAG}: range={rng:.1f} K  evaporation={E*3.6:.1f} t/h  blowdown={B*3.6:.1f} t/h  makeup={M*3.6:.1f} t/h  ({100*M/m_cw:.2f}% of circulation)")
+    print(f"  Range plausibility (3-15 K typical): {'OK' if 3 <= rng <= 15 else 'REVIEW circulation or duty'}")
+    print("RESULT_JSON=" + json.dumps(dict(tag=TAG, range_K=round(rng, 2), makeup_th=round(M * 3.6, 2))))
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 ### `P-501` — CW Circulation Pump Skid
-- **Calculation Method:** Centrifugal Pump — Hydraulic Power & NPSHa Check
-- **Governing Equations:** `P_hyd = ρ · g · Q · H,   P_brake = P_hyd / η_pump` ; `NPSHa = (P_suc − P_vap)/(ρ·g) + z_s − h_f  ≥  NPSHr + 1.0 m`
-- **References:** Perry's Chemical Engineers' Handbook, 9th Ed., Ch. 10 (Pumps); API 610 / HI 9.6.1 NPSH Margin
+- **Calculation Method:** Centrifugal pump - hydraulic & motor power
+- **Governing Equations:** `P_hyd = Q*dP` ; `P_brake = P_hyd/eta`
+- **References:** Perry's 9th Ed. Sec. 10; API 610; HI 9.6.1
 - **Parameters:** Material `Cast Iron / SS Imp.` · Margin `10%` · CA `3 mm` · Weld Joint E `0.85`
 
 ```python
-# P-501 — Pump Brake Power & Margin Check
-W_kW, P_disc_bara, eta = 56.4, 6.5, 0.72
-P_rated_kW = W_kW * (1.0 + 10/100.0)
-motor_kW = P_rated_kW / 0.94
-print(f"P-501: P_disc={P_disc_bara:.2f} bara, P_rated={P_rated_kW:.1f} kWe, Motor={motor_kW:.1f} kWe")
+#!/usr/bin/env python3
+"""
+P-501 CW Circulation Pump Skid - centrifugal pump hydraulic power
+=================================================================
+Plant / case : DAC-TSA / NOMINAL     design hash: DC-A4FF6277
+Purpose      : Differential head, hydraulic/brake/motor power from HMB flow and pressures.
+Method       :
+  - Head from differential pressure; efficiency from a size trend; motor rating with margin.
+Equations    :
+  P_hyd = Q * dP
+  P_brake = P_hyd / eta
+  motor >= P_brake * (1 + margin)
+References   :
+  [1] Perry's 9th Ed., Sec. 10 (Pumps)
+  [2] API 610 / ISO 13709
+  [3] Hydraulic Institute ANSI/HI 9.6.1 (NPSH margin)
+Assumptions / validity limits (engineer must confirm):
+  - NPSHa is not evaluated (needs suction line losses and vapour pressure).
+  - Efficiency is a size trend, replace with the vendor curve at RFQ.
+Run          : python3 <this_file>.py   (standard library only)
+Output       : human-readable table + one line "RESULT_JSON={...}" for automation.
+NOT ENGINEERING ADVICE: preliminary computer-generated estimate provided "as-is";
+a licensed Professional Engineer must independently verify calculations and code compliance.
+"""
+
+import json
+import math
+
+# ============================================================================
+# 1. INPUTS (edit these; every line: [unit] meaning)
+# ============================================================================
+TAG = "P-501"            # [-] equipment tag
+Q_m3h            = 540.0     # [m3/h] pumped volumetric flow (stream S-20)
+rho_kgm3         = 996.7778  # [kg/m3] liquid density from HMB (995 default)
+P_suction_bara   = 1.0       # [bara] suction pressure (assumed)
+P_discharge_bara = 4.2       # [bara] discharge pressure (HMB)
+eta_pump_min     = 0.45      # [-] lowest credible efficiency (small pumps)
+eta_motor        = 0.94      # [-] electric motor efficiency (IE3, > 75 kW)
+margin_pct       = 10.0      # [%] motor margin (API 610: 10-25% depending on rating)
+APP_power_kW     = 56.4      # [kW] power shown in SuperChE
+
+# ============================================================================
+# 2. RUN
+# ============================================================================
+
+def main():
+    if Q_m3h <= 0:
+        print("  No flow stream connected: only inputs echoed.")
+        print("RESULT_JSON=" + json.dumps(dict(tag=TAG, checked=False)))
+        return
+    Q = Q_m3h / 3600.0                                           # [m3/s]
+    dP_Pa = (P_discharge_bara - P_suction_bara) * 1e5            # [Pa] differential pressure
+    head_m = dP_Pa / (rho_kgm3 * 9.80665)                        # [m] differential head
+    P_hyd_kW = Q * dP_Pa / 1000.0                                # [kW] hydraulic power
+    # efficiency vs size (Hydraulic Institute style trend): eta rises with flow, 0.45 -> 0.82
+    eta = min(0.82, max(eta_pump_min, 0.45 + 0.07 * math.log10(max(1.0, Q_m3h))))   # [-]
+    P_brake_kW = P_hyd_kW / eta                                  # [kW] shaft power
+    P_motor_kW = P_brake_kW * (1.0 + margin_pct / 100.0)         # [kW] motor rating
+    P_elec_kW = P_brake_kW / eta_motor                           # [kW] electric draw
+    ratio = P_elec_kW / APP_power_kW if APP_power_kW > 0 else float("nan")
+    print(f"{TAG}: Q={Q_m3h:.1f} m3/h  dP={dP_Pa/1e5:.2f} bar  head={head_m:.0f} m  eta={eta:.2f}")
+    print(f"  P_hyd={P_hyd_kW:.1f} kW  P_brake={P_brake_kW:.1f} kW  motor>={P_motor_kW:.1f} kW  electric={P_elec_kW:.1f} kW vs SuperChE {APP_power_kW:.1f} kW (ratio {ratio:.2f})")
+    print(f"  Cross-check verdict: {'consistent (+/-25%)' if 0.75 <= ratio <= 1.25 else 'DIFFERS >25% - review'}")
+    print("RESULT_JSON=" + json.dumps(dict(tag=TAG, checked=True, head_m=round(head_m, 1), P_hyd_kW=round(P_hyd_kW, 2), P_elec_kW=round(P_elec_kW, 2), ratio_to_app=round(ratio, 3))))
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 ### `TK-601` — Atmospheric Water Harvest Tank
-- **Calculation Method:** Pressure Vessel / Utility Package — ASME Sec. VIII Div. 1 (UG-27)
-- **Governing Equations:** `t_shell = (P · R) / (S · E − 0.6 · P) + CA   (Cylindrical shell)` ; `t_head = (P · D) / (2 · S · E − 0.2 · P) + CA   (2:1 Ellipsoidal head)`
-- **References:** ASME BPVC Section VIII Division 1 (UG-27, UG-32); Perry's Chemical Engineers' Handbook, 9th Ed., Ch. 10 & Ch. 18
-- **Parameters:** Material `SS304L` · Margin `10%` · CA `3 mm` · Weld Joint E `0.85` · ASME Shell `6 mm`
+- **Calculation Method:** Storage tank / vessel shell (ASME VIII-1 or API 650)
+- **Governing Equations:** `t_shell = P*R/(S*E - 0.6*P) + CA` ; `t_head = P*D/(2*S*E - 0.2*P) + CA`
+- **References:** ASME BPVC Section VIII Division 1, UG-27, UG-28, UG-32, UG-99 (2023); ASME BPVC Section II Part D, Table 1A/1B (allowable stress - screening values used here); Perry's Chemical Engineers' Handbook, 9th Ed., Sec. 10 & 18 (vessels / storage)
+- **Parameters:** Material `SS304L` · Margin `10%` · CA `1.5 mm` · Weld Joint E `0.85` · ASME Shell `6 mm`
 
 ```python
-# TK-601 — Vessel / Tank Wall Thickness (ASME UG-27)
+#!/usr/bin/env python3
+"""
+TK-601 Atmospheric Water Harvest Tank - Storage tank / vessel shell (ASME VIII-1 or API 650)
+==============================================================================
+Plant / case : DAC-TSA / NOMINAL     design hash: DC-A4FF6277
+Purpose      : Wall thickness, MAWP, hydrotest, weight and application check for a pressure vessel.
+Method       :
+  - Gauge design pressure = absolute design pressure - 1.01325 bar.
+  - Shell and 2:1 head thickness from ASME VIII-1 with temperature-dependent allowable stress.
+  - MAWP, hydrotest pressure (1.3 x MAWP x S_amb/S_T), steel mass; vacuum screening (UG-28) when P < 1 bara.
+Equations    :
+  t_shell = P*R/(S*E - 0.6*P) + CA      (UG-27(c)(1))
+  t_head  = P*D/(2*S*E - 0.2*P) + CA    (UG-32(d))
+  MAWP    = S*E*t/(R + 0.6*t)
+References   :
+  [1] ASME BPVC Section VIII Division 1, UG-27, UG-28, UG-32, UG-99 (2023)
+  [2] ASME BPVC Section II Part D, Table 1A/1B (allowable stress - screening values used here)
+  [3] Perry's Chemical Engineers' Handbook, 9th Ed., Sec. 10 & 18 (vessels / storage)
+Assumptions / validity limits (engineer must confirm):
+  - Stress table is a conservative screening approximation (+/-10%); replace with the exact ASME II-D value of the specified plate grade.
+  - Internal pressure only; nozzle reinforcement (UG-37), wind/seismic, supports and fatigue are NOT included (use PV Elite / COMPRESS).
+  - Vacuum screening assumes a long unstiffened cylinder (conservative); rings per UG-29 reduce the required thickness.
+Run          : python3 <this_file>.py   (standard library only)
+Output       : human-readable table + one line "RESULT_JSON={...}" for automation.
+NOT ENGINEERING ADVICE: preliminary computer-generated estimate provided "as-is";
+a licensed Professional Engineer must independently verify calculations and code compliance.
+"""
+
+import json
 import math
-D_m, H_m, P_MPa = 3.2, 4.8, 0.15
-V_m3 = (math.pi / 4.0) * D_m**2 * H_m
-t_shell = (P_MPa * D_m * 500.0) / max(1.0, 138 * 0.85 - 0.6 * P_MPa) + 3
-t_des = max(6.0, t_shell * (1.0 + 10/100.0))
-print(f"TK-601: V={V_m3:.2f} m3, t_shell={t_shell:.1f} mm, t_des={t_des:.1f} mm")
+
+# ============================================================================
+# 1. INPUTS (edit these; every line: [unit] meaning)
+# ============================================================================
+TAG = "TK-601"            # [-] equipment tag
+P_design_bara      = 1.5       # [bara] design (absolute) pressure from SuperChE sizing
+P_operating_bara   = 1.05      # [bara] normal operating absolute pressure
+T_design_C         = 60.0      # [degC] design metal temperature
+D_inner_m          = 3.2       # [m] shell inner diameter (3D model geometry)
+L_tan_m            = 4.8       # [m] tangent-to-tangent length / height (3D model geometry)
+material           = "SS304L"  # [-] shell material as specified in SuperChE
+material_class     = "SS"      # [-] stress-table family: CS / SS / DUPLEX / NI
+T_MAX_MATERIAL_C   = 427.0     # [degC] upper temperature limit of the stress table
+E_joint            = 0.85      # [-] weld joint efficiency (0.85 spot RT, 1.0 full RT)
+CA_mm              = 1.5       # [mm] corrosion allowance
+margin_pct         = 10.0      # [%] design margin applied to the required thickness
+T_MIN_PRACTICAL_mm = 6.0       # [mm] practical minimum plate thickness (handling / fabrication)
+RHO_STEEL          = 8000.0    # [kg/m3] metal density (for weight estimate)
+P_ATM_bara         = 1.01325   # [bara] atmospheric pressure (gauge = absolute - atmospheric)
+E_YOUNG_MPa        = 193000.0  # [MPa] Young's modulus at ~100 degC (external-pressure screening)
+S_TABLE = [(40, 115), (150, 98), (200, 91), (260, 86), (316, 82), (371, 79), (427, 77)]  # [(degC, MPa)] allowable stress vs T (ASME II-D screening; verify plate grade)
+
+# ============================================================================
+# 2. ASME FUNCTIONS
+# ============================================================================
+
+def interp(table, x):
+    """Linear interpolation in a sorted [(x, y), ...] table; clamped at both ends."""
+    if x <= table[0][0]:
+        return table[0][1]
+    for (x0, y0), (x1, y1) in zip(table, table[1:]):
+        if x <= x1:
+            return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    return table[-1][1]
+
+
+def shell_t_mm(P_MPa, R_mm, S_MPa, E, CA_mm):
+    """ASME VIII-1 UG-27(c)(1): cylindrical shell minimum thickness incl. corrosion allowance [mm]."""
+    return P_MPa * R_mm / (S_MPa * E - 0.6 * P_MPa) + CA_mm
+
+
+def head_t_mm(P_MPa, D_mm, S_MPa, E, CA_mm):
+    """ASME VIII-1 UG-32(d): 2:1 ellipsoidal head minimum thickness incl. corrosion allowance [mm]."""
+    return P_MPa * D_mm / (2.0 * S_MPa * E - 0.2 * P_MPa) + CA_mm
+
+
+def mawp_MPa(t_nom_mm, R_mm, S_MPa, E, CA_mm):
+    """Maximum allowable working pressure of the nominal (corroded) shell [MPa gauge]."""
+    t = t_nom_mm - CA_mm
+    return S_MPa * E * t / (R_mm + 0.6 * t)
+
+
+# ============================================================================
+# 3. RUN
+# ============================================================================
+def main():
+    print("TK-601 - Atmospheric Water Harvest Tank")
+
+    P_g = max(P_design_bara - P_ATM_bara, 0.0) * 0.1            # [MPa] design pressure, gauge
+    S_T = interp(S_TABLE, T_design_C)                           # [MPa] allowable stress at design T
+    S_amb = interp(S_TABLE, 20.0)                               # [MPa] allowable stress at hydrotest T
+    R_mm = D_inner_m * 500.0                                    # [mm] inside radius
+    t_shell_req = shell_t_mm(P_g, R_mm, S_T, E_joint, CA_mm)    # [mm] required incl. CA
+    t_head_req = head_t_mm(P_g, D_inner_m * 1000.0, S_T, E_joint, CA_mm)
+    t_shell_des = max(T_MIN_PRACTICAL_mm, t_shell_req * (1.0 + margin_pct / 100.0))   # [mm]
+    t_head_des = max(T_MIN_PRACTICAL_mm, t_head_req * (1.0 + margin_pct / 100.0))     # [mm]
+    t_nom = math.ceil(t_shell_des)                              # [mm] next whole millimetre of plate
+    mawp = mawp_MPa(t_nom, R_mm, S_T, E_joint, CA_mm)           # [MPa g]
+    P_hydro = 1.3 * max(P_g, mawp) * (S_amb / S_T)              # [MPa g] UG-99(b) hydrotest pressure
+    area_shell = math.pi * D_inner_m * L_tan_m                  # [m2]
+    area_heads = 2.0 * 1.084 * D_inner_m ** 2                   # [m2] two 2:1 ellipsoidal heads
+    mass_kg = RHO_STEEL * (area_shell * t_shell_des + area_heads * t_head_des) / 1000.0
+    volume_m3 = math.pi / 4.0 * D_inner_m ** 2 * L_tan_m        # [m3] cylindrical volume
+    temp_ok = T_design_C <= T_MAX_MATERIAL_C
+    vacuum = P_operating_bara < 1.0 or P_design_bara < 1.0
+    ext = {}
+    if vacuum:                                                  # UG-28 screening: long unstiffened cylinder, FS = 3
+        Do_mm = D_inner_m * 1000.0 + 2.0 * t_nom
+        P_ext_allow = 2.0 * E_YOUNG_MPa * ((t_nom - CA_mm) / Do_mm) ** 3 / (1.0 - 0.3 ** 2) / 3.0   # [MPa]
+        t_ext_req = Do_mm * (3.0 * 0.101325 * (1.0 - 0.3 ** 2) / (2.0 * E_YOUNG_MPa)) ** (1.0 / 3.0) + CA_mm
+        ext = dict(P_ext_allow_MPa=round(P_ext_allow, 4), t_full_vacuum_unstiffened_mm=round(t_ext_req, 1),
+                   rings_required=bool(P_ext_allow < 0.101325))
+        print(f"  VACUUM SERVICE: unstiffened allowable external P = {P_ext_allow:.4f} MPa vs 0.1013 required"
+              f" -> {'stiffening rings (UG-29) or t >= %.1f mm needed' % t_ext_req if P_ext_allow < 0.101325 else 'OK'}")
+    print(f"  UG-27 shell: S={S_T:.0f} MPa, P={P_g:.3f} MPa g -> t_req={t_shell_req:.1f} mm, design={t_shell_des:.1f} mm (plate {t_nom} mm)")
+    print(f"  UG-32 head : t_req={t_head_req:.1f} mm, design={t_head_des:.1f} mm   MAWP={mawp*10:.2f} bar g   hydrotest={P_hydro*10:.2f} bar g")
+    print(f"  Volume={volume_m3:.1f} m3  steel mass~{mass_kg:,.0f} kg   material limit OK={temp_ok}")
+
+
+    LD = L_tan_m / D_inner_m                                    # [-] slenderness
+    print(f"  L/D = {LD:.2f}  ({'OK' if 1.5 <= LD <= 6.0 else 'outside 1.5-6 typical band: review layout/economics'})")
+    extra = dict(L_over_D=round(LD, 2))
+
+    APP_wall_mm = 6.0                                   # [mm] shell thickness shown in SuperChE
+    agree = abs(t_shell_des - APP_wall_mm) / APP_wall_mm < 0.01
+    print(f"  Agreement with SuperChE app wall ({APP_wall_mm} mm): {agree}")
+    res = dict(tag=TAG, t_shell_mm=round(t_shell_des, 2), t_head_mm=round(t_head_des, 2),
+               mawp_bar_g=round(mawp * 10, 3), hydro_bar_g=round(P_hydro * 10, 3), mass_kg=round(mass_kg),
+               volume_m3=round(volume_m3, 2), agrees_with_app=bool(agree), **extra, **ext)
+    print("RESULT_JSON=" + json.dumps(res))
+
+if __name__ == "__main__":
+    main()
 ```
 
 ### `V-601` — N₂ Purge & Oxidation Guard Skid
-- **Calculation Method:** Pressure Vessel / Utility Package — ASME Sec. VIII Div. 1 (UG-27)
-- **Governing Equations:** `t_shell = (P · R) / (S · E − 0.6 · P) + CA   (Cylindrical shell)` ; `t_head = (P · D) / (2 · S · E − 0.2 · P) + CA   (2:1 Ellipsoidal head)`
-- **References:** ASME BPVC Section VIII Division 1 (UG-27, UG-32); Perry's Chemical Engineers' Handbook, 9th Ed., Ch. 10 & Ch. 18
-- **Parameters:** Material `SA-516 Gr.70 CS` · Margin `10%` · CA `3 mm` · Weld Joint E `0.85` · ASME Shell `11.2 mm`
+- **Calculation Method:** Pressure vessel shell, heads and MAWP (ASME VIII-1)
+- **Governing Equations:** `t_shell = P*R/(S*E - 0.6*P) + CA` ; `t_head = P*D/(2*S*E - 0.2*P) + CA`
+- **References:** ASME BPVC Section VIII Division 1, UG-27, UG-28, UG-32, UG-99 (2023); ASME BPVC Section II Part D, Table 1A/1B (allowable stress - screening values used here); Perry's Chemical Engineers' Handbook, 9th Ed., Sec. 10 & 18 (vessels / storage)
+- **Parameters:** Material `SA-516 Gr.70 CS` · Margin `10%` · CA `3 mm` · Weld Joint E `0.85` · ASME Shell `10.6 mm`
 
 ```python
-# V-601 — Vessel / Tank Wall Thickness (ASME UG-27)
+#!/usr/bin/env python3
+"""
+V-601 N2 Purge & Oxidation Guard Skid - Pressure vessel shell, heads and MAWP (ASME VIII-1)
+==============================================================================
+Plant / case : DAC-TSA / NOMINAL     design hash: DC-A4FF6277
+Purpose      : Wall thickness, MAWP, hydrotest, weight and application check for a pressure vessel.
+Method       :
+  - Gauge design pressure = absolute design pressure - 1.01325 bar.
+  - Shell and 2:1 head thickness from ASME VIII-1 with temperature-dependent allowable stress.
+  - MAWP, hydrotest pressure (1.3 x MAWP x S_amb/S_T), steel mass; vacuum screening (UG-28) when P < 1 bara.
+Equations    :
+  t_shell = P*R/(S*E - 0.6*P) + CA      (UG-27(c)(1))
+  t_head  = P*D/(2*S*E - 0.2*P) + CA    (UG-32(d))
+  MAWP    = S*E*t/(R + 0.6*t)
+References   :
+  [1] ASME BPVC Section VIII Division 1, UG-27, UG-28, UG-32, UG-99 (2023)
+  [2] ASME BPVC Section II Part D, Table 1A/1B (allowable stress - screening values used here)
+  [3] Perry's Chemical Engineers' Handbook, 9th Ed., Sec. 10 & 18 (vessels / storage)
+Assumptions / validity limits (engineer must confirm):
+  - Stress table is a conservative screening approximation (+/-10%); replace with the exact ASME II-D value of the specified plate grade.
+  - Internal pressure only; nozzle reinforcement (UG-37), wind/seismic, supports and fatigue are NOT included (use PV Elite / COMPRESS).
+  - Vacuum screening assumes a long unstiffened cylinder (conservative); rings per UG-29 reduce the required thickness.
+Run          : python3 <this_file>.py   (standard library only)
+Output       : human-readable table + one line "RESULT_JSON={...}" for automation.
+NOT ENGINEERING ADVICE: preliminary computer-generated estimate provided "as-is";
+a licensed Professional Engineer must independently verify calculations and code compliance.
+"""
+
+import json
 import math
-D_m, H_m, P_MPa = 1.4, 3.8, 1.2
-V_m3 = (math.pi / 4.0) * D_m**2 * H_m
-t_shell = (P_MPa * D_m * 500.0) / max(1.0, 138 * 0.85 - 0.6 * P_MPa) + 3
-t_des = max(6.0, t_shell * (1.0 + 10/100.0))
-print(f"V-601: V={V_m3:.2f} m3, t_shell={t_shell:.1f} mm, t_des={t_des:.1f} mm")
+
+# ============================================================================
+# 1. INPUTS (edit these; every line: [unit] meaning)
+# ============================================================================
+TAG = "V-601"            # [-] equipment tag
+P_design_bara      = 12.0               # [bara] design (absolute) pressure from SuperChE sizing
+P_operating_bara   = 8.5                # [bara] normal operating absolute pressure
+T_design_C         = 50.0               # [degC] design metal temperature
+D_inner_m          = 1.4                # [m] shell inner diameter (3D model geometry)
+L_tan_m            = 3.8                # [m] tangent-to-tangent length / height (3D model geometry)
+material           = "SA-516 Gr.70 CS"  # [-] shell material as specified in SuperChE
+material_class     = "CS"               # [-] stress-table family: CS / SS / DUPLEX / NI
+T_MAX_MATERIAL_C   = 482.0              # [degC] upper temperature limit of the stress table
+E_joint            = 0.85               # [-] weld joint efficiency (0.85 spot RT, 1.0 full RT)
+CA_mm              = 3.0                # [mm] corrosion allowance
+margin_pct         = 10.0               # [%] design margin applied to the required thickness
+T_MIN_PRACTICAL_mm = 6.0                # [mm] practical minimum plate thickness (handling / fabrication)
+RHO_STEEL          = 7850.0             # [kg/m3] metal density (for weight estimate)
+P_ATM_bara         = 1.01325            # [bara] atmospheric pressure (gauge = absolute - atmospheric)
+E_YOUNG_MPa        = 195000.0           # [MPa] Young's modulus at ~100 degC (external-pressure screening)
+S_TABLE = [(40, 138), (343, 138), (371, 134), (399, 120), (427, 102), (454, 83), (482, 64)]  # [(degC, MPa)] allowable stress vs T (ASME II-D screening; verify plate grade)
+
+# ============================================================================
+# 2. ASME FUNCTIONS
+# ============================================================================
+
+def interp(table, x):
+    """Linear interpolation in a sorted [(x, y), ...] table; clamped at both ends."""
+    if x <= table[0][0]:
+        return table[0][1]
+    for (x0, y0), (x1, y1) in zip(table, table[1:]):
+        if x <= x1:
+            return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    return table[-1][1]
+
+
+def shell_t_mm(P_MPa, R_mm, S_MPa, E, CA_mm):
+    """ASME VIII-1 UG-27(c)(1): cylindrical shell minimum thickness incl. corrosion allowance [mm]."""
+    return P_MPa * R_mm / (S_MPa * E - 0.6 * P_MPa) + CA_mm
+
+
+def head_t_mm(P_MPa, D_mm, S_MPa, E, CA_mm):
+    """ASME VIII-1 UG-32(d): 2:1 ellipsoidal head minimum thickness incl. corrosion allowance [mm]."""
+    return P_MPa * D_mm / (2.0 * S_MPa * E - 0.2 * P_MPa) + CA_mm
+
+
+def mawp_MPa(t_nom_mm, R_mm, S_MPa, E, CA_mm):
+    """Maximum allowable working pressure of the nominal (corroded) shell [MPa gauge]."""
+    t = t_nom_mm - CA_mm
+    return S_MPa * E * t / (R_mm + 0.6 * t)
+
+
+# ============================================================================
+# 3. RUN
+# ============================================================================
+def main():
+    print("V-601 - N2 Purge & Oxidation Guard Skid")
+
+    P_g = max(P_design_bara - P_ATM_bara, 0.0) * 0.1            # [MPa] design pressure, gauge
+    S_T = interp(S_TABLE, T_design_C)                           # [MPa] allowable stress at design T
+    S_amb = interp(S_TABLE, 20.0)                               # [MPa] allowable stress at hydrotest T
+    R_mm = D_inner_m * 500.0                                    # [mm] inside radius
+    t_shell_req = shell_t_mm(P_g, R_mm, S_T, E_joint, CA_mm)    # [mm] required incl. CA
+    t_head_req = head_t_mm(P_g, D_inner_m * 1000.0, S_T, E_joint, CA_mm)
+    t_shell_des = max(T_MIN_PRACTICAL_mm, t_shell_req * (1.0 + margin_pct / 100.0))   # [mm]
+    t_head_des = max(T_MIN_PRACTICAL_mm, t_head_req * (1.0 + margin_pct / 100.0))     # [mm]
+    t_nom = math.ceil(t_shell_des)                              # [mm] next whole millimetre of plate
+    mawp = mawp_MPa(t_nom, R_mm, S_T, E_joint, CA_mm)           # [MPa g]
+    P_hydro = 1.3 * max(P_g, mawp) * (S_amb / S_T)              # [MPa g] UG-99(b) hydrotest pressure
+    area_shell = math.pi * D_inner_m * L_tan_m                  # [m2]
+    area_heads = 2.0 * 1.084 * D_inner_m ** 2                   # [m2] two 2:1 ellipsoidal heads
+    mass_kg = RHO_STEEL * (area_shell * t_shell_des + area_heads * t_head_des) / 1000.0
+    volume_m3 = math.pi / 4.0 * D_inner_m ** 2 * L_tan_m        # [m3] cylindrical volume
+    temp_ok = T_design_C <= T_MAX_MATERIAL_C
+    vacuum = P_operating_bara < 1.0 or P_design_bara < 1.0
+    ext = {}
+    if vacuum:                                                  # UG-28 screening: long unstiffened cylinder, FS = 3
+        Do_mm = D_inner_m * 1000.0 + 2.0 * t_nom
+        P_ext_allow = 2.0 * E_YOUNG_MPa * ((t_nom - CA_mm) / Do_mm) ** 3 / (1.0 - 0.3 ** 2) / 3.0   # [MPa]
+        t_ext_req = Do_mm * (3.0 * 0.101325 * (1.0 - 0.3 ** 2) / (2.0 * E_YOUNG_MPa)) ** (1.0 / 3.0) + CA_mm
+        ext = dict(P_ext_allow_MPa=round(P_ext_allow, 4), t_full_vacuum_unstiffened_mm=round(t_ext_req, 1),
+                   rings_required=bool(P_ext_allow < 0.101325))
+        print(f"  VACUUM SERVICE: unstiffened allowable external P = {P_ext_allow:.4f} MPa vs 0.1013 required"
+              f" -> {'stiffening rings (UG-29) or t >= %.1f mm needed' % t_ext_req if P_ext_allow < 0.101325 else 'OK'}")
+    print(f"  UG-27 shell: S={S_T:.0f} MPa, P={P_g:.3f} MPa g -> t_req={t_shell_req:.1f} mm, design={t_shell_des:.1f} mm (plate {t_nom} mm)")
+    print(f"  UG-32 head : t_req={t_head_req:.1f} mm, design={t_head_des:.1f} mm   MAWP={mawp*10:.2f} bar g   hydrotest={P_hydro*10:.2f} bar g")
+    print(f"  Volume={volume_m3:.1f} m3  steel mass~{mass_kg:,.0f} kg   material limit OK={temp_ok}")
+
+
+    LD = L_tan_m / D_inner_m                                    # [-] slenderness
+    print(f"  L/D = {LD:.2f}  ({'OK' if 1.5 <= LD <= 6.0 else 'outside 1.5-6 typical band: review layout/economics'})")
+    extra = dict(L_over_D=round(LD, 2))
+
+    APP_wall_mm = 10.6                                   # [mm] shell thickness shown in SuperChE
+    agree = abs(t_shell_des - APP_wall_mm) / APP_wall_mm < 0.01
+    print(f"  Agreement with SuperChE app wall ({APP_wall_mm} mm): {agree}")
+    res = dict(tag=TAG, t_shell_mm=round(t_shell_des, 2), t_head_mm=round(t_head_des, 2),
+               mawp_bar_g=round(mawp * 10, 3), hydro_bar_g=round(P_hydro * 10, 3), mass_kg=round(mass_kg),
+               volume_m3=round(volume_m3, 2), agrees_with_app=bool(agree), **extra, **ext)
+    print("RESULT_JSON=" + json.dumps(res))
+
+if __name__ == "__main__":
+    main()
 ```
 
 ### `SWG-601` — MV/LV Renewable Substation E-House
-- **Calculation Method:** Pressure Vessel / Utility Package — ASME Sec. VIII Div. 1 (UG-27)
-- **Governing Equations:** `t_shell = (P · R) / (S · E − 0.6 · P) + CA   (Cylindrical shell)` ; `t_head = (P · D) / (2 · S · E − 0.2 · P) + CA   (2:1 Ellipsoidal head)`
-- **References:** ASME BPVC Section VIII Division 1 (UG-27, UG-32); Perry's Chemical Engineers' Handbook, 9th Ed., Ch. 10 & Ch. 18
+- **Calculation Method:** Substation / transformer loading
+- **Governing Equations:** `S = P / pf;  I = S / (sqrt(3) * V)`
+- **References:** IEEE Std 141 (Red Book) - Electric Power Distribution; IEC 60076 (Power transformers)
 - **Parameters:** Material `NEMA 3R E-House` · Margin `10%` · CA `3 mm` · Weld Joint E `0.85`
 
 ```python
-# SWG-601 — Vessel / Tank Wall Thickness (ASME UG-27)
+#!/usr/bin/env python3
+"""
+SWG-601 MV/LV Renewable Substation E-House - Substation / transformer loading
+=============================================================================
+Plant / case : DAC-TSA / NOMINAL     design hash: DC-A4FF6277
+Purpose      : Apparent power and transformer rating for the connected electric load.
+Method       :
+  - kVA = kW / (pf * eta_diversity); pick the next standard transformer with loading <= 80%.
+Equations    :
+  S = P / pf;  I = S / (sqrt(3) * V)
+References   :
+  [1] IEEE Std 141 (Red Book) - Electric Power Distribution
+  [2] IEC 60076 (Power transformers)
+Assumptions / validity limits (engineer must confirm):
+  - Load is the SuperChE total; no motor-starting or harmonic study.
+  - Standard sizes are typical ONAN ratings.
+Run          : python3 <this_file>.py   (standard library only)
+Output       : human-readable table + one line "RESULT_JSON={...}" for automation.
+NOT ENGINEERING ADVICE: preliminary computer-generated estimate provided "as-is";
+a licensed Professional Engineer must independently verify calculations and code compliance.
+"""
+
+import json
 import math
-D_m, H_m, P_MPa = 3.4, 3.6, 0.1
-V_m3 = (math.pi / 4.0) * D_m**2 * H_m
-t_shell = (P_MPa * D_m * 500.0) / max(1.0, 138 * 0.85 - 0.6 * P_MPa) + 3
-t_des = max(6.0, t_shell * (1.0 + 10/100.0))
-print(f"SWG-601: V={V_m3:.2f} m3, t_shell={t_shell:.1f} mm, t_des={t_des:.1f} mm")
+
+# ============================================================================
+# 1. INPUTS (edit these; every line: [unit] meaning)
+# ============================================================================
+TAG = "SWG-601"            # [-] equipment tag
+P_load_kW   = 4710.8  # [kW] plant connected electric load (SuperChE)
+pf          = 0.9     # [-] overall power factor
+diversity   = 0.9     # [-] demand diversity factor
+V_LL_kV     = 13.8    # [kV] primary line-to-line voltage
+max_loading = 0.8     # [-] maximum transformer loading target
+
+# ============================================================================
+# 2. RUN
+# ============================================================================
+
+def main():
+    S_kVA = P_load_kW * diversity / pf                           # [kVA] apparent demand
+    I_A = S_kVA / (math.sqrt(3.0) * V_LL_kV)                     # [A] primary current
+    sizes = [500, 750, 1000, 1500, 2000, 2500, 3000, 5000, 7500, 10000, 12000, 15000, 20000, 25000, 30000, 40000]   # [kVA]
+    pick = next((s for s in sizes if S_kVA / s <= max_loading), sizes[-1])   # [kVA]
+    print(f"{TAG}: S={S_kVA:.0f} kVA  I_primary={I_A:.0f} A  -> transformer {pick} kVA ({100*S_kVA/pick:.0f}% loaded)")
+    print("RESULT_JSON=" + json.dumps(dict(tag=TAG, S_kVA=round(S_kVA, 0), transformer_kVA=pick, I_A=round(I_A, 1))))
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 ## 4. Piping Sizing, Hydraulics & ASME B31.3 Stress Audit
@@ -1121,26 +4513,127 @@ print(f"SWG-601: V={V_m3:.2f} m3, t_shell={t_shell:.1f} mm, t_des={t_des:.1f} mm
 ### 4.1 Representative Line Hydraulic Check (Python)
 
 ```python
-# SuperChE Piping Hydraulics & ASME B31.3 Stress Screening — DAC-TSA
-# Refs: Perry's 9th Ed. Ch. 6 (Darcy-Weisbach / Swamee-Jain); ASME B31.3
+#!/usr/bin/env python3
+"""
+DAC-TSA - piping hydraulics for every line (Darcy-Weisbach)
+===========================================================
+Plant / case : DAC-TSA / NOMINAL     design hash: DC-A4FF6277
+Purpose      : Velocity, Reynolds number, friction factor, pressure drop (% of operating pressure) and erosional-velocity check for all lines.
+Method       :
+  - Darcy-Weisbach with Swamee-Jain friction factor (as in SuperChE) and an iterative Colebrook-White cross-check.
+  - Rule checks: dP < 20% of operating pressure (Perry / project rule) and v <= API RP 14E erosional velocity.
+Equations    :
+  v = m/(rho*A);  Re = rho*v*D/mu
+  f_SJ = 0.25/[log10(eps/(3.7D) + 5.74/Re^0.9)]^2;   1/sqrt(f) = -2 log10(eps/(3.7D) + 2.51/(Re sqrt(f)))
+  dP = f*(L_eq/D)*rho*v^2/2;   v_erosional = C/sqrt(rho),  C = 122 (SI, continuous service)
+References   :
+  [1] Perry's 9th Ed., Sec. 6 (Fluid & Particle Dynamics)
+  [2] Crane TP-410, Flow of Fluids Through Valves, Fittings and Pipe (2013)
+  [3] API RP 14E - Offshore Production Platform Piping Systems (erosional velocity)
+  [4] ASME B31.3 Process Piping (stress is NOT recomputed here - run CAESAR II)
+Assumptions / validity limits (engineer must confirm):
+  - Inside diameter = 0.94 x NPS (average schedule); replace by the real wall for the line class.
+  - Single-phase pressure drop using HMB average density; gas compressibility along the line is neglected (valid for dP < 10% P).
+  - Equivalent length already includes fittings (30 D per elbow) as computed by the SuperChE review engine.
+Run          : python3 <this_file>.py   (standard library only)
+Output       : human-readable table + one line "RESULT_JSON={...}" for automation.
+NOT ENGINEERING ADVICE: preliminary computer-generated estimate provided "as-is";
+a licensed Professional Engineer must independently verify calculations and code compliance.
+"""
+
+import json
 import math
 
-tag = "300-AIR-600"-CS150"
-ID_m = 14.3256        # Inner diameter [m]
-L_eq_m = 11.1          # Equivalent length incl. fittings [m]
-m_dot_kgs = 2808.492     # Mass flow [kg/s]
-rho = 12.5              # Fluid density [kg/m3]
-mu = 0.000018         # Dynamic viscosity [Pa-s]
-eps_rough = 0.000045     # Commercial steel roughness [m]
-P_op_bar = 1.01
+# ============================================================================
+# 1. GLOBAL INPUTS
+# ============================================================================
+ROUGHNESS_M  = 0.000045  # [m] absolute roughness of commercial steel
+DP_LIMIT_PCT = 20.0      # [%] maximum pressure drop as % of operating pressure (Perry / project rule)
+C_EROSION_SI = 122.0     # [(kg/m/s2)^0.5] API RP 14E erosional constant, continuous service
 
-A = math.pi * ID_m**2 / 4.0
-v = m_dot_kgs / (rho * A)
-Re = rho * v * ID_m / mu
-f = 64.0 / Re if Re < 2300 else 0.25 / (math.log10(eps_rough / (3.7 * ID_m) + 5.74 / Re**0.9))**2
-dP_bar = f * (L_eq_m / ID_m) * (0.5 * rho * v**2) / 1e5
-dP_pct = 100.0 * dP_bar / max(0.05, P_op_bar)
-print(f"{tag}: v={v:.2f} m/s, Re={Re:.0f}, f={f:.4f}, dP={dP_bar:.3f} bar ({dP_pct:.2f}% P_op), pass={dP_pct < 20.0}")
+# ============================================================================
+# 2. LINE TABLE  (id, line_no, phase, NPS[in], ID[mm], L_eq[m], m[kg/s], rho[kg/m3], mu[Pa.s], P[bara], APP_dP[bar], active)
+# ============================================================================
+LINES = [
+    ("S-01", "300-AIR-600\"-CS150", "Gas", 600.0, 14325.6, 1297.5, 2808.492, 1.22, 0.00001800001, 1.01, 0.001, True),
+    ("S-02", "300-AIR-600\"-CS150", "Gas", 600.0, 14325.6, 1731.3, 2808.492, 1.22, 0.00001800001, 1.01, 0.002, True),
+    ("S-03", "300-CYC-24\"-SS316L-150", "Gas", 24.0, 573.0, 60.8, 3.675, 1.5, 0.00001799722, 1.01, 0.001, True),
+    ("S-04", "300-CYC-14\"-SS316L-150", "Gas", 14.0, 334.3, 29.0, 0.8222222, 0.8, 0.00001802144, 0.5, 0.001, True),
+    ("S-05", "300-DES-42\"-SS316L-150", "Gas", 42.0, 1002.8, 101.5, 3.675, 0.28, 0.00001799897, 0.2, 0.001, True),
+    ("S-06", "300-DES-12\"-SS316L-150", "Two-Phase", 12.0, 286.5, 34.6, 3.675, 8.5, 0.0000179938, 0.2, 0.003, True),
+    ("S-07", "300-CO2-24\"-SS316L-150", "Gas", 24.0, 573.0, 61.4, 1.202778, 0.34, 0.00001801301, 0.2, 0.001, True),
+    ("S-08", "300-H2O-3\"-SS304L-150", "Liquid", 3.0, 71.6, 30.1, 2.516667, 1006.67, 0.000789692, 1.5, 0.019, True),
+    ("S-09", "300-CO2-10\"-SS316L-150", "Gas", 10.0, 238.8, 33.7, 1.202778, 1.85, 0.00001801423, 1.15, 0.004, True),
+    ("S-10", "300-CO2-10\"-SS316L-150", "Gas", 10.0, 238.8, 28.8, 1.180556, 1.98, 0.00001799911, 1.12, 0.003, True),
+    ("S-11", "300-CO2-2\"-SS316L-600", "Dense-Phase", 2.0, 47.8, 16.6, 1.169444, 601.43, 0.00007507555, 85.0, 0.027, True),
+    ("S-12", "300-CO2-2\"-SS316L-600", "Dense-Phase", 2.0, 47.8, 17.2, 1.158333, 595.71, 0.00007507486, 84.0, 0.026, True),
+    ("S-13", "300-CO2-2\"-SS316L-900", "Dense-Phase", 2.0, 47.8, 14.3, 1.158333, 834.0, 0.00007507535, 150.0, 0.016, True),
+    ("S-14", "300-RV-2\"-SS316L-600", "Gas", 2.0, 47.8, 10.8, 0.0, 1.5, 0.000018, 181.5, 0.0, False),
+    ("S-15", "300-STM-24\"-CS150", "Steam", 24.0, 573.0, 66.1, 3.702778, 0.85, 0.00001350258, 1.25, 0.002, True),
+    ("S-16", "300-STM-6\"-CS150", "Steam", 6.0, 143.3, 21.6, 0.4111111, 1.4, 0.0000135151, 2.5, 0.006, True),
+    ("S-17", "300-HTF-24\"-CS150", "Steam", 24.0, 573.0, 91.4, 4.113889, 1.1, 0.0000135038, 1.8, 0.003, True),
+    ("S-18", "300-HTF-24\"-SS316L-150", "Steam", 24.0, 573.0, 68.6, 4.113889, 1.1, 0.0000135038, 1.6, 0.002, True),
+    ("S-19", "300-WHR-10\"-CS150", "Utility", 10.0, 238.8, 30.6, 67.28333, 992.7, 0.0007301181, 3.0, 0.022, True),
+    ("S-20", "300-CWS-14\"-CS150-LINED", "Utility", 14.0, 334.3, 66.0, 149.5167, 996.78, 0.0008320918, 4.2, 0.041, True),
+    ("S-21", "300-CWR-14\"-CS150-LINED", "Utility", 14.0, 334.3, 91.3, 149.5167, 993.1, 0.0007720838, 2.1, 0.057, True),
+    ("S-22", "300-N2-6\"-CS150", "Gas", 6.0, 143.3, 56.9, 0.01388889, 10.0, 0.00001800503, 8.0, 0.0, True),
+]
+
+# ============================================================================
+# 3. FUNCTIONS
+# ============================================================================
+
+def swamee_jain(Re, rel_rough):
+    """Explicit friction factor (turbulent), laminar 64/Re below Re = 2300 [-]."""
+    if Re < 2300.0:
+        return 64.0 / max(Re, 1.0)
+    return 0.25 / math.log10(rel_rough / 3.7 + 5.74 / Re ** 0.9) ** 2
+
+
+def colebrook(Re, rel_rough):
+    """Iterative Colebrook-White friction factor [-]."""
+    if Re < 2300.0:
+        return 64.0 / max(Re, 1.0)
+    f = swamee_jain(Re, rel_rough)
+    for _ in range(30):
+        f = (-2.0 * math.log10(rel_rough / 3.7 + 2.51 / (Re * math.sqrt(f)))) ** -2
+    return f
+
+
+# ============================================================================
+# 4. RUN
+# ============================================================================
+
+def main():
+    n_fail = 0
+    worst = (0.0, "")
+    print(f"{'line':<14}{'v m/s':>8}{'v_ero':>8}{'Re':>11}{'f':>8}{'dP bar':>9}{'dP %Pop':>9}{'APP dP':>9}  status")
+    for (sid, line, phase, nps, id_mm, L_eq, m, rho, mu, P, app_dP, active) in LINES:
+        if not active or m <= 0.0:
+            print(f"{line:<14}  inactive in this case")
+            continue
+        D = id_mm / 1000.0                                       # [m] inner diameter
+        A = math.pi * D * D / 4.0                                # [m2] flow area
+        v = m / (rho * A)                                        # [m/s] velocity
+        Re = rho * v * D / mu                                    # [-] Reynolds number
+        f_sj = swamee_jain(Re, ROUGHNESS_M / D)                  # [-] friction factor used by SuperChE
+        f_cw = colebrook(Re, ROUGHNESS_M / D)                    # [-] exact Colebrook-White
+        dP = f_sj * (L_eq / D) * 0.5 * rho * v * v / 1e5         # [bar] pressure drop
+        dP_cw = f_cw * (L_eq / D) * 0.5 * rho * v * v / 1e5      # [bar] cross-check
+        pct = 100.0 * dP / max(0.15, P)                          # [%] of operating pressure
+        v_ero = C_EROSION_SI / math.sqrt(max(0.15, rho))         # [m/s] erosional velocity
+        ok = pct < DP_LIMIT_PCT and v <= v_ero
+        n_fail += 0 if ok else 1
+        if pct > worst[0]:
+            worst = (pct, line)
+        print(f"{line:<14}{v:>8.2f}{v_ero:>8.1f}{Re:>11.0f}{f_sj:>8.4f}{dP:>9.3f}{pct:>9.2f}{app_dP:>9.3f}  {'PASS' if ok else 'FAIL'}"
+              f"{'' if abs(dP_cw - dP) <= 0.1 * max(dP, 1e-6) else '  (Colebrook differs %.0f%%)' % (100 * abs(dP_cw - dP) / dP)}")
+    print(f"Lines failing dP<{DP_LIMIT_PCT:.0f}% / erosional-velocity rule: {n_fail}; worst dP = {worst[0]:.2f}% ({worst[1]})")
+    print("RESULT_JSON=" + json.dumps(dict(lines=len(LINES), failing=n_fail, worst_dP_pct=round(worst[0], 3))))
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 ## 5. Human Engineer Parameter Test Cases & Final Design Selection

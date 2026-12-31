@@ -9,6 +9,18 @@
  */
 
 import { buildFinalReviewReport } from './perrysReviewEngine';
+import {
+  asmeShellWall_mm,
+  buildAdsorptionBedPython,
+  buildBatchReactorPython,
+  buildContinuousUnitPython,
+  buildEquipmentSheet,
+  buildHxPython,
+  buildPipingPython,
+  materialClass,
+  PipeLineRow,
+  PyCtx,
+} from './designCalcsPython';
 import { CheckSeverity, EquipmentNode, PlantId, SolvedPlantModel, SubPackageId } from './types';
 
 export type HxArrangement = 'COUNTER_CURRENT' | 'SHELL_TUBE_1_2' | 'SHELL_TUBE_2_4' | 'SHELL_TUBE_4_8';
@@ -455,73 +467,14 @@ function computeRecommendedShells(epsReq: number, cr: number, phaseChange: boole
   return { shells: 1, config: 'Pure Counter-Current Plate / Spiral HX' };
 }
 
-function buildHxPythonCode(res: Omit<HxNtuResult, 'pythonCode' | 'tqProfile'>): string {
-  return [
-    `# SuperChE ε-NTU & No-Temperature-Cross Check — ${res.tag} (${res.serviceType})`,
-    `# Refs: Kays & London (1984); Incropera et al. Ch. 11; TEMA 10th Ed.; Perry's 9th Ed. Ch. 11`,
-    `import math`,
-    ``,
-    `Q_MW       = ${r(res.duty_MW, 4)}        # Heat duty [MWth]`,
-    `T_hot_in   = ${r(res.tHotIn_C, 2)}        # Hot inlet [C]`,
-    `T_hot_out  = ${r(res.tHotOut_C, 2)}        # Hot outlet [C]`,
-    `T_cold_in  = ${r(res.tColdIn_C, 2)}        # Cold inlet [C]`,
-    `T_cold_out = ${r(res.tColdOut_C, 2)}        # Cold outlet [C]`,
-    `U_base     = ${r(res.uBase_Wm2K, 1)}      # Clean/base U [W/m2-K]`,
-    `Rf         = ${res.fouling_m2KW}     # Fouling resistance [m2-K/W]`,
-    `margin_pct = ${r(res.areaMargin_pct, 1)}       # Design area margin [%]`,
-    `n_shells   = ${shellCountForArrangement(res.arrangement)}           # TEMA E shells in series`,
-    `mode       = "${res.arrangement}"`,
-    ``,
-    `dT_hot_end  = T_hot_in - T_cold_out`,
-    `dT_cold_end = T_hot_out - T_cold_in`,
-    `min_app     = min(dT_hot_end, dT_cold_end)`,
-    `temp_cross  = T_hot_out - T_cold_out`,
-    `phase_chg   = ${res.phaseChange ? 'True' : 'False'}`,
-    ``,
-    `C_hot  = (Q_MW * 1e3) / max(0.5, abs(T_hot_in - T_hot_out))`,
-    `C_cold = (Q_MW * 1e3) / max(0.5, abs(T_cold_out - T_cold_in))`,
-    `C_min, C_max = min(C_hot, C_cold), max(C_hot, C_cold)`,
-    `C_r = 0.0 if phase_chg else C_min / C_max`,
-    `Q_max_kW = C_min * max(0.5, T_hot_in - T_cold_in)`,
-    `eps_req = (Q_MW * 1e3) / Q_max_kW`,
-    ``,
-    `def ntu_cc(eps, cr):`,
-    `    e = min(0.995, max(0.001, eps))`,
-    `    if cr < 1e-4: return -math.log(1.0 - e)`,
-    `    if abs(1.0 - cr) < 1e-4: return e / (1.0 - e)`,
-    `    return math.log((1.0 - e * cr) / (1.0 - e)) / (1.0 - cr)`,
-    ``,
-    `def ntu_12(eps, cr):`,
-    `    if cr < 1e-4: return -math.log(max(1e-6, 1.0 - eps))`,
-    `    s = math.sqrt(1.0 + cr * cr)`,
-    `    num = 2.0 / eps - 1.0 - cr - s`,
-    `    den = 2.0 / eps - 1.0 - cr + s`,
-    `    return -math.log(num / den) / s if num > 0 and den > 0 else float("inf")`,
-    ``,
-    `if mode == "COUNTER_CURRENT" or C_r < 1e-4:`,
-    `    NTU_req = ntu_cc(eps_req, C_r)`,
-    `elif n_shells == 1:`,
-    `    NTU_req = ntu_12(eps_req, C_r)`,
-    `else:`,
-    `    f = ((1.0 - eps_req * C_r) / (1.0 - eps_req)) ** (1.0 / n_shells)`,
-    `    eps_1 = (f - 1.0) / (f - C_r)`,
-    `    NTU_req = n_shells * ntu_12(eps_1, C_r)`,
-    ``,
-    `U_eff = 1.0 / (1.0 / U_base + Rf)`,
-    `A_calc = (NTU_req * C_min * 1e3) / U_eff`,
-    `A_des  = A_calc * (1.0 + margin_pct / 100.0)`,
-    `F_t    = ntu_cc(eps_req, C_r) / NTU_req if math.isfinite(NTU_req) else 0.0`,
-    `cross_flag = (min_app <= 0) or ((not phase_chg) and mode == "SHELL_TUBE_1_2" and (temp_cross < 0 or F_t < 0.75))`,
-    `print(f"${res.tag}: eps={eps_req:.3f}, Cr={C_r:.3f}, NTU_req={NTU_req:.2f}, Ft={F_t:.3f}, A_des={A_des:.1f} m2, min_app={min_app:.1f} C, cross={cross_flag}")`,
-  ].join('\n');
-}
-
 export function evaluateHeatExchangersNtu(
   model: SolvedPlantModel,
-  hxOverrides: Record<string, HxTestOverride> = {}
+  hxOverrides: Record<string, HxTestOverride> = {},
+  designHash = 'DC-LIVE'
 ): HxNtuResult[] {
   const report = buildFinalReviewReport(model);
   const tagToId = Object.fromEntries(model.active.equipment.map((e) => [e.tag, e.id]));
+  const ctx: PyCtx = { plantCode: model.plantCode, caseId: model.activeCaseId, hash: designHash };
   return report.hxCalcs.map((hx) => {
     const eqId = tagToId[hx.tag] ?? hx.tag;
     const ov = hxOverrides[eqId] ?? hxOverrides[hx.tag] ?? {};
@@ -536,10 +489,15 @@ export function evaluateHeatExchangersNtu(
 
     const hotSpan = Math.abs(tHotIn_C - tHotOut_C);
     const coldSpan = Math.abs(tColdOut_C - tColdIn_C);
-    const phaseChange =
-      hotSpan <= 3.0 ||
-      coldSpan <= 3.0 ||
-      /condens|reboiler|boil|evap|steam/i.test(hx.serviceType + ' ' + hx.name);
+    const svcText = `${hx.serviceType} ${hx.name}`;
+    let hotPC = hotSpan <= 3.0 || /condens/i.test(svcText);
+    let coldPC = coldSpan <= 3.0 || /reboiler|boil|evap|steam generator/i.test(svcText);
+    if (hotPC && coldPC) {
+      // Keep the larger-span side finite (or cold side if both isothermal)
+      if (hotSpan > coldSpan) hotPC = false;
+      else coldPC = false;
+    }
+    const phaseChange = hotPC || coldPC;
 
     const dT_hotEnd_C = r(tHotIn_C - tColdOut_C, 2);
     const dT_coldEnd_C = r(tHotOut_C - tColdIn_C, 2);
@@ -556,16 +514,14 @@ export function evaluateHeatExchangersNtu(
     const arrangement: HxArrangement = ov.arrangement ?? autoArrangement;
     const nShells = shellCountForArrangement(arrangement);
 
-    const cHot_kWK = phaseChange && hotSpan <= 3.0 ? 1e7 : (duty_MW * 1000) / Math.max(0.5, hotSpan);
-    const cCold_kWK = phaseChange && coldSpan <= 3.0 ? 1e7 : (duty_MW * 1000) / Math.max(0.5, coldSpan);
-    const cMin_kWK = phaseChange ? Math.min(cHot_kWK, cCold_kWK) : Math.min(cHot_kWK, cCold_kWK);
+    const cHot_kWK = hotPC ? 1e7 : (duty_MW * 1000) / Math.max(0.5, hotSpan);
+    const cCold_kWK = coldPC ? 1e7 : (duty_MW * 1000) / Math.max(0.5, coldSpan);
+    const cMin_kWK = Math.min(cHot_kWK, cCold_kWK);
     const cMax_kWK = phaseChange ? 1e7 : Math.max(cHot_kWK, cCold_kWK);
     const cRatio = phaseChange ? 0 : clamp(cMin_kWK / Math.max(1e-6, cMax_kWK), 0, 1);
 
     const totalTempSpan = Math.max(0.5, tHotIn_C - tColdIn_C);
-    const qMax_MW = phaseChange
-      ? Math.max(duty_MW * 1.05, (cMin_kWK * totalTempSpan) / 1000)
-      : (cMin_kWK * totalTempSpan) / 1000;
+    const qMax_MW = (cMin_kWK * totalTempSpan) / 1000;
     const epsReq = clamp(duty_MW / Math.max(1e-6, qMax_MW), 0.01, 0.992);
 
     const ntuCC = ntuCounterCurrent(epsReq, cRatio);
@@ -675,7 +631,33 @@ export function evaluateHeatExchangersNtu(
     return {
       ...partial,
       tqProfile,
-      pythonCode: buildHxPythonCode(partial),
+      pythonCode: buildHxPython({
+        tag: hx.tag,
+        name: hx.name,
+        service: hx.serviceType,
+        ctx,
+        Q_MW: duty_MW,
+        tHotIn: tHotIn_C,
+        tHotOut: tHotOut_C,
+        tColdIn: tColdIn_C,
+        tColdOut: tColdOut_C,
+        U: uBase_Wm2K,
+        Rf: fouling_m2KW,
+        marginPct: areaMargin_pct,
+        nShells,
+        counter: arrangement === 'COUNTER_CURRENT',
+        hotPC,
+        coldPC,
+        app: {
+          epsReq: r(epsReq, 4),
+          ntuReq: r(ntuReq, 4),
+          fT: r(fT, 4),
+          calcArea: r(calcArea_m2, 2),
+          designArea: r(designArea_m2, 2),
+          minApproach: partial.minApproach_C,
+          noCross: partial.noTempCrossPass,
+        },
+      }),
     };
   });
 }
@@ -685,139 +667,37 @@ export function evaluateHeatExchangersNtu(
 // =============================================================================
 
 function classifyDynamicUnit(eq: EquipmentNode): DynamicUnitType | null {
-  const txt = `${eq.name} ${eq.tag} ${eq.subPackage}`.toLowerCase();
-  if (
-    eq.kind === 'dryer' ||
-    /adsorb|contactor|tsa|vtsa|tvsa|mof|zeolite|sieve|bed|sorbent|dryer|calf/.test(txt)
-  ) {
+  const nameTxt = `${eq.name} ${eq.tag}`.toLowerCase();
+  // Only reactors, columns, dryers, or explicitly named adsorber/sieve vessels enter dynamic DAE simulation
+  // (never sweep pumps, compressors, blowers, or heat exchangers in a TSA/VTSA sub-package!)
+  if (eq.kind === 'dryer') {
     return 'ADSORPTION_BED';
   }
-  if (eq.kind === 'reactor') {
-    if (/batch|precip|nanocu|nano|cstr|cucl|nabh4/.test(txt)) {
-      return 'BATCH_REACTOR';
+  if (eq.kind === 'vessel' && /adsorb|contactor|bed|sieve|dryer|tsa|vtsa|tvsa|mof|zeolite|calf/.test(nameTxt)) {
+    return 'ADSORPTION_BED';
+  }
+  if (eq.kind === 'column') {
+    if (/adsorb|contactor|tsa|vtsa|tvsa|mof|zeolite|sieve|sorbent|calf/.test(nameTxt)) {
+      return 'ADSORPTION_BED';
     }
     return 'CONTINUOUS_REACTOR_COLUMN';
   }
-  if (eq.kind === 'column') {
+  if (eq.kind === 'reactor') {
+    if (/batch|precip|nanocu|nano|cstr|cucl|nabh4/.test(nameTxt)) {
+      return 'BATCH_REACTOR';
+    }
     return 'CONTINUOUS_REACTOR_COLUMN';
   }
   return null;
 }
 
-function buildAdsorptionBedPython(res: Omit<ReactorBedDynamicResult, 'pythonCode'>): string {
-  return [
-    `# SuperChE Steady + Transient Adsorption Bed DAE Simulation — ${res.tag} (${res.name})`,
-    `# Methodology: MIT Prof. Paul I. Barton, "Dynamic Simulation Notes" (Semi-explicit Index-1 DAE,`,
-    `#   Consistent Initialization, Discontinuity Locking State Events, Stiff Implicit BDF Solver)`,
-    `import numpy as np`,
-    `from scipy.integrate import solve_ivp`,
-    ``,
-    `N = 12                           # Axial finite-volume nodes (Method of Lines)`,
-    `L = ${r(res.length_m, 2)}                        # Bed length [m]`,
-    `D = ${r(res.diameter_m, 2)}                        # Bed diameter [m]`,
-    `T_ads = ${r(res.steady.temp_C, 1)}                     # Adsorption inlet temp [C]`,
-    `T_regen = ${r(res.steady.temp_C + 68, 1)}                  # Regeneration temp [C]`,
-    `k_ldf = ${r(0.08 * (1 + res.feedStep_pct * 0.005), 4)}                  # Linear Driving Force (LDF) coeff [1/min]`,
-    `y_bt = ${r(clamp(0.05 + 0.0, 0.02, 0.25), 3)}                     # Breakthrough state-event threshold (C_out/C_in)`,
-    ``,
-    `def q_star(c_norm, T_C):`,
-    `    # Algebraic Toth/Langmuir equilibrium isotherm: g(x, y, t) = q_star - q_eq(C, T) = 0`,
-    `    b = 6.0 * np.exp(-26.0 / (T_C + 273.15) * 10.0 + 0.85)`,
-    `    return (b * c_norm) / (1.0 + b * c_norm)`,
-    ``,
-    `def rhs(t, x, mode):`,
-    `    c = np.clip(x[:N], 0.0, 1.5)`,
-    `    q = np.clip(x[N:2*N], 0.0, 1.2)`,
-    `    T = x[2*N]`,
-    `    dc, dq = np.zeros(N), np.zeros(N)`,
-    `    u_in = 1.0 if mode == "ADSORPTION" else 0.0`,
-    `    v_eff = 2.4 if mode == "ADSORPTION" else 1.2`,
-    `    for i in range(N):`,
-    `        c_prev = u_in if i == 0 else c[i - 1]`,
-    `        q_eq = q_star(c[i], T)`,
-    `        k_eff = k_ldf * (1.8 if mode == "DESORPTION" else 1.0)`,
-    `        dq[i] = k_eff * (q_eq - q[i])`,
-    `        dc[i] = -v_eff * N / L * (c[i] - c_prev) - 1.35 * dq[i]`,
-    `    T_target = T_regen if mode == "DESORPTION" else T_ads`,
-    `    dT = 0.22 * (T_target - T) + (3.2 * np.mean(dq) if mode == "ADSORPTION" else 0.0)`,
-    `    return np.concatenate([dc, dq, [dT]])`,
-    ``,
-    `# Discontinuity Locking Event: stop ADSORPTION exactly at t* when C_out/C_in = y_bt`,
-    `def evt_breakthrough(t, x): return x[N - 1] - y_bt`,
-    `evt_breakthrough.terminal = True; evt_breakthrough.direction = 1`,
-    ``,
-    `x0 = np.concatenate([np.zeros(N), np.full(N, 0.05), [T_ads]])`,
-    `sol = solve_ivp(lambda t, x: rhs(t, x, "ADSORPTION"), (0, ${r(res.horizon_min, 1)}), x0,`,
-    `                method="BDF", events=[evt_breakthrough], rtol=1e-6, atol=1e-8)`,
-    `print(f"${res.tag} ADS breakthrough t* = {sol.t_events[0][0] if len(sol.t_events[0]) else 'none'} min, T_peak = {sol.y[-1].max():.1f} C")`,
-  ].join('\n');
-}
-
-function buildBatchReactorPython(res: Omit<ReactorBedDynamicResult, 'pythonCode'>): string {
-  return [
-    `# SuperChE Steady + Semi-Batch Reactor DAE Simulation — ${res.tag} (${res.name})`,
-    `# Methodology: MIT Prof. Paul I. Barton Notes p. 270 (CHARGE -> REACT until dC_B/dt <= 0 -> QUENCH)`,
-    `import numpy as np`,
-    `from scipy.integrate import solve_ivp`,
-    ``,
-    `k_ref = ${r(0.24, 3)}        # Rate constant at T_rxn [1/min]`,
-    `Ea_R  = 4200.0       # Activation energy / R [K]`,
-    `T_set = ${r(res.steady.temp_C, 1)}         # Reaction jacket setpoint [C]`,
-    `dH_Cp = 38.0         # Adiabatic temperature rise [K]`,
-    ``,
-    `def rhs(t, y, mode):`,
-    `    C_A, C_B, H = y  # differential variables (Index-1 DAE: algebraic T = H / cp_eff)`,
-    `    T_C = H / 1.0`,
-    `    k = k_ref * np.exp(-Ea_R * (1.0 / (T_C + 273.15) - 1.0 / (T_set + 273.15)))`,
-    `    r_rxn = k * max(0.0, C_A) if mode == "REACT" else 0.0`,
-    `    u_chg = 0.25 if mode == "CHARGE" else 0.0`,
-    `    T_jkt = T_set - 45.0 if mode == "QUENCH" else T_set`,
-    `    dCA = u_chg - r_rxn`,
-    `    dCB = r_rxn`,
-    `    dH  = dH_Cp * r_rxn + 0.32 * (T_jkt - T_C)`,
-    `    return [dCA, dCB, dH]`,
-    ``,
-    `def evt_reaction_done(t, y): return rhs(t, y, "REACT")[1] - 0.008`,
-    `evt_reaction_done.terminal = True; evt_reaction_done.direction = -1`,
-    ``,
-    `sol = solve_ivp(lambda t, y: rhs(t, y, "REACT"), (0, ${r(res.horizon_min, 1)}), [1.0, 0.0, T_set],`,
-    `                method="BDF", events=[evt_reaction_done], rtol=1e-6, atol=1e-8)`,
-    `print(f"${res.tag} Batch stop t* = {sol.t[-1]:.1f} min, X_final = {100*sol.y[1,-1]:.1f}%, T_peak = {sol.y[2].max():.1f} C")`,
-  ].join('\n');
-}
-
-function buildContinuousUnitPython(res: Omit<ReactorBedDynamicResult, 'pythonCode'>): string {
-  return [
-    `# SuperChE Steady + Transient Continuous Reactor/Column DAE — ${res.tag} (${res.name})`,
-    `# Methodology: MIT Prof. Paul I. Barton Notes (x'(t0)=0 init, feed step, PSV hysteresis automaton)`,
-    `import numpy as np`,
-    `from scipy.integrate import solve_ivp`,
-    ``,
-    `tau   = ${r(clamp(res.volume_m3 / 4.5, 0.5, 25), 2)}         # Residence time [min]`,
-    `T_ss  = ${r(res.steady.temp_C, 1)}         # Steady-state temp [C]`,
-    `P_ss  = ${r(res.steady.pressure_bara, 2)}        # Steady-state pressure [bara]`,
-    `step  = ${r(res.feedStep_pct / 100, 3)}         # Feed step disturbance fraction`,
-    ``,
-    `def rhs(t, y):`,
-    `    x_conv, T_C, P = y`,
-    `    f_u = 1.0 + (step if t >= ${r(res.horizon_min * 0.2, 1)} else 0.0)`,
-    `    dx = (f_u * (${r(res.steady.metricValue_pct / 100, 3)} - x_conv) - 0.12 * (x_conv - ${r(res.steady.metricValue_pct / 100, 3)})) / tau`,
-    `    dT = 0.28 * (T_ss + 14.0 * step * (1 if t >= ${r(res.horizon_min * 0.2, 1)} else 0) - T_C) - 0.08 * (T_C - T_ss)`,
-    `    dP = 0.35 * (P_ss * (1.0 + 0.35 * step * (1 if t >= ${r(res.horizon_min * 0.2, 1)} else 0)) - P)`,
-    `    return [dx, dT, dP]`,
-    ``,
-    `# Consistent steady-state initialization: x'(t0) = 0`,
-    `y0 = [${r(res.steady.metricValue_pct / 100, 3)}, T_ss, P_ss]`,
-    `sol = solve_ivp(rhs, (0, ${r(res.horizon_min, 1)}), y0, method="BDF", rtol=1e-6, atol=1e-8)`,
-    `print(f"${res.tag} peak T={sol.y[1].max():.1f} C, peak P={sol.y[2].max():.2f} bara, final conv={100*sol.y[0,-1]:.1f}%")`,
-  ].join('\n');
-}
-
 export function evaluateReactorsAndBedsDynamic(
   model: SolvedPlantModel,
-  rbOverrides: Record<string, ReactorBedTestOverride> = {}
+  rbOverrides: Record<string, ReactorBedTestOverride> = {},
+  designHash = 'DC-LIVE'
 ): ReactorBedDynamicResult[] {
   const candidates = model.active.equipment.filter((eq) => classifyDynamicUnit(eq) !== null);
+  const ctx: PyCtx = { plantCode: model.plantCode, caseId: model.activeCaseId, hash: designHash };
   const out: ReactorBedDynamicResult[] = [];
 
   for (const eq of candidates) {
@@ -1272,14 +1152,40 @@ export function evaluateReactorsAndBedsDynamic(
       ],
     };
 
+    const dynPyInput = {
+      tag: eq.tag,
+      name: eq.name,
+      ctx,
+      unitType,
+      diameter_m,
+      length_m,
+      volume_m3,
+      horizon_min: baseResult.horizon_min,
+      tSteady_C: tBase,
+      pSteady_bara: pBase,
+      pSet_bara: pSet,
+      pReseat_bara: pReseat,
+      regenTemp_C,
+      breakthroughLimit_pct,
+      feedStep_pct,
+      ldfFactor,
+      coolingUaFactor,
+      steadyMetric_pct,
+      isReactor: eq.kind === 'reactor',
+      appPeakT_C: baseResult.transient.peakTemp_C,
+      appPeakP_bara: baseResult.transient.peakPressure_bara,
+      appFinalMetric_pct: baseResult.transient.finalMetric_pct,
+      appEventsCount: baseResult.transient.events.length,
+    };
+
     out.push({
       ...baseResult,
       pythonCode:
         unitType === 'ADSORPTION_BED'
-          ? buildAdsorptionBedPython(baseResult)
+          ? buildAdsorptionBedPython(dynPyInput)
           : unitType === 'BATCH_REACTOR'
-          ? buildBatchReactorPython(baseResult)
-          : buildContinuousUnitPython(baseResult),
+          ? buildBatchReactorPython(dynPyInput)
+          : buildContinuousUnitPython(dynPyInput),
     });
   }
 
@@ -1290,187 +1196,107 @@ export function evaluateReactorsAndBedsDynamic(
 // 3. PER-EQUIPMENT DETAILED CALCULATION SHEETS (METHOD, REF & PYTHON CODE)
 // =============================================================================
 
-function allowableStressMPa(material: string): number {
-  const m = material.toUpperCase();
-  if (m.includes('HASTELLOY') || m.includes('C-276') || m.includes('INCONEL')) return 138;
-  if (m.includes('DUPLEX') || m.includes('2205')) return 172;
-  if (m.includes('316') || m.includes('304') || m.includes('SS')) return 138;
-  return 138; // SA-516-70 CS baseline @ moderate T
-}
-
-function buildEquipmentMethodMeta(eq: EquipmentNode): {
-  methodTitle: string;
-  governingEquations: string[];
-  references: string[];
-  pythonSnippet: (margin: number, ca: number, E: number, S: number, D: number, H: number, P: number, Q: number, W: number) => string;
-} {
-  switch (eq.kind) {
-    case 'exchanger':
-      return {
-        methodTitle: 'Heat Transfer — ε-NTU & ASME Sec. VIII Shell Check',
-        governingEquations: [
-          'Q = ε · C_min · (T_h,in − T_c,in),   NTU = U_eff · A / C_min',
-          '1 / U_eff = 1 / U_clean + R_f,   t = P·R / (S·E − 0.6·P) + CA',
-        ],
-        references: [
-          "Perry's Chemical Engineers' Handbook, 9th Ed., Ch. 11",
-          'Kays & London, Compact Heat Exchangers, 3rd Ed. (1984)',
-          'TEMA Standards, 10th Ed.',
-        ],
-        pythonSnippet: (m, ca, E, S, D, _H, P, Q) =>
-          [
-            `# ${eq.tag} — Heat Exchanger Area & Shell Thickness`,
-            `Q_MW, U, Rf, LMTD_C = ${r(Math.abs(Q), 3)}, 650.0, 0.0002, 12.0`,
-            `U_eff = 1.0 / (1.0 / U + Rf)`,
-            `A_des = (Q_MW * 1e6 / (U_eff * LMTD_C)) * (1.0 + ${m}/100.0)`,
-            `P_MPa, R_mm, S_MPa, E, CA = ${r(P * 0.1, 3)}, ${r(D * 500, 1)}, ${S}, ${E}, ${ca}`,
-            `t_req = (P_MPa * R_mm) / max(1.0, S_MPa * E - 0.6 * P_MPa) + CA`,
-            `print(f"${eq.tag}: A_des={A_des:.1f} m2, t_shell={t_req:.1f} mm")`,
-          ].join('\n'),
-      };
-    case 'column':
-      return {
-        methodTitle: 'Packed/Tray Column — Souders-Brown & ASME Sec. VIII Shell',
-        governingEquations: [
-          'v_max = K_SB · √((ρ_L − ρ_G) / ρ_G),   D = √(4 · Q_G / (π · 0.80 · v_max))',
-          't = P·R / (S·E − 0.6·P) + CA   (UG-27(c)(1))',
-        ],
-        references: [
-          "Perry's Chemical Engineers' Handbook, 9th Ed., Ch. 14 (Distillation & Gas Absorption)",
-          'ASME BPVC Section VIII Div. 1 (UG-27)',
-        ],
-        pythonSnippet: (m, ca, E, S, D, H, P) =>
-          [
-            `# ${eq.tag} — Column Diameter (Souders-Brown) & UG-27 Wall`,
-            `import math`,
-            `D_m, H_m, P_MPa = ${r(D, 2)}, ${r(H, 2)}, ${r(P * 0.1, 3)}`,
-            `K_SB, rho_L, rho_G = 0.085, 980.0, 2.2`,
-            `v_flood = K_SB * math.sqrt((rho_L - rho_G) / rho_G)`,
-            `v_op = 0.78 * v_flood`,
-            `t_req = (P_MPa * (D_m * 500.0)) / max(1.0, ${S} * ${E} - 0.6 * P_MPa) + ${ca}`,
-            `t_des = t_req * (1.0 + ${m}/100.0)`,
-            `print(f"${eq.tag}: D={D_m:.2f} m, H={H_m:.1f} m, v_op={v_op:.2f} m/s, t_des={t_des:.1f} mm")`,
-          ].join('\n'),
-      };
-    case 'compressor':
-    case 'blower':
-    case 'heatpump':
-      return {
-        methodTitle: 'Rotating Compression — Isentropic / Polytropic Shaft Power',
-        governingEquations: [
-          'W_s = (k/(k−1)) · (Z·R·T₁ / MW) · [(P₂/P₁)^((k−1)/k) − 1] / η_poly',
-          'BHP = ṁ · W_s / η_mech   (API 617 / GPSA Sec. 13)',
-        ],
-        references: [
-          "Perry's Chemical Engineers' Handbook, 9th Ed., Ch. 10 (Transport & Storage of Fluids)",
-          'GPSA Engineering Data Book, 14th Ed., Sec. 13 (Compressors)',
-          'API 617 / API 618',
-        ],
-        pythonSnippet: (m, _ca, _E, _S, _D, _H, P, _Q, W) =>
-          [
-            `# ${eq.tag} — Polytropic Compression Power Check`,
-            `W_shaft_kW = ${r(W, 2)}`,
-            `P1_bara, P2_bara = ${r(Math.max(0.1, P * 0.45), 2)}, ${r(Math.max(0.2, P), 2)}`,
-            `k_gamma, eta_p = 1.28, 0.80`,
-            `head_ratio = (P2_bara / P1_bara) ** ((k_gamma - 1.0) / (k_gamma * eta_p)) - 1.0`,
-            `W_rated = W_shaft_kW * (1.0 + ${m}/100.0)`,
-            `print(f"${eq.tag}: PR={P2_bara/P1_bara:.2f}, HeadFactor={head_ratio:.3f}, Rated={W_rated:.1f} kWe")`,
-          ].join('\n'),
-      };
-    case 'pump':
-      return {
-        methodTitle: 'Centrifugal Pump — Hydraulic Power & NPSHa Check',
-        governingEquations: [
-          'P_hyd = ρ · g · Q · H,   P_brake = P_hyd / η_pump',
-          'NPSHa = (P_suc − P_vap)/(ρ·g) + z_s − h_f  ≥  NPSHr + 1.0 m',
-        ],
-        references: [
-          "Perry's Chemical Engineers' Handbook, 9th Ed., Ch. 10 (Pumps)",
-          'API 610 / HI 9.6.1 NPSH Margin',
-        ],
-        pythonSnippet: (m, _ca, _E, _S, _D, _H, P, _Q, W) =>
-          [
-            `# ${eq.tag} — Pump Brake Power & Margin Check`,
-            `W_kW, P_disc_bara, eta = ${r(W, 2)}, ${r(P, 2)}, 0.72`,
-            `P_rated_kW = W_kW * (1.0 + ${m}/100.0)`,
-            `motor_kW = P_rated_kW / 0.94`,
-            `print(f"${eq.tag}: P_disc={P_disc_bara:.2f} bara, P_rated={P_rated_kW:.1f} kWe, Motor={motor_kW:.1f} kWe")`,
-          ].join('\n'),
-      };
-    case 'reactor':
-    case 'dryer':
-      return {
-        methodTitle: 'Reactor / Adsorption Bed — Steady Sizing + Barton Index-1 DAE',
-        governingEquations: [
-          'V = F_A0 · ∫ dX / (−r_A)   (Steady-State)  |  f(ẋ, x, y, u, t) = 0, g(x, y, t) = 0 (Transient DAE)',
-          'Ergun ΔP/L = 150·(1−ε)²/ε³·μv/d_p² + 1.75·(1−ε)/ε³·ρv²/d_p',
-        ],
-        references: [
-          'Levenspiel, Chemical Reaction Engineering, 3rd Ed. (1999)',
-          'Ruthven, Principles of Adsorption & Adsorption Processes (1984)',
-          'Barton, P.I., MIT Dynamic Simulation Lecture Notes (10.34/10.55)',
-        ],
-        pythonSnippet: (m, ca, E, S, D, H, P, Q) =>
-          [
-            `# ${eq.tag} — Reactor/Bed Volume & ASME UG-27 Shell Check`,
-            `import math`,
-            `D_m, H_m, P_MPa = ${r(D, 2)}, ${r(H, 2)}, ${r(P * 0.1, 3)}`,
-            `V_m3 = (math.pi / 4.0) * D_m**2 * H_m * (1.0 + ${m}/100.0)`,
-            `t_req = (P_MPa * D_m * 500.0) / max(1.0, ${S} * ${E} - 0.6 * P_MPa) + ${ca}`,
-            `print(f"${eq.tag}: V_des={V_m3:.2f} m3, Q=${r(Math.abs(Q), 2)} MWth, t_shell={t_req:.1f} mm")`,
-          ].join('\n'),
-      };
-    default:
-      return {
-        methodTitle: 'Pressure Vessel / Utility Package — ASME Sec. VIII Div. 1 (UG-27)',
-        governingEquations: [
-          't_shell = (P · R) / (S · E − 0.6 · P) + CA   (Cylindrical shell)',
-          't_head = (P · D) / (2 · S · E − 0.2 · P) + CA   (2:1 Ellipsoidal head)',
-        ],
-        references: [
-          'ASME BPVC Section VIII Division 1 (UG-27, UG-32)',
-          "Perry's Chemical Engineers' Handbook, 9th Ed., Ch. 10 & Ch. 18",
-        ],
-        pythonSnippet: (m, ca, E, S, D, H, P) =>
-          [
-            `# ${eq.tag} — Vessel / Tank Wall Thickness (ASME UG-27)`,
-            `import math`,
-            `D_m, H_m, P_MPa = ${r(D, 2)}, ${r(H, 2)}, ${r(P * 0.1, 3)}`,
-            `V_m3 = (math.pi / 4.0) * D_m**2 * H_m`,
-            `t_shell = (P_MPa * D_m * 500.0) / max(1.0, ${S} * ${E} - 0.6 * P_MPa) + ${ca}`,
-            `t_des = max(6.0, t_shell * (1.0 + ${m}/100.0))`,
-            `print(f"${eq.tag}: V={V_m3:.2f} m3, t_shell={t_shell:.1f} mm, t_des={t_des:.1f} mm")`,
-          ].join('\n'),
-      };
-  }
-}
-
 export function evaluateAllEquipmentDetailed(
   model: SolvedPlantModel,
-  eqOverrides: Record<string, EquipmentTestOverride> = {}
+  eqOverrides: Record<string, EquipmentTestOverride> = {},
+  hxResults: HxNtuResult[] = [],
+  designHash = 'DC-LIVE'
 ): EquipmentDetailedCalc[] {
   const review = buildFinalReviewReport(model);
   const reviewMap = Object.fromEntries(review.equipmentCalcs.map((c) => [c.tag, c]));
+  const hxMap = Object.fromEntries(hxResults.map((h) => [h.tag, h]));
+  const ctx: PyCtx = { plantCode: model.plantCode, caseId: model.activeCaseId, hash: designHash };
+  const streams = model.active.streams;
+  const kpis = model.active.kpis;
 
   return model.active.equipment.map((eq) => {
     const ov = eqOverrides[eq.id] ?? eqOverrides[eq.tag] ?? {};
     const rev = reviewMap[eq.tag];
     const material = ov.material ?? eq.material;
+    const matCls = materialClass(material);
     const designMargin_pct = clamp(ov.designMargin_pct ?? 10, 0, 50);
-    const corrosionAllow_mm = clamp(ov.corrosionAllow_mm ?? (material.includes('316') || material.includes('HASTELLOY') ? 1.5 : 3.0), 0, 8);
+    const corrosionAllow_mm = clamp(
+      ov.corrosionAllow_mm ?? (matCls === 'SS' || matCls === 'NI' || matCls === 'DUPLEX' ? 1.5 : 3.0),
+      0,
+      8
+    );
     const jointEfficiency = clamp(ov.jointEfficiency ?? 0.85, 0.7, 1.0);
-    const S_MPa = allowableStressMPa(material);
-    const D = eq.geometry.diameter_m ?? Math.max(0.6, Math.min(eq.geometry.boundingBox.width, eq.geometry.boundingBox.depth));
+    const D =
+      eq.geometry.diameter_m ??
+      Math.max(0.6, Math.min(eq.geometry.boundingBox.width, eq.geometry.boundingBox.depth));
     const H = eq.geometry.height_m ?? eq.geometry.length_m ?? eq.geometry.boundingBox.height;
     const P_des = Math.max(1.0, eq.designPressure_bara);
-    const isShell = eq.kind === 'column' || eq.kind === 'vessel' || eq.kind === 'reactor' || eq.kind === 'dryer' || eq.kind === 'tank' || eq.kind === 'exchanger';
+    const isShell =
+      eq.kind === 'column' ||
+      eq.kind === 'vessel' ||
+      eq.kind === 'reactor' ||
+      eq.kind === 'dryer' ||
+      eq.kind === 'tank' ||
+      eq.kind === 'bullet' ||
+      eq.kind === 'exchanger' ||
+      eq.kind === 'reboiler' ||
+      eq.kind === 'chiller';
     const asmeWall_mm = isShell
-      ? r(Math.max(6.0, ((P_des * 0.1 * D * 500) / Math.max(1, S_MPa * jointEfficiency - 0.6 * P_des * 0.1) + corrosionAllow_mm) * (1 + designMargin_pct / 100)), 1)
+      ? r(
+          asmeShellWall_mm({
+            P_des_bara: P_des,
+            T_des_C: eq.designTemp_C,
+            D_m: D,
+            material,
+            E: jointEfficiency,
+            CA_mm: corrosionAllow_mm,
+            margin_pct: designMargin_pct,
+          }),
+          1
+        )
       : null;
 
-    const meta = buildEquipmentMethodMeta(eq);
-    const margin_pct = r(designMargin_pct, 1);
+    // Connect real HMB streams for independent Python verification
+    const ins = streams.filter((s) => s.toId === eq.id);
+    const outs = streams.filter((s) => s.fromId === eq.id);
+    const allConn = [...ins, ...outs];
+    const isGasPhase = (p: string) => /gas|vapor|syngas|hydrogen|steam/i.test(p);
+    const isLiqPhase = (p: string) => /liquid|utility|hydrocarbon|dense/i.test(p);
+    const inlet = ins.find((s) => !s.isReliefLine && s.massFlow_tph > 0) ?? ins[0];
+    const outlet = outs.find((s) => !s.isReliefLine && s.massFlow_tph > 0) ?? outs[0];
+    const gas = allConn.find((s) => isGasPhase(s.phase) && s.volFlow_m3h > 0);
+    const liquid = allConn.find((s) => isLiqPhase(s.phase) && s.massFlow_tph > 0);
+    const relief = allConn.find((s) => s.isReliefLine) ?? ins[0];
+    const hxHit = hxMap[eq.tag];
 
+    const sheet = buildEquipmentSheet({
+      eq,
+      ctx,
+      material,
+      matClass: matCls,
+      marginPct: r(designMargin_pct, 1),
+      caMm: corrosionAllow_mm,
+      jointE: jointEfficiency,
+      inlet,
+      outlet,
+      gas,
+      liquid,
+      relief,
+      hx: hxHit
+        ? {
+            area_m2: hxHit.designArea_m2,
+            Q_MW: hxHit.duty_MW,
+            U_eff: hxHit.uEff_Wm2K,
+            ntu: hxHit.ntuReq,
+            nShells: shellCountForArrangement(hxHit.arrangement),
+            arrangement: hxHit.arrangement,
+          }
+        : undefined,
+      appWall_mm: asmeWall_mm,
+      appPower_kW: eq.power_kW,
+      appDuty_MW: eq.duty_MW,
+      reliefLoad_tph: kpis.psvReliefLoad_tph,
+      orificeLetter: kpis.psvOrificeLetter,
+      cwSupplyC: model.basis.cwSupplyTemp_C ?? 25,
+      cwCirculation_m3h: kpis.cwCirculation_m3h,
+    });
+
+    const margin_pct = r(designMargin_pct, 1);
     const mappedStatus: CheckSeverity = rev
       ? rev.status === 'PASS'
         ? 'ok'
@@ -1496,42 +1322,49 @@ export function evaluateAllEquipmentDetailed(
       corrosionAllow_mm,
       jointEfficiency,
       asmeWall_mm,
-      methodTitle: meta.methodTitle,
-      governingEquations: meta.governingEquations,
-      references: meta.references,
-      calculatedSummary: rev?.calculatedValue ?? (asmeWall_mm ? `t_req = ${asmeWall_mm} mm` : `${r(eq.power_kW, 1)} kWe`),
+      methodTitle: sheet.methodTitle,
+      governingEquations: sheet.equations,
+      references: sheet.refs,
+      calculatedSummary:
+        rev?.calculatedValue ?? (asmeWall_mm ? `t_req = ${asmeWall_mm} mm` : `${r(eq.power_kW, 1)} kWe`),
       selectedSize: rev?.selectedSize ?? `Ø${r(D, 2)}m × ${r(H, 1)}m`,
       margin_pct,
       status: mappedStatus,
-      pythonCode: meta.pythonSnippet(margin_pct, corrosionAllow_mm, jointEfficiency, S_MPa, D, H, P_des, eq.duty_MW, eq.power_kW),
+      pythonCode: sheet.python,
     };
   });
 }
 
-function buildPipingPythonScript(model: SolvedPlantModel): string {
-  const maxLine = model.active.streams.reduce((best, s) => (s.massFlow_tph > best.massFlow_tph ? s : best), model.active.streams[0]);
-  return [
-    `# SuperChE Piping Hydraulics & ASME B31.3 Stress Screening — ${model.plantCode}`,
-    `# Refs: Perry's 9th Ed. Ch. 6 (Darcy-Weisbach / Swamee-Jain); ASME B31.3`,
-    `import math`,
-    ``,
-    `tag = "${maxLine?.lineNumber ?? 'L-01'}"`,
-    `ID_m = ${r((maxLine?.nominalSize_in ?? 6) * 0.0254 * 0.94, 4)}        # Inner diameter [m]`,
-    `L_eq_m = ${r((maxLine?.length_m ?? 25) * 1.35, 1)}          # Equivalent length incl. fittings [m]`,
-    `m_dot_kgs = ${r((maxLine?.massFlow_tph ?? 10) / 3.6, 3)}     # Mass flow [kg/s]`,
-    `rho = ${maxLine?.phase === 'Liquid' || maxLine?.phase === 'Dense-Phase' ? 920.0 : 12.5}              # Fluid density [kg/m3]`,
-    `mu = ${maxLine?.phase === 'Liquid' || maxLine?.phase === 'Dense-Phase' ? 0.0008 : 0.000018}         # Dynamic viscosity [Pa-s]`,
-    `eps_rough = 0.000045     # Commercial steel roughness [m]`,
-    `P_op_bar = ${r(maxLine?.pressure_bara ?? 5.0, 2)}`,
-    ``,
-    `A = math.pi * ID_m**2 / 4.0`,
-    `v = m_dot_kgs / (rho * A)`,
-    `Re = rho * v * ID_m / mu`,
-    `f = 64.0 / Re if Re < 2300 else 0.25 / (math.log10(eps_rough / (3.7 * ID_m) + 5.74 / Re**0.9))**2`,
-    `dP_bar = f * (L_eq_m / ID_m) * (0.5 * rho * v**2) / 1e5`,
-    `dP_pct = 100.0 * dP_bar / max(0.05, P_op_bar)`,
-    `print(f"{tag}: v={v:.2f} m/s, Re={Re:.0f}, f={f:.4f}, dP={dP_bar:.3f} bar ({dP_pct:.2f}% P_op), pass={dP_pct < 20.0}")`,
-  ].join('\n');
+function buildPipingPythonScript(model: SolvedPlantModel, designHash = 'DC-LIVE'): string {
+  const review = buildFinalReviewReport(model);
+  const streamMap = Object.fromEntries(model.active.streams.map((s) => [s.id, s]));
+  const ctx: PyCtx = { plantCode: model.plantCode, caseId: model.activeCaseId, hash: designHash };
+  const rows: PipeLineRow[] = review.pipingCalcs.map((p) => {
+    const st = streamMap[p.streamId];
+    const id_m = p.id_mm / 1000;
+    const muEst =
+      p.reynolds > 0 && p.velocity_ms > 0.001
+        ? (p.density_kgm3 * p.velocity_ms * id_m) / p.reynolds
+        : /liquid|utility|hydrocarbon/i.test(p.phase)
+        ? 0.0008
+        : 0.000018;
+    return {
+      id: p.streamId,
+      line: p.lineNumber,
+      phase: p.phase,
+      nps_in: p.selectedNPS_in,
+      id_mm: p.id_mm,
+      L_eq_m: p.equivLength_m,
+      m_kgs: p.massFlow_tph / 3.6,
+      rho: p.density_kgm3,
+      mu: muEst,
+      P_bara: p.opPressure_bara,
+      app_dP_bar: p.calcDeltaP_bar,
+      app_v: p.velocity_ms,
+      active: st ? st.activeInCase : true,
+    };
+  });
+  return buildPipingPython(model.plantCode, ctx, rows);
 }
 
 export function buildFullDesignCalcsBundle(
@@ -1539,10 +1372,10 @@ export function buildFullDesignCalcsBundle(
   state?: DesignCalcsWorkbenchState
 ): DesignCalcsBundle {
   const overrides = state?.overrides ?? createEmptyDesignCalcsState().overrides;
-  const hxResults = evaluateHeatExchangersNtu(model, overrides.hx);
-  const reactorBedResults = evaluateReactorsAndBedsDynamic(model, overrides.reactorBed);
-  const equipmentCalcs = evaluateAllEquipmentDetailed(model, overrides.equipment);
   const designHash = computeDesignCalcsHash(model, overrides);
+  const hxResults = evaluateHeatExchangersNtu(model, overrides.hx, designHash);
+  const reactorBedResults = evaluateReactorsAndBedsDynamic(model, overrides.reactorBed, designHash);
+  const equipmentCalcs = evaluateAllEquipmentDetailed(model, overrides.equipment, hxResults, designHash);
 
   const hxPassCount = hxResults.filter((h) => h.noTempCrossPass && h.status !== 'critical').length;
   const hxCrossCount = hxResults.filter((h) => h.thermodynamicCross || h.shellTubeCross).length;
@@ -1563,7 +1396,7 @@ export function buildFullDesignCalcsBundle(
     hxResults,
     reactorBedResults,
     equipmentCalcs,
-    pipingPythonCode: buildPipingPythonScript(model),
+    pipingPythonCode: buildPipingPythonScript(model, designHash),
     summary: {
       hxTotal: hxResults.length,
       hxPassCount,
