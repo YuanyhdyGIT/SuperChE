@@ -1,9 +1,17 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   FinalReviewReport,
   ReviewStatus,
   ReviewStepItem,
 } from '../engine/perrysReviewEngine';
+import {
+  buildVerificationDepthReport,
+  EVIDENCE_LEGEND,
+  EvidenceCode,
+  exportVerificationMdrCSV,
+  exportVerificationMdrMD,
+  MdrFamilyCode,
+} from '../engine/verificationDepthEngine';
 import { SolvedPlantModel } from '../engine/types';
 import {
   Activity,
@@ -11,10 +19,17 @@ import {
   BookOpen,
   CheckCircle2,
   ClipboardCheck,
+  Database,
   Download,
+  FileCheck2,
+  Fingerprint,
+  Flag,
   Flame,
   Gauge,
+  Lock,
   Pipette,
+  RefreshCw,
+  ShieldAlert,
   ShieldCheck,
   Thermometer,
   Wrench,
@@ -32,7 +47,32 @@ interface FinalReviewsViewProps {
   onSelectStream: (streamId: string) => void;
 }
 
-type ReviewTab = 'HMB_CHECK' | 'STEPS' | 'HX_LMTD' | 'EQUIP_CALC' | 'PIPING_CALC';
+type ReviewTab =
+  | 'HMB_CHECK'
+  | 'STEPS'
+  | 'HX_LMTD'
+  | 'EQUIP_CALC'
+  | 'PIPING_CALC'
+  | 'VERIFICATION'
+  | 'STAGE_GATES'
+  | 'MDR';
+
+function EvidenceBadge({ code }: { code: EvidenceCode }) {
+  const meta = EVIDENCE_LEGEND[code];
+  return (
+    <span
+      title={`${code}: ${meta.label} — ${meta.desc}`}
+      className="inline-flex items-center justify-center px-1.5 py-0.5 rounded font-mono text-[10px] font-bold border"
+      style={{
+        color: meta.color,
+        borderColor: `${meta.color}66`,
+        backgroundColor: `${meta.color}18`,
+      }}
+    >
+      {code}
+    </span>
+  );
+}
 
 function StatusBadge({ status }: { status: ReviewStatus }) {
   if (status === 'PASS') {
@@ -117,6 +157,48 @@ export const FinalReviewsView: React.FC<FinalReviewsViewProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<ReviewTab>('HMB_CHECK');
   const [onlyIssues, setOnlyIssues] = useState(false);
+  const [mdrFamilyFilter, setMdrFamilyFilter] = useState<MdrFamilyCode | 'ALL'>('ALL');
+  const [mdrHoldsOnly, setMdrHoldsOnly] = useState(false);
+  const [frozenHash, setFrozenHash] = useState<string | null>(null);
+
+  const mdrStorageKey = `superche_mdr_checks_${model.plantCode}`;
+  const [checkerSignoffs, setCheckerSignoffs] = useState<Record<string, boolean>>(() => {
+    try {
+      const raw = localStorage.getItem(`superche_mdr_checks_${model.plantCode}`);
+      return raw ? (JSON.parse(raw) as Record<string, boolean>) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(mdrStorageKey);
+      setCheckerSignoffs(raw ? (JSON.parse(raw) as Record<string, boolean>) : {});
+    } catch {
+      setCheckerSignoffs({});
+    }
+    setFrozenHash(null);
+    setMdrFamilyFilter('ALL');
+  }, [mdrStorageKey]);
+
+  const toggleCheckerSignoff = (docId: string) => {
+    setCheckerSignoffs((prev) => {
+      const next = { ...prev, [docId]: !prev[docId] };
+      try {
+        localStorage.setItem(mdrStorageKey, JSON.stringify(next));
+      } catch {
+        // ignore quota errors
+      }
+      return next;
+    });
+  };
+
+  const vReport = useMemo(
+    () => buildVerificationDepthReport(model, report, checkerSignoffs),
+    [model, report, checkerSignoffs]
+  );
+  const isHashStale = frozenHash !== null && frozenHash !== vReport.inputHash;
 
   const approvedSteps = report.steps.filter((s) => signoffs[s.id] === 'APPROVED').length;
 
@@ -148,7 +230,30 @@ export const FinalReviewsView: React.FC<FinalReviewsViewProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 font-mono text-[11px] flex items-center gap-2">
+            <Fingerprint className={`w-3.5 h-3.5 ${isHashStale ? 'text-amber-400' : 'text-cyan-400'}`} />
+            <span className="text-slate-300" title="Deterministic input fingerprint (changes on any basis/case/topology edit)">
+              {vReport.inputHash}
+            </span>
+            <button
+              onClick={() => setFrozenHash(vReport.inputHash)}
+              className={`px-1.5 py-0.5 rounded text-[9.5px] font-bold border transition-colors ${
+                isHashStale
+                  ? 'bg-amber-500/25 border-amber-400/70 text-amber-200 animate-pulse'
+                  : frozenHash === vReport.inputHash
+                  ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300'
+                  : 'bg-slate-800 border-slate-600 text-slate-300 hover:bg-slate-700'
+              }`}
+              title={
+                isHashStale
+                  ? `Baseline changed from ${frozenHash}! Click to re-freeze after downstream impact checks.`
+                  : 'Freeze current input hash baseline to track downstream change impact'
+              }
+            >
+              {isHashStale ? 'IMPACT · RE-FREEZE' : frozenHash ? 'FROZEN' : 'Freeze Hash'}
+            </button>
+          </div>
           <div className="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 font-mono text-xs flex items-center gap-2">
             <span className="text-slate-400">GATE STATUS:</span>
             <StatusBadge status={report.overallStatus} />
@@ -158,7 +263,13 @@ export const FinalReviewsView: React.FC<FinalReviewsViewProps> = ({
             onClick={() => downloadFinalReviewCsv(report)}
             className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5"
           >
-            <Download className="w-3.5 h-3.5" /> Export Review CSV
+            <Download className="w-3.5 h-3.5" /> Review CSV
+          </button>
+          <button
+            onClick={() => exportVerificationMdrCSV(vReport)}
+            className="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold flex items-center gap-1.5"
+          >
+            <Database className="w-3.5 h-3.5" /> Verification &amp; MDR CSV
           </button>
         </div>
       </div>
@@ -300,6 +411,9 @@ export const FinalReviewsView: React.FC<FinalReviewsViewProps> = ({
               { id: 'HX_LMTD', label: `HX Sizing & LMTD ≥ 5°C (${report.hxCalcs.length})`, icon: Flame },
               { id: 'EQUIP_CALC', label: `Equipment Sizing Calcs (${report.equipmentCalcs.length})`, icon: Wrench },
               { id: 'PIPING_CALC', label: `Piping Sizing & ΔP < 20% (${report.pipingCalcs.length})`, icon: Pipette },
+              { id: 'VERIFICATION', label: `Conservation & Evidence (D–M)`, icon: ShieldCheck },
+              { id: 'STAGE_GATES', label: `Go/No-Go Gates (G1–IFC)`, icon: Flag },
+              { id: 'MDR', label: `12-Family MDR (${vReport.mdrRows.length})`, icon: Database },
             ] as const
           ).map((t) => {
             const Icon = t.icon;
@@ -319,7 +433,7 @@ export const FinalReviewsView: React.FC<FinalReviewsViewProps> = ({
           })}
         </div>
 
-        {activeTab !== 'STEPS' && (
+        {activeTab !== 'STEPS' && activeTab !== 'STAGE_GATES' && activeTab !== 'MDR' && (
           <label className="inline-flex items-center gap-2 text-xs font-mono text-slate-400 cursor-pointer">
             <input
               type="checkbox"
@@ -701,6 +815,424 @@ export const FinalReviewsView: React.FC<FinalReviewsViewProps> = ({
                 ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {/* ================= TAB 5: CONSERVATION, RESIDUALS & EVIDENCE PROVENANCE (D-M) ================= */}
+      {activeTab === 'VERIFICATION' && (
+        <div className="space-y-4">
+          {/* Evidence Provenance Legend Strip */}
+          <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-3.5 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-xs font-bold text-slate-100 flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-cyan-400" />
+                Evidence Provenance Ladder (D / R / C / A / T / U / V / M)
+              </div>
+              <span className="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/40 text-amber-300 font-mono text-[10px] font-bold">
+                {vReport.measuredDataCount} M-Level Measured Test Runs Uploaded
+              </span>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-2">
+              {(['D', 'R', 'C', 'A', 'T', 'U', 'V', 'M'] as EvidenceCode[]).map((code) => {
+                const meta = EVIDENCE_LEGEND[code];
+                return (
+                  <div
+                    key={code}
+                    className="rounded-lg border border-slate-800 bg-slate-950/70 p-2 text-[10px]"
+                    title={meta.desc}
+                  >
+                    <div className="flex items-center justify-between">
+                      <EvidenceBadge code={code} />
+                      <span className="font-mono font-bold text-slate-200">{vReport.evidenceCounts[code]}</span>
+                    </div>
+                    <div className="text-slate-300 font-semibold mt-1 truncate">{meta.label}</div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Boundary Accounting Strip: Gross vs Delivered vs Net Avoided */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="rounded-xl border border-slate-800 bg-slate-900/75 p-3.5">
+              <div className="text-[10px] font-mono uppercase text-slate-400">Gross Output / Capture (8,000 h/y)</div>
+              <div className="text-2xl font-mono font-bold text-sky-300 mt-1">
+                {vReport.grossCapture_tpy.toLocaleString()} <span className="text-xs text-slate-400">t/y</span>
+              </div>
+              <div className="text-[10px] text-slate-400 mt-0.5">Raw plant production prior to downstream losses</div>
+            </div>
+            <div className="rounded-xl border border-slate-800 bg-slate-900/75 p-3.5">
+              <div className="text-[10px] font-mono uppercase text-slate-400">
+                Delivered Product ({vReport.retentionFactor_pct}% Retention)
+              </div>
+              <div className="text-2xl font-mono font-bold text-emerald-300 mt-1">
+                {vReport.deliveredProduct_tpy.toLocaleString()} <span className="text-xs text-slate-400">t/y</span>
+              </div>
+              <div className="text-[10px] text-slate-400 mt-0.5">Separates gross capture from contract custody delivery</div>
+            </div>
+            <div className="rounded-xl border border-slate-800 bg-slate-900/75 p-3.5">
+              <div className="text-[10px] font-mono uppercase text-slate-400">Net Avoided (After Scope 1/2 Penalty)</div>
+              <div className="text-2xl font-mono font-bold text-cyan-300 mt-1">
+                {vReport.netAvoided_tpy.toLocaleString()} <span className="text-xs text-slate-400">t/y</span>
+              </div>
+              <div className="text-[10px] text-slate-400 mt-0.5">Never equate gross captured tonnes with net avoided</div>
+            </div>
+          </div>
+
+          {/* Conservation & Regression Table */}
+          <div className="rounded-xl border border-slate-800 bg-slate-900/80 overflow-x-auto">
+            <div className="px-4 py-2.5 bg-slate-950/60 border-b border-slate-800 flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-100">Conservation Residuals, Integrity &amp; 7-Case Regression Audit</span>
+              <span className="font-mono text-[10px] text-cyan-300">
+                Regression Pass: {vReport.regressionPassRate_pct}% · Conflicts: {vReport.unitAndTagConflicts.length}
+              </span>
+            </div>
+            <table className="w-full text-xs text-left border-collapse">
+              <thead className="bg-slate-950/80 text-[10px] font-mono uppercase text-slate-400">
+                <tr>
+                  <th className="px-3 py-2 border-b border-slate-800">ID</th>
+                  <th className="px-3 py-2 border-b border-slate-800">Category</th>
+                  <th className="px-3 py-2 border-b border-slate-800">Verification Check</th>
+                  <th className="px-3 py-2 border-b border-slate-800">Actual Result</th>
+                  <th className="px-3 py-2 border-b border-slate-800">G2 Limit</th>
+                  <th className="px-3 py-2 border-b border-slate-800">G4 Limit</th>
+                  <th className="px-3 py-2 border-b border-slate-800 text-center">Evid.</th>
+                  <th className="px-3 py-2 border-b border-slate-800">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {vReport.conservationChecks
+                  .filter((c) => !onlyIssues || c.status !== 'PASS')
+                  .map((c) => (
+                    <tr key={c.id} className="border-b border-slate-800/70 hover:bg-slate-800/40">
+                      <td className="px-3 py-2 font-mono text-cyan-300 font-bold">{c.id}</td>
+                      <td className="px-3 py-2 font-mono text-[11px] text-slate-400">{c.category}</td>
+                      <td className="px-3 py-2">
+                        <div className="font-semibold text-slate-200">{c.metric}</div>
+                        <div className="text-[10.5px] text-slate-400 mt-0.5">{c.detail}</div>
+                      </td>
+                      <td className="px-3 py-2 font-mono text-slate-200">{c.actualValue}</td>
+                      <td className="px-3 py-2 font-mono text-[11px] text-slate-400">{c.g2Limit}</td>
+                      <td className="px-3 py-2 font-mono text-[11px] text-slate-400">{c.g4Limit}</td>
+                      <td className="px-3 py-2 text-center"><EvidenceBadge code={c.evidence} /></td>
+                      <td className="px-3 py-2"><StatusBadge status={c.status} /></td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Evidence Provenance Ledger */}
+          <div className="rounded-xl border border-slate-800 bg-slate-900/80 overflow-x-auto">
+            <div className="px-4 py-2.5 bg-slate-950/60 border-b border-slate-800 text-xs font-bold text-slate-100">
+              Headline Parameter Evidence Provenance Ledger
+            </div>
+            <table className="w-full text-xs text-left border-collapse">
+              <thead className="bg-slate-950/80 text-[10px] font-mono uppercase text-slate-400">
+                <tr>
+                  <th className="px-3 py-2 border-b border-slate-800">Parameter</th>
+                  <th className="px-3 py-2 border-b border-slate-800">Value</th>
+                  <th className="px-3 py-2 border-b border-slate-800">Unit / Basis</th>
+                  <th className="px-3 py-2 border-b border-slate-800 text-center">Evidence</th>
+                  <th className="px-3 py-2 border-b border-slate-800">Source</th>
+                  <th className="px-3 py-2 border-b border-slate-800">Required Verification Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {vReport.evidenceLedger.map((row, idx) => (
+                  <tr key={idx} className="border-b border-slate-800/70 hover:bg-slate-800/40">
+                    <td className="px-3 py-2 font-semibold text-slate-200">{row.parameter}</td>
+                    <td className="px-3 py-2 font-mono text-cyan-300 font-bold">{row.value}</td>
+                    <td className="px-3 py-2 font-mono text-[11px] text-slate-400">{row.unit}</td>
+                    <td className="px-3 py-2 text-center"><EvidenceBadge code={row.evidence} /></td>
+                    <td className="px-3 py-2 text-[11px] text-slate-300">{row.source}</td>
+                    <td className="px-3 py-2 text-[11px] text-amber-200/90">{row.verificationAction}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* ================= TAB 6: GO / NO-GO STAGE-GATES (G1 -> G4 -> FID/IFC) ================= */}
+      {activeTab === 'STAGE_GATES' && (
+        <div className="space-y-4">
+          <div className="rounded-xl border border-amber-500/40 bg-amber-950/25 px-4 py-3 flex items-start gap-2.5 text-xs text-amber-100">
+            <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <div>
+              <strong className="text-amber-300">Engineering Governance Rule:</strong> No AI system may autonomously approve documents, commit procurement, or waive a gate.{' '}
+              <span className="font-mono text-amber-200">FID / IFC</span> remains <strong>NO-GO</strong> until Certified Final Vendor Drawings, licensed PE stamps (Chemical, Mechanical, Civil/Structural, E&amp;I), and formal HAZOP/LOPA closure are complete.
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3">
+            {vReport.stageGates.map((g) => (
+              <div
+                key={g.gateId}
+                className={`rounded-xl border p-4 space-y-2.5 ${
+                  g.status === 'GO'
+                    ? 'bg-emerald-950/20 border-emerald-700/60'
+                    : g.status === 'CONDITIONAL'
+                    ? 'bg-amber-950/20 border-amber-700/60'
+                    : 'bg-red-950/20 border-red-800/60'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="font-mono text-[10px] text-slate-400">{g.gateId}</div>
+                    <h3 className="text-sm font-bold text-slate-100">{g.name}</h3>
+                    <div className="text-[11px] text-slate-400">{g.decisionScope}</div>
+                  </div>
+                  <span
+                    className={`shrink-0 px-2 py-0.5 rounded font-mono text-[10px] font-bold border ${
+                      g.status === 'GO'
+                        ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300'
+                        : g.status === 'CONDITIONAL'
+                        ? 'bg-amber-500/20 border-amber-500/50 text-amber-300'
+                        : 'bg-red-500/20 border-red-500/50 text-red-300'
+                    }`}
+                  >
+                    {g.status.replace('_', '-')} ({g.passedCriteria}/{g.totalCriteria})
+                  </span>
+                </div>
+                <div className="space-y-1.5 pt-1 border-t border-slate-800/80">
+                  {g.criteria.map((cr, idx) => (
+                    <div key={idx} className="flex items-start gap-2 text-[11px]">
+                      {cr.met ? (
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                      ) : (
+                        <XCircle className="w-3.5 h-3.5 text-red-400 shrink-0 mt-0.5" />
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <span className={cr.met ? 'text-slate-200' : 'text-red-200'}>{cr.label}</span>
+                        <div className="text-[10px] text-slate-400 font-mono">{cr.detail}</div>
+                      </div>
+                      <EvidenceBadge code={cr.evidence} />
+                    </div>
+                  ))}
+                </div>
+                <div className="text-[10.5px] font-mono text-slate-300 pt-1.5 border-t border-slate-800/80">
+                  <span className="text-slate-500">Gate Action:</span> {g.blockingAction}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Quality KPI Scorecard */}
+          <div className="rounded-xl border border-slate-800 bg-slate-900/80 overflow-x-auto">
+            <div className="px-4 py-2.5 bg-slate-950/60 border-b border-slate-800 text-xs font-bold text-slate-100">
+              AI-Assisted Execution &amp; Quality Assurance Scorecard
+            </div>
+            <table className="w-full text-xs text-left border-collapse">
+              <thead className="bg-slate-950/80 text-[10px] font-mono uppercase text-slate-400">
+                <tr>
+                  <th className="px-3 py-2 border-b border-slate-800">KPI</th>
+                  <th className="px-3 py-2 border-b border-slate-800">Quality Metric</th>
+                  <th className="px-3 py-2 border-b border-slate-800">Target</th>
+                  <th className="px-3 py-2 border-b border-slate-800">Live Actual</th>
+                  <th className="px-3 py-2 border-b border-slate-800">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {vReport.qualityKpis.map((kp) => (
+                  <tr key={kp.id} className="border-b border-slate-800/70">
+                    <td className="px-3 py-2 font-mono text-cyan-300 font-bold">{kp.id}</td>
+                    <td className="px-3 py-2 font-semibold text-slate-200">{kp.metric}</td>
+                    <td className="px-3 py-2 font-mono text-[11px] text-slate-400">{kp.target}</td>
+                    <td className="px-3 py-2 font-mono text-slate-200">{kp.actual}</td>
+                    <td className="px-3 py-2"><StatusBadge status={kp.status} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* ================= TAB 7: 12-FAMILY MASTER DELIVERABLE REGISTER (MDR) ================= */}
+      {activeTab === 'MDR' && (
+        <div className="space-y-4">
+          {isHashStale && (
+            <div className="rounded-xl border border-amber-400/60 bg-amber-950/35 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-200">
+              <div className="flex items-center gap-2">
+                <RefreshCw className="w-4 h-4 text-amber-400" />
+                <span>
+                  <strong>Downstream Impact Detected:</strong> Input hash changed from{' '}
+                  <code className="font-mono text-amber-300">{frozenHash}</code> to{' '}
+                  <code className="font-mono text-cyan-300">{vReport.inputHash}</code>. Re-verify affected deliverables before release.
+                </span>
+              </div>
+              <button
+                onClick={() => setFrozenHash(vReport.inputHash)}
+                className="px-2.5 py-1 rounded bg-amber-600 hover:bg-amber-500 text-white font-semibold text-[11px]"
+              >
+                Re-Freeze Baseline
+              </button>
+            </div>
+          )}
+
+          {/* 12-Family Grid (Commercial 350-Doc Reference Scale) */}
+          <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 gap-2">
+            {vReport.mdrFamilies.map((fam) => {
+              const selected = mdrFamilyFilter === fam.code;
+              return (
+                <button
+                  key={fam.code}
+                  onClick={() => setMdrFamilyFilter((cur) => (cur === fam.code ? 'ALL' : fam.code))}
+                  className={`rounded-lg border p-2.5 text-left transition-all ${
+                    selected
+                      ? 'bg-cyan-500/20 border-cyan-400/70'
+                      : 'bg-slate-900/75 border-slate-800 hover:border-slate-600'
+                  }`}
+                >
+                  <div className="flex items-center justify-between font-mono text-[10px]">
+                    <span className="font-bold text-cyan-300">{fam.code}</span>
+                    <span className="text-slate-400">
+                      {fam.checkedCount}/{fam.activeCount} <span className="text-slate-600">(→{fam.plannedCommercialTarget})</span>
+                    </span>
+                  </div>
+                  <div className="text-[10.5px] font-semibold text-slate-200 truncate mt-1">{fam.name}</div>
+                  {fam.holdCount > 0 && (
+                    <div className="text-[9.5px] font-mono text-red-400 mt-0.5">{fam.holdCount} HOLD(s)</div>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Filter & Export Controls */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs">
+              <button
+                onClick={() => setMdrFamilyFilter('ALL')}
+                className={`px-2.5 py-1 rounded-md border font-mono text-[11px] ${
+                  mdrFamilyFilter === 'ALL'
+                    ? 'bg-blue-600/30 border-blue-400/60 text-blue-200 font-bold'
+                    : 'bg-slate-900 border-slate-800 text-slate-400'
+                }`}
+              >
+                All Families ({vReport.mdrRows.length})
+              </button>
+              <label className="inline-flex items-center gap-1.5 text-slate-300 cursor-pointer font-mono text-[11px]">
+                <input
+                  type="checkbox"
+                  checked={mdrHoldsOnly}
+                  onChange={(e) => setMdrHoldsOnly(e.target.checked)}
+                  className="rounded bg-slate-900 border-slate-700"
+                />
+                HOLD-Blocked Only ({vReport.mdrRows.filter((x) => x.openHoldIds.length > 0).length})
+              </label>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => exportVerificationMdrMD(vReport)}
+                className="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5"
+              >
+                <Download className="w-3.5 h-3.5" /> Export Audit .MD
+              </button>
+              <button
+                onClick={() => exportVerificationMdrCSV(vReport)}
+                className="px-2.5 py-1 rounded-md bg-cyan-600/30 hover:bg-cyan-600/45 border border-cyan-500/50 text-cyan-200 text-xs font-semibold flex items-center gap-1.5"
+              >
+                <Download className="w-3.5 h-3.5" /> Export MDR .CSV
+              </button>
+            </div>
+          </div>
+
+          {/* Controlled Deliverable Register Table */}
+          <div className="rounded-xl border border-slate-800 bg-slate-900/80 overflow-x-auto">
+            <table className="w-full text-xs text-left border-collapse">
+              <thead className="bg-slate-950/90 text-[10px] font-mono uppercase text-slate-400">
+                <tr>
+                  <th className="px-3 py-2 border-b border-slate-800">Doc ID</th>
+                  <th className="px-3 py-2 border-b border-slate-800">Title &amp; Linked Tags</th>
+                  <th className="px-3 py-2 border-b border-slate-800">Owner / Independent Checker</th>
+                  <th className="px-3 py-2 border-b border-slate-800 text-center">Rev</th>
+                  <th className="px-3 py-2 border-b border-slate-800 text-center">Evid.</th>
+                  <th className="px-3 py-2 border-b border-slate-800">Status</th>
+                  <th className="px-3 py-2 border-b border-slate-800">Open HOLDs</th>
+                  <th className="px-3 py-2 border-b border-slate-800">Human Check</th>
+                </tr>
+              </thead>
+              <tbody>
+                {vReport.mdrRows
+                  .filter((row) => mdrFamilyFilter === 'ALL' || row.family === mdrFamilyFilter)
+                  .filter((row) => !mdrHoldsOnly || row.openHoldIds.length > 0)
+                  .map((row) => {
+                    const hasHold = row.openHoldIds.length > 0;
+                    const checked = Boolean(checkerSignoffs[row.docId]);
+                    return (
+                      <tr key={row.docId} className="border-b border-slate-800/70 hover:bg-slate-800/40">
+                        <td className="px-3 py-2 font-mono text-cyan-300 font-bold whitespace-nowrap">
+                          {row.docId}
+                          {row.safetyCritical && (
+                            <span
+                              className="ml-1.5 text-[9px] px-1 py-0.5 rounded bg-rose-500/20 border border-rose-500/40 text-rose-300"
+                              title="Safety-critical deliverable: requires 100% independent human check"
+                            >
+                              SC
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-3 py-2">
+                          <div className="font-semibold text-slate-100">{row.title}</div>
+                          <div className="text-[10px] font-mono text-slate-400 mt-0.5">
+                            {row.tags} · <span className="text-slate-500">{row.inputHash}</span>
+                          </div>
+                        </td>
+                        <td className="px-3 py-2 text-[10.5px] text-slate-300">
+                          <div>{row.owner}</div>
+                          <div className="text-slate-500">Checker: {row.checker}</div>
+                        </td>
+                        <td className="px-3 py-2 text-center font-mono font-bold text-slate-200">{row.revision}</td>
+                        <td className="px-3 py-2 text-center"><EvidenceBadge code={row.evidence} /></td>
+                        <td className="px-3 py-2">
+                          <span
+                            className={`px-2 py-0.5 rounded font-mono text-[9.5px] font-bold border whitespace-nowrap ${
+                              row.status === 'HOLD_BLOCKED'
+                                ? 'bg-red-500/20 border-red-500/40 text-red-300'
+                                : row.status === 'APPROVED_FEED' || row.status === 'APPROVED_RFQ'
+                                ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
+                                : row.status === 'CHECKED'
+                                ? 'bg-cyan-500/20 border-cyan-500/40 text-cyan-300'
+                                : 'bg-slate-800 border-slate-700 text-slate-300'
+                            }`}
+                          >
+                            {row.status.replace('_', ' ')}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2 font-mono text-[10px] text-red-300">
+                          {hasHold ? row.openHoldIds.join(', ') : <span className="text-slate-600">—</span>}
+                        </td>
+                        <td className="px-3 py-2">
+                          {hasHold ? (
+                            <span
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-900 border border-red-900/60 text-red-400 font-mono text-[9.5px]"
+                              title="Close open HOLDs before independent checker approval"
+                            >
+                              <Lock className="w-3 h-3" /> Blocked
+                            </span>
+                          ) : (
+                            <button
+                              onClick={() => toggleCheckerSignoff(row.docId)}
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded font-mono text-[9.5px] font-bold border transition-colors ${
+                                checked
+                                  ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300 hover:bg-emerald-500/30'
+                                  : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-cyan-950/50 hover:border-cyan-500/50'
+                              }`}
+                              title="Toggle independent human checker sign-off (D0 → A0)"
+                            >
+                              <FileCheck2 className="w-3 h-3" /> {checked ? 'Signed A0' : 'Sign Off'}
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>

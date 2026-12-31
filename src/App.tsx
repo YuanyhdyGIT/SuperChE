@@ -58,11 +58,13 @@ import { SchematicView } from './components/SchematicView';
 import { SubPackagesView } from './components/SubPackagesView';
 import { SuperChartView } from './components/SuperChartView';
 import { TeaLcaView } from './components/TeaLcaView';
+import { UserManualModal } from './components/UserManualModal';
 import { DrawingThemeId } from './engine/drawingThemes';
 import { buildFinalReviewReport } from './engine/perrysReviewEngine';
 import {
   Activity,
   AlertTriangle,
+  BookOpen,
   Box,
   CalendarClock,
   CheckCircle2,
@@ -118,6 +120,7 @@ export function App() {
   const [selectedType, setSelectedType] = useState<'equipment' | 'stream' | null>('equipment');
   const [highlightPackage, setHighlightPackage] = useState<SubPackageId | null>(null);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [manualOpen, setManualOpen] = useState(false);
   const [superChartTheme, setSuperChartTheme] = useState<DrawingThemeId>('BLACK');
   const [teaBasisByPlant, setTeaBasisByPlant] = useState<Record<PlantId, TeaLcaBasis>>({
     AMINE_CO2CCS: { ...DEFAULT_TEA_LCA_BASIS_CO2 },
@@ -432,6 +435,14 @@ export function App() {
               ))}
             </select>
           </div>
+
+          <button
+            onClick={() => setManualOpen(true)}
+            className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-100 flex items-center gap-1.5"
+            title="Open SuperChE User Manual"
+          >
+            <BookOpen className="w-3.5 h-3.5 text-emerald-400" /> Manual
+          </button>
 
           <div className="relative">
             <button
@@ -892,6 +903,8 @@ export function App() {
           />
         )}
       </div>
+
+      {manualOpen && <UserManualModal onClose={() => setManualOpen(false)} />}
     </div>
   );
 }
