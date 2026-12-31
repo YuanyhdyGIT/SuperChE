@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { getCaseDef, getPackageColor } from '../engine/plantRegistry';
+import { requestDisclaimerDownload } from '../engine/engineeringDisclaimer';
 import {
   buildCostEstimate,
   buildDefaultOpenPoints,
@@ -21,7 +22,18 @@ import {
   PlantMdDocKey,
 } from '../engine/plantMdDocsGenerator';
 import { buildStandaloneHtmlDocument, MarkdownHtmlView } from './MarkdownHtmlView';
-import { EngineeringBranch, SolvedPlantModel } from '../engine/types';
+import { DesignCalcsWorkbench } from './DesignCalcsWorkbench';
+import {
+  DesignCalcsWorkbenchState,
+  loadDesignCalcsState,
+  saveDesignCalcsState,
+} from '../engine/designCalcsEngine';
+import {
+  DesignBasis,
+  EngineeringBranch,
+  EquipmentParamOverride,
+  SolvedPlantModel,
+} from '../engine/types';
 import {
   AlertCircle,
   BookOpen,
@@ -62,6 +74,8 @@ interface DocumentationViewProps {
   model: SolvedPlantModel;
   activeBranch: EngineeringBranch;
   onSelectEquipment: (eqId: string) => void;
+  onUpdateOverride?: (eqId: string, patch: Partial<EquipmentParamOverride>) => void;
+  onChangeBasis?: (patch: Partial<DesignBasis>) => void;
 }
 
 const DOC_SECTIONS: { id: DocSectionId; num: string; title: string; icon: React.ReactNode }[] = [
@@ -83,6 +97,8 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
   model,
   activeBranch,
   onSelectEquipment,
+  onUpdateOverride,
+  onChangeBasis,
 }) => {
   const [activeDoc, setActiveDoc] = useState<DocSectionId>('DESIGN_BASIS');
   const [instFilter, setInstFilter] = useState<string>('ALL');
@@ -92,8 +108,34 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
   const [newOpTitle, setNewOpTitle] = useState('');
   const [newOpDisc, setNewOpDisc] = useState<OpenPointItem['discipline']>('Process');
   const [selectedMdFile, setSelectedMdFile] = useState<PlantMdDocKey>('design-summary.md');
-  const [mdRenderMode, setMdRenderMode] = useState<'HTML' | 'RAW'>('HTML');
+  const [mdRenderMode, setMdRenderMode] = useState<'HTML' | 'RAW' | 'WORKBENCH'>('HTML');
   const [copiedMd, setCopiedMd] = useState(false);
+  const [designCalcsState, setDesignCalcsState] = useState<DesignCalcsWorkbenchState>(() =>
+    loadDesignCalcsState(model.plantId)
+  );
+
+  useEffect(() => {
+    setDesignCalcsState(loadDesignCalcsState(model.plantId));
+  }, [model.plantId]);
+
+  const handleChangeDesignCalcsState = (next: DesignCalcsWorkbenchState) => {
+    setDesignCalcsState(next);
+    saveDesignCalcsState(model.plantId, next);
+  };
+
+  const handleApplyWorkbenchToLivePlant = (
+    eqOverrides: Record<string, EquipmentParamOverride>,
+    basisPatch?: Partial<DesignBasis>
+  ) => {
+    if (onUpdateOverride) {
+      for (const [eqId, patch] of Object.entries(eqOverrides)) {
+        onUpdateOverride(eqId, patch);
+      }
+    }
+    if (basisPatch && onChangeBasis) {
+      onChangeBasis(basisPatch);
+    }
+  };
 
   const { basis, active, allCases } = model;
   const kNom = allCases.NOMINAL.kpis;
@@ -108,7 +150,10 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
   const cost = useMemo(() => buildCostEstimate(model), [model]);
   const gaps = useMemo(() => buildEngineeringGaps(model), [model]);
   const references = useMemo(() => buildDesignBasisReferences(model), [model]);
-  const activeMdDocs = useMemo(() => generatePlantMdDocs(model), [model]);
+  const activeMdDocs = useMemo(
+    () => generatePlantMdDocs(model, designCalcsState),
+    [model, designCalcsState]
+  );
   const activeMdDoc = activeMdDocs[selectedMdFile] ?? activeMdDocs['design-summary.md'];
 
   const openPoints = useMemo(() => {
@@ -1727,7 +1772,32 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
                 <p className="text-xs text-slate-400">{activeMdDoc.subtitle}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                {selectedMdFile === 'design-calcs.md' && (
+                  <span
+                    className={`px-2 py-1 rounded-md border font-mono text-[10px] font-bold ${
+                      designCalcsState.signature
+                        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
+                        : 'bg-amber-500/15 text-amber-300 border-amber-500/40'
+                    }`}
+                  >
+                    {designCalcsState.signature
+                      ? `SIGNED: ${designCalcsState.signature.engineerName}`
+                      : 'UNSIGNED DRAFT'}
+                  </span>
+                )}
                 <div className="inline-flex rounded-lg border border-slate-700 bg-slate-900 p-0.5 text-[11px]">
+                  {selectedMdFile === 'design-calcs.md' && (
+                    <button
+                      onClick={() => setMdRenderMode('WORKBENCH')}
+                      className={`px-2.5 py-1 rounded-md font-semibold transition-colors ${
+                        mdRenderMode === 'WORKBENCH'
+                          ? 'bg-cyan-500/25 text-cyan-200'
+                          : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      Interactive Workbench (Test &amp; Sign)
+                    </button>
+                  )}
                   <button
                     onClick={() => setMdRenderMode('HTML')}
                     className={`px-2.5 py-1 rounded-md font-semibold transition-colors ${
@@ -1766,13 +1836,12 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
                       `${model.plantCode} ${activeMdDoc.filename}`,
                       activeMdDoc.content
                     );
-                    const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8' });
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = `${model.plantCode}_${activeMdDoc.filename.replace(/\.md$/, '.html')}`;
-                    a.click();
-                    URL.revokeObjectURL(url);
+                    requestDisclaimerDownload(
+                      `${model.plantCode}_${activeMdDoc.filename.replace(/\.md$/, '.html')}`,
+                      htmlDoc,
+                      'text/html;charset=utf-8',
+                      'REPORT'
+                    );
                   }}
                   className="px-2.5 py-1.5 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/35 border border-emerald-500/50 text-emerald-200 text-xs font-semibold flex items-center gap-1.5"
                 >
@@ -1833,7 +1902,16 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
                 <span>docs/{model.plantCode}/{activeMdDoc.filename} · [Live SuperChE Model]</span>
                 <span>{activeMdDoc.content.split('\n').length} lines · {(activeMdDoc.content.length / 1024).toFixed(1)} KB</span>
               </div>
-              {mdRenderMode === 'HTML' ? (
+              {selectedMdFile === 'design-calcs.md' && mdRenderMode === 'WORKBENCH' ? (
+                <div className="p-4 max-h-[72vh] overflow-y-auto">
+                  <DesignCalcsWorkbench
+                    model={model}
+                    state={designCalcsState}
+                    onChangeState={handleChangeDesignCalcsState}
+                    onApplyToLivePlant={onUpdateOverride ? handleApplyWorkbenchToLivePlant : undefined}
+                  />
+                </div>
+              ) : mdRenderMode === 'HTML' ? (
                 <MarkdownHtmlView markdown={activeMdDoc.content} />
               ) : (
                 <pre className="p-4 text-[12px] leading-relaxed font-mono text-slate-200 overflow-x-auto whitespace-pre-wrap max-h-[68vh] overflow-y-auto">

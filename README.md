@@ -1,6 +1,8 @@
 # SuperChE — Parametric Chemical Plant Digital Engineering Platform
 
 > **📘 Documentation:** Read the complete **[SuperChE User Manual (`USER_MANUAL.md`)](./USER_MANUAL.md)** — also accessible anytime inside the app via the **`Manual`** button in the top header bar.
+>
+> **⚠️ "Not Engineering Advice" Disclaimer & Terms of Service:** Outputs are preliminary computer-generated estimates provided **"as-is."** SuperChE enforces a **mandatory click-through banner before any CAD or report download**, and a licensed Professional Engineer must independently verify all calculations and code compliance prior to fabrication.
 
 **SuperChE** is a web-based, process-and-physics-first digital plant engineering platform uniting **Parametric 3D CAD**, **Bidirectional PFD / P&ID / 2D Drawings**, **SuperChart P&ID Studio + PDF Import + SuperChart AI**, **Smart Vendor Sub-Packages**, **Multi-Case HMB Simulation**, **TEA / LCA**, **EPCScheduleEngine2**, **Verification Depth & 12-Family MDR Governance**, **Live FEED/EPC Documentation**, and a **Python CoolProp + Exact CAD/Simulator Compute Engine**.
 

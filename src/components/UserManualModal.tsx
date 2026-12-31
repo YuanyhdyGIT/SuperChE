@@ -2,21 +2,14 @@ import React, { useEffect } from 'react';
 import { BookOpen, Download, FileCode2, X } from 'lucide-react';
 import userManualMd from '../../USER_MANUAL.md?raw';
 import { buildStandaloneHtmlDocument, MarkdownHtmlView } from './MarkdownHtmlView';
+import { requestDisclaimerDownload } from '../engine/engineeringDisclaimer';
 
 interface UserManualModalProps {
   onClose: () => void;
 }
 
 function triggerDownload(filename: string, content: string, mimeType: string) {
-  const blob = new Blob([content], { type: mimeType });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  requestDisclaimerDownload(filename, content, mimeType, 'REPORT');
 }
 
 export const UserManualModal: React.FC<UserManualModalProps> = ({ onClose }) => {

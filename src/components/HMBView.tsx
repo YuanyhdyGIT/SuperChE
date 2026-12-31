@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { getCaseDef } from '../engine/plantRegistry';
 import { exportEquipmentListCSV, exportHMBCSV } from '../engine/exporters';
 import { OperatingCaseId, SolvedPlantModel } from '../engine/types';
+import { requestDisclaimerDownload } from '../engine/engineeringDisclaimer';
 import {
   Activity,
   AlertTriangle,
@@ -55,14 +56,7 @@ export const HMBView: React.FC<HMBViewProps> = ({
         throw new Error(msg || `HTTP ${res.status}`);
       }
       const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      requestDisclaimerDownload(filename, blob, blob.type || 'application/octet-stream');
     } catch (e: unknown) {
       alert(
         `Failed to generate simulation file: ${e instanceof Error ? e.message : String(e)}. Ensure Python backend is running on port 8000.`

@@ -14,6 +14,7 @@
 import { buildInstrumentIndex } from './docGenerator';
 import { buildElectricalSld, buildReliefRegister, computeAsmeVessels } from './ifcEngineeringEngine';
 import { PlantId, SolvedPlantModel } from './types';
+import { requestDisclaimerDownload } from './engineeringDisclaimer';
 
 export type EpcStageId = 'FEL2' | 'FEL3' | 'DETAIL';
 
@@ -719,13 +720,10 @@ export function exportEpcScheduleCSV(report: EpcScheduleReport): void {
   ];
 
   const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `SuperChE_${report.plantCode}_Schedule_EngHours.csv`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  requestDisclaimerDownload(
+    `SuperChE_${report.plantCode}_Schedule_EngHours.csv`,
+    csv,
+    'text/csv;charset=utf-8;',
+    'DATA'
+  );
 }

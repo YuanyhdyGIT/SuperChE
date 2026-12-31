@@ -18,17 +18,10 @@ import { buildEpcScheduleReport2 } from './epcScheduleEngine2';
 import { buildFinalReviewReport } from './perrysReviewEngine';
 import { TeaLcaBasis, TeaLcaResult } from './teaLcaEngine';
 import { EngineeringBranch, SolvedPlantModel, SubPackageId } from './types';
+import { requestDisclaimerDownload } from './engineeringDisclaimer';
 
 function downloadBlob(filename: string, content: string, mime = 'text/plain;charset=utf-8') {
-  const blob = new Blob([content], { type: mime });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  requestDisclaimerDownload(filename, content, mime);
 }
 
 /**
@@ -442,12 +435,10 @@ export async function exportMasterExcelXLSX(
     throw new Error(`Excel export failed (${res.status}): ${errText}`);
   }
   const blob = await res.blob();
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `SuperChE_${model.plantCode}_${model.activeCaseId}_Master_Summary.xlsx`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  requestDisclaimerDownload(
+    `SuperChE_${model.plantCode}_${model.activeCaseId}_Master_Summary.xlsx`,
+    blob,
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'REPORT'
+  );
 }

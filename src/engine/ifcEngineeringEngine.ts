@@ -10,6 +10,7 @@
  */
 
 import { SolvedPlantModel, StreamEdge, SubPackageId } from './types';
+import { requestDisclaimerDownload } from './engineeringDisclaimer';
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -920,15 +921,7 @@ export function generateIsogenPCF(model: SolvedPlantModel, streamFilterId?: stri
 // 6. DOWNLOAD HELPERS (PCF & IFC CSV SCHEDULES)
 // =============================================================================
 function triggerDownload(content: string, filename: string, mime: string): void {
-  const blob = new Blob([content], { type: mime });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  requestDisclaimerDownload(filename, content, mime);
 }
 
 function toCSV(headers: string[], rows: (string | number | boolean)[][]): string {

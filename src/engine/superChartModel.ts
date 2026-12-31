@@ -5,6 +5,7 @@
 
 import { computeCollisionFreeSchematicLayout } from './schematicLayout';
 import { EquipmentKind, SolvedPlantModel, SubPackageId } from './types';
+import { requestDisclaimerDownload } from './engineeringDisclaimer';
 
 export type SuperChartCategory = 'EQUIPMENT' | 'VALVES_SAFETY' | 'INSTRUMENTS' | 'ANNOTATION';
 
@@ -424,11 +425,10 @@ export function exportSuperChartListsCSV(doc: SuperChartDoc): void {
       `"${n.tag}","${n.name}","${n.symbol}","${n.subPackage}","${n.ioType}","${n.silRating}","${n.notes.replace(/"/g, '""')}"`
     );
   }
-  const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `SuperChart_${doc.plantCode}_Lists.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
+  requestDisclaimerDownload(
+    `SuperChart_${doc.plantCode}_Lists.csv`,
+    rows.join('\n'),
+    'text/csv;charset=utf-8',
+    'DATA'
+  );
 }

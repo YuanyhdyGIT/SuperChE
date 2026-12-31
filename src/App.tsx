@@ -58,6 +58,8 @@ import { SchematicView } from './components/SchematicView';
 import { SubPackagesView } from './components/SubPackagesView';
 import { SuperChartView } from './components/SuperChartView';
 import { TeaLcaView } from './components/TeaLcaView';
+import { DisclaimerGateModal } from './components/DisclaimerGateModal';
+import { TermsOfServiceModal } from './components/TermsOfServiceModal';
 import { UserManualModal } from './components/UserManualModal';
 import { DrawingThemeId } from './engine/drawingThemes';
 import { buildFinalReviewReport } from './engine/perrysReviewEngine';
@@ -121,6 +123,7 @@ export function App() {
   const [highlightPackage, setHighlightPackage] = useState<SubPackageId | null>(null);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
+  const [termsOpen, setTermsOpen] = useState(false);
   const [superChartTheme, setSuperChartTheme] = useState<DrawingThemeId>('BLACK');
   const [teaBasisByPlant, setTeaBasisByPlant] = useState<Record<PlantId, TeaLcaBasis>>({
     AMINE_CO2CCS: { ...DEFAULT_TEA_LCA_BASIS_CO2 },
@@ -851,6 +854,8 @@ export function App() {
               model={model}
               activeBranch={activeBranch}
               onSelectEquipment={selectEquipment}
+              onUpdateOverride={handleUpdateOverride}
+              onChangeBasis={handleChangeBasis}
             />
           )}
           {activeView === 'SCHEDULE' && (
@@ -904,6 +909,25 @@ export function App() {
         )}
       </div>
 
+      {/* ================= PERSISTENT "NOT ENGINEERING ADVICE" FOOTER ================= */}
+      <footer className="h-6 shrink-0 bg-slate-950 border-t border-amber-500/35 px-3 flex items-center justify-between gap-3 text-[10px] z-20">
+        <div className="flex items-center gap-2 min-w-0 text-amber-200/90">
+          <ShieldAlert className="w-3 h-3 text-amber-400 shrink-0" />
+          <span className="truncate">
+            <strong className="text-amber-300">NOT ENGINEERING ADVICE:</strong> Outputs are preliminary computer-generated estimates provided &ldquo;as-is.&rdquo; A licensed Professional Engineer must independently verify all calculations and code compliance prior to fabrication.
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setTermsOpen(true)}
+          className="shrink-0 font-mono font-semibold text-cyan-300 hover:text-cyan-200 underline underline-offset-2 transition-colors"
+        >
+          Terms of Service
+        </button>
+      </footer>
+
+      <DisclaimerGateModal onOpenTerms={() => setTermsOpen(true)} />
+      {termsOpen && <TermsOfServiceModal onClose={() => setTermsOpen(false)} />}
       {manualOpen && <UserManualModal onClose={() => setManualOpen(false)} />}
     </div>
   );

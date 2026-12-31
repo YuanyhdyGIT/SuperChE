@@ -10,6 +10,7 @@
  */
 
 import { buildDefaultOpenPoints, buildDesignBasisReferences, buildInstrumentIndex } from './docGenerator';
+import { DISCLAIMER_MARKDOWN_BLOCK, requestDisclaimerDownload } from './engineeringDisclaimer';
 import { FinalReviewReport, ReviewStatus } from './perrysReviewEngine';
 import { SolvedPlantModel } from './types';
 
@@ -676,18 +677,19 @@ export function exportVerificationMdrCSV(vReport: VerificationDepthReport): void
         `${row.docId},${row.family},"${row.title}","${row.tags}","${row.owner}","${row.checker}",${row.revision},${row.status},${row.evidence},${row.inputHash},${row.safetyCritical ? 'YES' : 'NO'},"${row.openHoldIds.join(';')}","${row.acceptanceCriterion}"`
     ),
   ];
-  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `SuperChE_${vReport.plantCode}_Verification_MDR_${vReport.inputHash}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
+  requestDisclaimerDownload(
+    `SuperChE_${vReport.plantCode}_Verification_MDR_${vReport.inputHash}.csv`,
+    lines.join('\n'),
+    'text/csv;charset=utf-8',
+    'DATA'
+  );
 }
 
 export function exportVerificationMdrMD(vReport: VerificationDepthReport): void {
   const lines: string[] = [
     `# SuperChE Verification Depth & Master Deliverable Register — ${vReport.plantCode}`,
+    '',
+    DISCLAIMER_MARKDOWN_BLOCK,
     '',
     `**Case:** \`${vReport.caseId}\` | **Input Fingerprint:** \`${vReport.inputHash}\` | **Generated:** ${vReport.generatedAt}`,
     `**Boundary Accounting (8,000 h/y):** Gross = ${vReport.grossCapture_tpy.toLocaleString()} t/y | Delivered (${vReport.retentionFactor_pct}%) = ${vReport.deliveredProduct_tpy.toLocaleString()} t/y | Net Avoided = ${vReport.netAvoided_tpy.toLocaleString()} t/y`,
@@ -720,11 +722,10 @@ export function exportVerificationMdrMD(vReport: VerificationDepthReport): void 
     ),
     '',
   ];
-  const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `SuperChE_${vReport.plantCode}_Verification_MDR_${vReport.inputHash}.md`;
-  a.click();
-  URL.revokeObjectURL(url);
+  requestDisclaimerDownload(
+    `SuperChE_${vReport.plantCode}_Verification_MDR_${vReport.inputHash}.md`,
+    lines.join('\n'),
+    'text/markdown;charset=utf-8',
+    'REPORT'
+  );
 }

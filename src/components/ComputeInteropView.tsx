@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { DesignBasis, SolvedPlantModel } from '../engine/types';
+import { requestDisclaimerDownload } from '../engine/engineeringDisclaimer';
 import {
   Activity,
   Box,
@@ -167,14 +168,7 @@ export const ComputeInteropView: React.FC<ComputeInteropViewProps> = ({
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = fallbackName;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      requestDisclaimerDownload(fallbackName, blob, blob.type || 'application/octet-stream');
     } catch (e: unknown) {
       setOfflineMsg(`Export failed: ${e instanceof Error ? e.message : String(e)}`);
     } finally {

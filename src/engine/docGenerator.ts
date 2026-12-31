@@ -1,5 +1,6 @@
 import { getCaseDef } from './plantRegistry';
 import { EngineeringBranch, SolvedPlantModel, SubPackageId } from './types';
+import { DISCLAIMER_MARKDOWN_BLOCK } from './engineeringDisclaimer';
 
 function r(n: number, d = 2): number {
   const f = Math.pow(10, d);
@@ -1050,6 +1051,8 @@ export function buildMasterDocumentationMarkdown(
     `**Revision**: ${branch.revCode} (${branch.gate}) · **Branch**: \`${branch.name}\`  `,
     `**Feedstock**: ${model.feedLabel} · **Product**: ${model.productLabel}  `,
     `**Generated Live From**: SuperChE Single-Source-of-Truth Digital Plant Graph`,
+    ``,
+    DISCLAIMER_MARKDOWN_BLOCK,
     ``,
     `---`,
     `## 1. Design Basis Memorandum (DBM)`,

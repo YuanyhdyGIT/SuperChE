@@ -13,6 +13,7 @@
  */
 
 import { SolvedPlantModel } from './types';
+import { requestDisclaimerDownload } from './engineeringDisclaimer';
 
 export interface TeaLcaBasis {
   // Financial Basis
@@ -1116,13 +1117,10 @@ export function exportTeaLcaCSV(res: TeaLcaResult, tea: TeaLcaBasis): void {
   ];
 
   const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `SuperChE_${res.plantCode}_TEA_LCA.csv`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  requestDisclaimerDownload(
+    `SuperChE_${res.plantCode}_TEA_LCA.csv`,
+    csv,
+    'text/csv;charset=utf-8;',
+    'DATA'
+  );
 }

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DRAWING_THEMES, DrawingThemeId } from '../engine/drawingThemes';
+import { requestDisclaimerDownload } from '../engine/engineeringDisclaimer';
 import {
   buildOrthogonalPath,
   buildQuickLoopTemplate,
@@ -657,23 +658,16 @@ export const SuperChartView: React.FC<SuperChartViewProps> = ({
     if (!svgRef.current) return;
     const serializer = new XMLSerializer();
     const raw = serializer.serializeToString(svgRef.current);
-    const blob = new Blob([raw], { type: 'image/svg+xml;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `SuperChart_${doc.plantCode}.svg`;
-    a.click();
-    URL.revokeObjectURL(url);
+    requestDisclaimerDownload(`SuperChart_${doc.plantCode}.svg`, raw, 'image/svg+xml;charset=utf-8', 'CAD');
   };
 
   const handleSaveJson = () => {
-    const blob = new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `SuperChart_${doc.plantCode}.superchart.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    requestDisclaimerDownload(
+      `SuperChart_${doc.plantCode}.superchart.json`,
+      JSON.stringify(doc, null, 2),
+      'application/json',
+      'CAD'
+    );
   };
 
   const handleLoadJson = (e: React.ChangeEvent<HTMLInputElement>) => {

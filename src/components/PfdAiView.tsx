@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { getCaseDef, getPackageColor } from '../engine/plantRegistry';
 import { useDrawingTheme } from '../engine/drawingThemes';
+import { requestDisclaimerDownload } from '../engine/engineeringDisclaimer';
 import {
   computeCollisionFreeSchematicLayout,
   FULL_SHEET_H,
@@ -221,13 +222,12 @@ export const PfdAiView: React.FC<PfdAiViewProps> = ({
     clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
     const vp = clone.querySelector('[data-subpfd-vp="true"]');
     if (vp) vp.setAttribute('transform', 'translate(0, 0) scale(1)');
-    const blob = new Blob([new XMLSerializer().serializeToString(clone)], { type: 'image/svg+xml;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `SuperChE_${model.plantCode}_${subsystemId}_Subsystem_PFD.svg`;
-    a.click();
-    URL.revokeObjectURL(url);
+    requestDisclaimerDownload(
+      `SuperChE_${model.plantCode}_${subsystemId}_Subsystem_PFD.svg`,
+      new XMLSerializer().serializeToString(clone),
+      'image/svg+xml;charset=utf-8',
+      'CAD'
+    );
   };
 
   const hasHighlight = hiEq.size > 0 || hiStreams.size > 0;

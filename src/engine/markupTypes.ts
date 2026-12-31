@@ -4,6 +4,8 @@
  * Persists per (plantId, mode) to localStorage + backend disk JSON + SVG / High-Res PNG / CSV export.
  */
 
+import { requestDisclaimerDownload } from './engineeringDisclaimer';
+
 export type MarkupTool =
   | 'SELECT'
   | 'PAN'
@@ -200,13 +202,12 @@ export async function loadMarkupsFromBackend(
 }
 
 export function exportMarkupsJSON(bundle: SavedDrawingMarkupBundle): void {
-  const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `SuperChE_${bundle.plantCode}_${bundle.mode}_Redlines.json`;
-  a.click();
-  URL.revokeObjectURL(url);
+  requestDisclaimerDownload(
+    `SuperChE_${bundle.plantCode}_${bundle.mode}_Redlines.json`,
+    JSON.stringify(bundle, null, 2),
+    'application/json;charset=utf-8',
+    'DATA'
+  );
 }
 
 export function exportMarkupsCSV(bundle: SavedDrawingMarkupBundle): void {
@@ -234,13 +235,12 @@ export function exportMarkupsCSV(bundle: SavedDrawingMarkupBundle): void {
   const csv = [headers, ...rows]
     .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
     .join('\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `SuperChE_${bundle.plantCode}_${bundle.mode}_Markups_Punchlist.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
+  requestDisclaimerDownload(
+    `SuperChE_${bundle.plantCode}_${bundle.mode}_Markups_Punchlist.csv`,
+    csv,
+    'text/csv;charset=utf-8;',
+    'DATA'
+  );
 }
 
 /**
@@ -264,13 +264,7 @@ export function exportCleanRedlinedSVG(
 
   const serializer = new XMLSerializer();
   const svgStr = serializer.serializeToString(clone);
-  const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
+  requestDisclaimerDownload(filename, svgStr, 'image/svg+xml;charset=utf-8', 'CAD');
 }
 
 /**
@@ -309,11 +303,11 @@ export function exportCleanRedlinedPNG(
       ctx.fillStyle = bgColor;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      const pngUrl = canvas.toDataURL('image/png');
-      const a = document.createElement('a');
-      a.href = pngUrl;
-      a.download = filename;
-      a.click();
+      canvas.toBlob((pngBlob) => {
+        if (pngBlob) {
+          requestDisclaimerDownload(filename, pngBlob, 'image/png', 'CAD');
+        }
+      }, 'image/png');
     }
     URL.revokeObjectURL(url);
   };

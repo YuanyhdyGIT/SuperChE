@@ -9,6 +9,7 @@
  */
 
 import { EquipmentNode, SolvedPlantModel, StreamEdge, SubPackageSummary } from './types';
+import { requestDisclaimerDownload } from './engineeringDisclaimer';
 
 export type PfdKgLayer = 'MASS_FLOW' | 'ENERGY_DUTY' | 'CASE_SENSITIVITY';
 
@@ -532,13 +533,12 @@ export function queryPfdKnowledgeGraph(
 }
 
 export function exportPfdGraphJSON(kg: PfdKnowledgeGraph): void {
-  const blob = new Blob([JSON.stringify(kg, null, 2)], { type: 'application/json;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `SuperChE_${kg.plantCode}_${kg.subsystemId}_PFD_KnowledgeGraph.json`;
-  a.click();
-  URL.revokeObjectURL(url);
+  requestDisclaimerDownload(
+    `SuperChE_${kg.plantCode}_${kg.subsystemId}_PFD_KnowledgeGraph.json`,
+    JSON.stringify(kg, null, 2),
+    'application/json;charset=utf-8',
+    'DATA'
+  );
 }
 
 export function exportPfdGraphCypher(kg: PfdKnowledgeGraph): void {
@@ -553,13 +553,12 @@ export function exportPfdGraphCypher(kg: PfdKnowledgeGraph): void {
       (e) => `MATCH (a {id: '${esc(e.source)}'}), (b {id: '${esc(e.target)}'}) MERGE (a)-[:${e.relation} {label: '${esc(e.label)}', detail: '${esc(e.detail)}'}]->(b);`
     ),
   ];
-  const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `SuperChE_${kg.plantCode}_${kg.subsystemId}_PFD_KG.cypher`;
-  a.click();
-  URL.revokeObjectURL(url);
+  requestDisclaimerDownload(
+    `SuperChE_${kg.plantCode}_${kg.subsystemId}_PFD_KG.cypher`,
+    lines.join('\n'),
+    'text/plain;charset=utf-8',
+    'DATA'
+  );
 }
 
 export function buildPfdClaudeContext(kg: PfdKnowledgeGraph): string {

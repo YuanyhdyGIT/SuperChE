@@ -4,6 +4,7 @@ import {
   ReviewStatus,
   ReviewStepItem,
 } from '../engine/perrysReviewEngine';
+import { requestDisclaimerDownload } from '../engine/engineeringDisclaimer';
 import {
   buildVerificationDepthReport,
   EVIDENCE_LEGEND,
@@ -136,15 +137,12 @@ function downloadFinalReviewCsv(report: FinalReviewReport) {
     ),
   ];
 
-  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `SuperChE_${report.plantCode}_${report.caseId}_Final_Reviews_Perrys.csv`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  requestDisclaimerDownload(
+    `SuperChE_${report.plantCode}_${report.caseId}_Final_Reviews_Perrys.csv`,
+    lines.join('\n'),
+    'text/csv;charset=utf-8',
+    'DATA'
+  );
 }
 
 export const FinalReviewsView: React.FC<FinalReviewsViewProps> = ({

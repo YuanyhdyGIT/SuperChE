@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { DISCLAIMER_SUMMARY } from '../engine/engineeringDisclaimer';
 
 interface MarkdownHtmlViewProps {
   markdown: string;
@@ -321,10 +322,12 @@ export function buildStandaloneHtmlDocument(title: string, markdown: string): st
   pre { background: #020617; border: 1px solid #1e293b; padding: 12px; border-radius: 8px; overflow-x: auto; color: #6ee7b7; }
   blockquote { border-left: 4px solid #f59e0b; background: rgba(120, 53, 15, 0.25); padding: 10px 14px; margin: 12px 0; color: #fef3c7; }
   a { color: #67e8f9; }
-  @media print { body { background: #fff; color: #0f172a; } th { background: #f1f5f9; color: #0f172a; } td { border-color: #cbd5e1; } code { background: #f1f5f9; color: #0369a1; } }
+  .disclaimer-banner { border: 1px solid #f59e0b; border-left: 4px solid #f59e0b; background: rgba(120, 53, 15, 0.3); color: #fef3c7; padding: 10px 14px; border-radius: 6px; margin: 0 0 18px 0; font-size: 12px; }
+  @media print { body { background: #fff; color: #0f172a; } th { background: #f1f5f9; color: #0f172a; } td { border-color: #cbd5e1; } code { background: #f1f5f9; color: #0369a1; } .disclaimer-banner { background: #fffbeb; color: #78350f; border-color: #d97706; } }
 </style>
 </head>
 <body>
+<div class="disclaimer-banner"><strong>&ldquo;Not Engineering Advice&rdquo; Disclaimer:</strong> ${escapeHtml(DISCLAIMER_SUMMARY)}</div>
 ${body}
 </body>
 </html>`;
