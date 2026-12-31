@@ -1,8 +1,12 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { DISCLAIMER_SUMMARY } from '../engine/engineeringDisclaimer';
+import { DesignCalcsJumpTarget } from '../engine/designCalcsEngine';
 
 interface MarkdownHtmlViewProps {
   markdown: string;
+  scrollToTag?: string | null;
+  scrollToSection?: DesignCalcsJumpTarget['section'] | null;
+  scrollNonce?: number;
 }
 
 type TableAlign = 'left' | 'center' | 'right';
@@ -333,19 +337,91 @@ ${body}
 </html>`;
 }
 
-export const MarkdownHtmlView: React.FC<MarkdownHtmlViewProps> = ({ markdown }) => {
+export const MarkdownHtmlView: React.FC<MarkdownHtmlViewProps> = ({
+  markdown,
+  scrollToTag,
+  scrollToSection,
+  scrollNonce,
+}) => {
   const blocks = useMemo(() => parseMarkdownBlocks(markdown), [markdown]);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [highlightedBlockIdx, setHighlightedBlockIdx] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!scrollNonce || (!scrollToTag && !scrollToSection)) return;
+
+    const preferredSec =
+      scrollToSection === 'HX_NTU'
+        ? 1
+        : scrollToSection === 'TRANSIENT_DAE'
+        ? 2
+        : scrollToSection === 'EQUIPMENT_CALCS'
+        ? 3
+        : scrollToSection === 'PIPING'
+        ? 4
+        : 0;
+
+    let currentSec = 0;
+    let targetIdx = -1;
+    let fallbackIdx = -1;
+    const tagLower = (scrollToTag ?? '').toLowerCase();
+    const backtickTag = tagLower ? `\`${tagLower}\`` : '';
+
+    for (let i = 0; i < blocks.length; i++) {
+      const b = blocks[i];
+      if (b.type !== 'heading') continue;
+      if (b.level === 2) {
+        const m = /^(\d+)\./.exec(b.text.trim());
+        if (m) currentSec = Number(m[1]);
+        if (scrollToSection === 'PIPING' && currentSec === 4) {
+          targetIdx = i;
+          break;
+        }
+      }
+      if (tagLower && b.level >= 3) {
+        const txt = b.text.toLowerCase();
+        if (txt.includes(backtickTag) || txt.includes(tagLower)) {
+          if (currentSec === preferredSec) {
+            targetIdx = i;
+            break;
+          }
+          if (fallbackIdx === -1) fallbackIdx = i;
+        }
+      }
+    }
+
+    const finalIdx = targetIdx !== -1 ? targetIdx : fallbackIdx;
+    if (finalIdx === -1) return;
+
+    setHighlightedBlockIdx(finalIdx);
+    const timer = window.setTimeout(() => {
+      const el = containerRef.current?.querySelector(`[data-block-idx="${finalIdx}"]`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 60);
+    const clearTimer = window.setTimeout(() => setHighlightedBlockIdx(null), 2600);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(clearTimer);
+    };
+  }, [blocks, scrollToTag, scrollToSection, scrollNonce]);
 
   return (
-    <div className="p-5 max-h-[68vh] overflow-y-auto scroll-smooth space-y-3">
+    <div ref={containerRef} className="p-5 max-h-[68vh] overflow-y-auto scroll-smooth space-y-3">
       {blocks.map((block, bIdx) => {
         if (block.type === 'heading') {
+          const hlCls =
+            highlightedBlockIdx === bIdx
+              ? 'ring-2 ring-cyan-400/80 bg-cyan-500/15 rounded-md px-2 py-1 transition-all duration-300'
+              : 'transition-all duration-300';
           if (block.level === 1) {
             return (
               <h1
                 key={bIdx}
                 id={block.id}
-                className="text-xl font-bold text-slate-50 border-b border-slate-700/80 pb-2 pt-1"
+                data-block-idx={bIdx}
+                className={`text-xl font-bold text-slate-50 border-b border-slate-700/80 pb-2 pt-1 ${hlCls}`}
               >
                 {renderInlineReact(block.text)}
               </h1>
@@ -356,7 +432,8 @@ export const MarkdownHtmlView: React.FC<MarkdownHtmlViewProps> = ({ markdown }) 
               <h2
                 key={bIdx}
                 id={block.id}
-                className="text-base font-bold text-cyan-300 border-b border-slate-800 pb-1.5 pt-3"
+                data-block-idx={bIdx}
+                className={`text-base font-bold text-cyan-300 border-b border-slate-800 pb-1.5 pt-3 ${hlCls}`}
               >
                 {renderInlineReact(block.text)}
               </h2>
@@ -364,7 +441,12 @@ export const MarkdownHtmlView: React.FC<MarkdownHtmlViewProps> = ({ markdown }) 
           }
           if (block.level === 3) {
             return (
-              <h3 key={bIdx} id={block.id} className="text-sm font-bold text-slate-100 pt-2">
+              <h3
+                key={bIdx}
+                id={block.id}
+                data-block-idx={bIdx}
+                className={`text-sm font-bold text-slate-100 pt-2 ${hlCls}`}
+              >
                 {renderInlineReact(block.text)}
               </h3>
             );
@@ -373,7 +455,8 @@ export const MarkdownHtmlView: React.FC<MarkdownHtmlViewProps> = ({ markdown }) 
             <h4
               key={bIdx}
               id={block.id}
-              className="text-xs font-bold uppercase tracking-wider text-slate-300 pt-1.5"
+              data-block-idx={bIdx}
+              className={`text-xs font-bold uppercase tracking-wider text-slate-300 pt-1.5 ${hlCls}`}
             >
               {renderInlineReact(block.text)}
             </h4>

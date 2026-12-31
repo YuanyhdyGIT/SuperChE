@@ -14,6 +14,20 @@ import { CheckSeverity, EquipmentNode, PlantId, SolvedPlantModel, SubPackageId }
 export type HxArrangement = 'COUNTER_CURRENT' | 'SHELL_TUBE_1_2' | 'SHELL_TUBE_2_4' | 'SHELL_TUBE_4_8';
 export type DynamicUnitType = 'ADSORPTION_BED' | 'BATCH_REACTOR' | 'CONTINUOUS_REACTOR_COLUMN';
 
+export interface DesignCalcsJumpTarget {
+  eqId: string;
+  tag: string;
+  mode: 'HTML' | 'WORKBENCH';
+  section: 'HX_NTU' | 'TRANSIENT_DAE' | 'EQUIPMENT_CALCS' | 'PIPING';
+  nonce: number;
+}
+
+export function inferDesignCalcsSection(kind: EquipmentNode['kind']): DesignCalcsJumpTarget['section'] {
+  if (kind === 'exchanger') return 'HX_NTU';
+  if (kind === 'reactor' || kind === 'column' || kind === 'dryer') return 'TRANSIENT_DAE';
+  return 'EQUIPMENT_CALCS';
+}
+
 export interface HxTestOverride {
   uOverall_Wm2K?: number;
   fouling_m2KW?: number;

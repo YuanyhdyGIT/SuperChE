@@ -20,6 +20,7 @@ import {
 import {
   DesignBasis,
   EngineeringBranch,
+  EquipmentNode,
   EquipmentParamOverride,
   MaturityGate,
   OperatingCaseId,
@@ -61,6 +62,10 @@ import { TeaLcaView } from './components/TeaLcaView';
 import { DisclaimerGateModal } from './components/DisclaimerGateModal';
 import { TermsOfServiceModal } from './components/TermsOfServiceModal';
 import { UserManualModal } from './components/UserManualModal';
+import {
+  DesignCalcsJumpTarget,
+  inferDesignCalcsSection,
+} from './engine/designCalcsEngine';
 import { DrawingThemeId } from './engine/drawingThemes';
 import { buildFinalReviewReport } from './engine/perrysReviewEngine';
 import {
@@ -124,6 +129,7 @@ export function App() {
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
+  const [designCalcsJump, setDesignCalcsJump] = useState<DesignCalcsJumpTarget | null>(null);
   const [superChartTheme, setSuperChartTheme] = useState<DrawingThemeId>('BLACK');
   const [teaBasisByPlant, setTeaBasisByPlant] = useState<Record<PlantId, TeaLcaBasis>>({
     AMINE_CO2CCS: { ...DEFAULT_TEA_LCA_BASIS_CO2 },
@@ -334,6 +340,23 @@ export function App() {
   const selectStream = (id: string) => {
     setSelectedId(id);
     setSelectedType('stream');
+  };
+
+  const handleJumpToDesignCalcs = (
+    eqId: string,
+    tag: string,
+    kind: EquipmentNode['kind'] | 'stream',
+    mode: 'HTML' | 'WORKBENCH'
+  ) => {
+    const section = kind === 'stream' ? 'PIPING' : inferDesignCalcsSection(kind);
+    setDesignCalcsJump({
+      eqId,
+      tag,
+      mode,
+      section,
+      nonce: Date.now(),
+    });
+    setActiveView('DOCS');
   };
 
   const navItems: { id: WorkspaceView; label: string; icon: React.ReactNode }[] = [
@@ -856,6 +879,11 @@ export function App() {
               onSelectEquipment={selectEquipment}
               onUpdateOverride={handleUpdateOverride}
               onChangeBasis={handleChangeBasis}
+              designCalcsJump={designCalcsJump}
+              onLocateIn3D={(eqId) => {
+                selectEquipment(eqId);
+                setActiveView('3D');
+              }}
             />
           )}
           {activeView === 'SCHEDULE' && (
@@ -905,6 +933,7 @@ export function App() {
             onUpdateRoute={handleUpdateRoute}
             onResetRoute={handleResetRoute}
             onJumpToView={setActiveView}
+            onJumpToDesignCalcs={handleJumpToDesignCalcs}
           />
         )}
       </div>

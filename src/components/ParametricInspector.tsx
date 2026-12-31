@@ -1,6 +1,7 @@
 import React from 'react';
 import { getCaseDef, getPackageColor } from '../engine/plantRegistry';
 import {
+  EquipmentNode,
   EquipmentParamOverride,
   PipeRouteOverride,
   PipeSupportType,
@@ -12,6 +13,7 @@ import {
   Calculator,
   CheckCircle2,
   Compass,
+  ExternalLink,
   Gauge,
   GitBranch,
   Move3d,
@@ -32,6 +34,12 @@ interface ParametricInspectorProps {
   onUpdateRoute: (streamId: string, patch: Partial<PipeRouteOverride>) => void;
   onResetRoute: (streamId: string) => void;
   onJumpToView: (view: '3D' | 'PFD' | 'PID' | '2D' | 'PACKAGES' | 'HMB' | 'DOCS' | 'COMPUTE' | 'REVISIONS') => void;
+  onJumpToDesignCalcs?: (
+    eqId: string,
+    tag: string,
+    kind: EquipmentNode['kind'] | 'stream',
+    mode: 'HTML' | 'WORKBENCH'
+  ) => void;
 }
 
 const MATERIALS = [
@@ -55,6 +63,7 @@ export const ParametricInspector: React.FC<ParametricInspectorProps> = ({
   onUpdateRoute,
   onResetRoute,
   onJumpToView,
+  onJumpToDesignCalcs,
 }) => {
   const { equipment, streams } = model.active;
 
@@ -322,6 +331,17 @@ export const ParametricInspector: React.FC<ParametricInspectorProps> = ({
             >
               <Compass className="w-3.5 h-3.5" /> Inspect Pipe in 3D CAD
             </button>
+            {onJumpToDesignCalcs && (
+              <button
+                onClick={() => onJumpToDesignCalcs(stream.id, stream.lineNumber, 'stream', 'HTML')}
+                className="w-full py-1.5 px-3 rounded bg-purple-950/50 hover:bg-purple-900/60 border border-purple-500/40 text-purple-200 font-medium flex items-center justify-center gap-1.5 transition-colors"
+                title="Open Section 4 Piping Hydraulics in design-calcs.md"
+              >
+                <Calculator className="w-3.5 h-3.5 text-purple-400" />
+                <span>Piping Calcs in design-calcs.md (§4)</span>
+                <ExternalLink className="w-3 h-3 text-purple-400" />
+              </button>
+            )}
           </div>
         </div>
       </aside>
@@ -517,23 +537,79 @@ export const ParametricInspector: React.FC<ParametricInspectorProps> = ({
           </div>
         </div>
 
-        {/* Associated Sizing Functions */}
+        {/* Associated Sizing Functions (hyperlinked to design-calcs.md & Workbench) */}
         <div className="space-y-1.5">
-          <div className="text-[10px] font-mono uppercase tracking-wider text-purple-400 flex items-center gap-1">
-            <Calculator className="w-3.5 h-3.5" /> Associated Sizing Functions
-          </div>
-          {eq.formulas.map((f) => (
-            <div
-              key={f.name}
-              className="rounded-lg bg-slate-900/80 border border-slate-800 p-2 space-y-0.5"
-            >
-              <div className="flex items-center justify-between text-[11px]">
-                <span className="font-semibold text-slate-200">{f.name}</span>
-                <span className="font-mono font-bold text-purple-300">{f.result}</span>
+          <div className="flex items-center justify-between gap-1.5 flex-wrap">
+            {onJumpToDesignCalcs ? (
+              <button
+                type="button"
+                onClick={() => onJumpToDesignCalcs(eq.id, eq.tag, eq.kind, 'HTML')}
+                className="text-[10px] font-mono uppercase tracking-wider text-purple-400 hover:text-purple-200 flex items-center gap-1 underline decoration-purple-500/50 hover:decoration-purple-300 transition-colors"
+                title={`Jump to ${eq.tag} section in design-calcs.md`}
+              >
+                <Calculator className="w-3.5 h-3.5" />
+                <span>Associated Sizing Functions</span>
+                <ExternalLink className="w-2.5 h-2.5" />
+              </button>
+            ) : (
+              <div className="text-[10px] font-mono uppercase tracking-wider text-purple-400 flex items-center gap-1">
+                <Calculator className="w-3.5 h-3.5" /> Associated Sizing Functions
               </div>
-              <div className="font-mono text-[10px] text-slate-400">{f.expression}</div>
-            </div>
-          ))}
+            )}
+            {onJumpToDesignCalcs && (
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => onJumpToDesignCalcs(eq.id, eq.tag, eq.kind, 'HTML')}
+                  className="px-1.5 py-0.5 rounded bg-purple-500/15 hover:bg-purple-500/30 border border-purple-500/40 text-[9px] font-mono font-bold text-purple-200 transition-colors"
+                  title={`Open ${eq.tag} calculation sheet & Python code in design-calcs.md`}
+                >
+                  design-calcs.md ↗
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onJumpToDesignCalcs(eq.id, eq.tag, eq.kind, 'WORKBENCH')}
+                  className="px-1.5 py-0.5 rounded bg-cyan-500/15 hover:bg-cyan-500/30 border border-cyan-500/40 text-[9px] font-mono font-bold text-cyan-200 transition-colors"
+                  title={`Test parameters for ${eq.tag} in DesignCalcsWorkbench`}
+                >
+                  Workbench ↗
+                </button>
+              </div>
+            )}
+          </div>
+          {eq.formulas.map((f) =>
+            onJumpToDesignCalcs ? (
+              <button
+                type="button"
+                key={f.name}
+                onClick={() => onJumpToDesignCalcs(eq.id, eq.tag, eq.kind, 'HTML')}
+                className="w-full text-left group rounded-lg bg-slate-900/80 hover:bg-purple-950/25 border border-slate-800 hover:border-purple-500/60 p-2 space-y-0.5 cursor-pointer transition-all"
+                title={`View ${eq.tag} full calculation, reference & Python code in design-calcs.md`}
+              >
+                <div className="flex items-center justify-between text-[11px] gap-2">
+                  <span className="font-semibold text-slate-200 group-hover:text-purple-100">{f.name}</span>
+                  <span className="font-mono font-bold text-purple-300">{f.result}</span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="font-mono text-[10px] text-slate-400 truncate">{f.expression}</div>
+                  <span className="text-[9px] font-mono text-purple-400/0 group-hover:text-purple-300 shrink-0 transition-colors">
+                    design-calcs.md ↗
+                  </span>
+                </div>
+              </button>
+            ) : (
+              <div
+                key={f.name}
+                className="rounded-lg bg-slate-900/80 border border-slate-800 p-2 space-y-0.5"
+              >
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="font-semibold text-slate-200">{f.name}</span>
+                  <span className="font-mono font-bold text-purple-300">{f.result}</span>
+                </div>
+                <div className="font-mono text-[10px] text-slate-400">{f.expression}</div>
+              </div>
+            )
+          )}
         </div>
       </div>
     </aside>

@@ -8,6 +8,7 @@ import {
   Code2,
   Copy,
   Flame,
+  Move3d,
   PenTool,
   RotateCcw,
   ShieldCheck,
@@ -18,6 +19,7 @@ import {
 } from 'lucide-react';
 import {
   buildFullDesignCalcsBundle,
+  DesignCalcsJumpTarget,
   DesignCalcsOverrides,
   DesignCalcsWorkbenchState,
   EquipmentTestOverride,
@@ -40,6 +42,8 @@ interface DesignCalcsWorkbenchProps {
     eqOverrides: Record<string, EquipmentParamOverride>,
     basisPatch?: Partial<DesignBasis>
   ) => void;
+  jumpTarget?: DesignCalcsJumpTarget | null;
+  onLocateIn3D?: (eqId: string) => void;
 }
 
 const StatusBadge: React.FC<{ status: 'ok' | 'warning' | 'critical'; label?: string }> = ({
@@ -226,6 +230,8 @@ export const DesignCalcsWorkbench: React.FC<DesignCalcsWorkbenchProps> = ({
   state,
   onChangeState,
   onApplyToLivePlant,
+  jumpTarget,
+  onLocateIn3D,
 }) => {
   const [tab, setTab] = useState<WorkbenchTab>('HX_NTU');
   const bundle = useMemo(() => buildFullDesignCalcsBundle(model, state), [model, state]);
@@ -256,6 +262,23 @@ export const DesignCalcsWorkbench: React.FC<DesignCalcsWorkbenchProps> = ({
       setSelectedEqId(bundle.equipmentCalcs[0]?.eqId ?? '');
     }
   }, [bundle, selectedHxId, selectedRbId, selectedEqId]);
+
+  useEffect(() => {
+    if (!jumpTarget || jumpTarget.section === 'PIPING') return;
+    if (jumpTarget.section === 'HX_NTU' && bundle.hxResults.some((h) => h.eqId === jumpTarget.eqId)) {
+      setTab('HX_NTU');
+      setSelectedHxId(jumpTarget.eqId);
+    } else if (
+      jumpTarget.section === 'TRANSIENT_DAE' &&
+      bundle.reactorBedResults.some((b) => b.eqId === jumpTarget.eqId)
+    ) {
+      setTab('TRANSIENT_DAE');
+      setSelectedRbId(jumpTarget.eqId);
+    } else if (bundle.equipmentCalcs.some((e) => e.eqId === jumpTarget.eqId)) {
+      setTab('EQUIPMENT_CALCS');
+      setSelectedEqId(jumpTarget.eqId);
+    }
+  }, [jumpTarget?.nonce, bundle]);
 
   const updateHxOverride = (eqId: string, patch: Partial<HxTestOverride>) => {
     const nextOv: DesignCalcsOverrides = {
@@ -517,11 +540,23 @@ export const DesignCalcsWorkbench: React.FC<DesignCalcsWorkbenchProps> = ({
             {activeHx && (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div className="p-4 rounded-xl bg-slate-900/70 border border-slate-800 space-y-3">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <h3 className="text-xs font-bold text-slate-100 flex items-center gap-1.5">
                       <Sliders className="w-3.5 h-3.5 text-cyan-400" /> Test Parameters — {activeHx.tag} ({activeHx.serviceType})
                     </h3>
-                    <StatusBadge status={activeHx.status} />
+                    <div className="flex items-center gap-1.5">
+                      {onLocateIn3D && (
+                        <button
+                          type="button"
+                          onClick={() => onLocateIn3D(activeHx.eqId)}
+                          className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-mono text-cyan-300 flex items-center gap-1 transition-colors"
+                          title={`Locate ${activeHx.tag} in 3D Plant CAD`}
+                        >
+                          <Move3d className="w-3 h-3" /> Locate in 3D
+                        </button>
+                      )}
+                      <StatusBadge status={activeHx.status} />
+                    </div>
                   </div>
                   <div className="grid grid-cols-2 gap-3 text-xs">
                     <label className="space-y-1">
@@ -609,22 +644,34 @@ export const DesignCalcsWorkbench: React.FC<DesignCalcsWorkbenchProps> = ({
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {bundle.reactorBedResults.map((rb) => (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {bundle.reactorBedResults.map((rb) => (
+                  <button
+                    key={rb.eqId}
+                    type="button"
+                    onClick={() => setSelectedRbId(rb.eqId)}
+                    className={`px-2.5 py-1.5 rounded-lg border text-xs font-mono font-semibold flex items-center gap-1.5 ${
+                      rb.eqId === activeRb?.eqId
+                        ? 'bg-orange-500/20 text-orange-200 border-orange-500/50'
+                        : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-slate-700'
+                    }`}
+                  >
+                    {rb.tag}
+                    <StatusBadge status={rb.status} />
+                  </button>
+                ))}
+              </div>
+              {onLocateIn3D && activeRb && (
                 <button
-                  key={rb.eqId}
                   type="button"
-                  onClick={() => setSelectedRbId(rb.eqId)}
-                  className={`px-2.5 py-1.5 rounded-lg border text-xs font-mono font-semibold flex items-center gap-1.5 ${
-                    rb.eqId === activeRb?.eqId
-                      ? 'bg-orange-500/20 text-orange-200 border-orange-500/50'
-                      : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-slate-700'
-                  }`}
+                  onClick={() => onLocateIn3D(activeRb.eqId)}
+                  className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-mono text-cyan-300 flex items-center gap-1 transition-colors"
+                  title={`Locate ${activeRb.tag} in 3D Plant CAD`}
                 >
-                  {rb.tag}
-                  <StatusBadge status={rb.status} />
+                  <Move3d className="w-3 h-3" /> Locate {activeRb.tag} in 3D
                 </button>
-              ))}
+              )}
             </div>
 
             {activeRb && (
@@ -804,7 +851,19 @@ export const DesignCalcsWorkbench: React.FC<DesignCalcsWorkbenchProps> = ({
                     </h3>
                     <p className="text-[11px] font-mono text-cyan-300 mt-0.5">{activeEq.methodTitle}</p>
                   </div>
-                  <StatusBadge status={activeEq.status} />
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {onLocateIn3D && (
+                      <button
+                        type="button"
+                        onClick={() => onLocateIn3D(activeEq.eqId)}
+                        className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-mono text-cyan-300 flex items-center gap-1 transition-colors"
+                        title={`Locate ${activeEq.tag} in 3D Plant CAD`}
+                      >
+                        <Move3d className="w-3 h-3" /> Locate in 3D
+                      </button>
+                    )}
+                    <StatusBadge status={activeEq.status} />
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 text-xs">

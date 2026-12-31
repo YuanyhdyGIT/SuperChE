@@ -24,6 +24,7 @@ import {
 import { buildStandaloneHtmlDocument, MarkdownHtmlView } from './MarkdownHtmlView';
 import { DesignCalcsWorkbench } from './DesignCalcsWorkbench';
 import {
+  DesignCalcsJumpTarget,
   DesignCalcsWorkbenchState,
   loadDesignCalcsState,
   saveDesignCalcsState,
@@ -76,6 +77,8 @@ interface DocumentationViewProps {
   onSelectEquipment: (eqId: string) => void;
   onUpdateOverride?: (eqId: string, patch: Partial<EquipmentParamOverride>) => void;
   onChangeBasis?: (patch: Partial<DesignBasis>) => void;
+  designCalcsJump?: DesignCalcsJumpTarget | null;
+  onLocateIn3D?: (eqId: string) => void;
 }
 
 const DOC_SECTIONS: { id: DocSectionId; num: string; title: string; icon: React.ReactNode }[] = [
@@ -99,6 +102,8 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
   onSelectEquipment,
   onUpdateOverride,
   onChangeBasis,
+  designCalcsJump,
+  onLocateIn3D,
 }) => {
   const [activeDoc, setActiveDoc] = useState<DocSectionId>('DESIGN_BASIS');
   const [instFilter, setInstFilter] = useState<string>('ALL');
@@ -117,6 +122,13 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
   useEffect(() => {
     setDesignCalcsState(loadDesignCalcsState(model.plantId));
   }, [model.plantId]);
+
+  useEffect(() => {
+    if (!designCalcsJump) return;
+    setActiveDoc('MD_DOCS');
+    setSelectedMdFile('design-calcs.md');
+    setMdRenderMode(designCalcsJump.mode);
+  }, [designCalcsJump?.nonce]);
 
   const handleChangeDesignCalcsState = (next: DesignCalcsWorkbenchState) => {
     setDesignCalcsState(next);
@@ -1909,10 +1921,17 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
                     state={designCalcsState}
                     onChangeState={handleChangeDesignCalcsState}
                     onApplyToLivePlant={onUpdateOverride ? handleApplyWorkbenchToLivePlant : undefined}
+                    jumpTarget={designCalcsJump}
+                    onLocateIn3D={onLocateIn3D}
                   />
                 </div>
               ) : mdRenderMode === 'HTML' ? (
-                <MarkdownHtmlView markdown={activeMdDoc.content} />
+                <MarkdownHtmlView
+                  markdown={activeMdDoc.content}
+                  scrollToTag={selectedMdFile === 'design-calcs.md' ? designCalcsJump?.tag ?? null : null}
+                  scrollToSection={selectedMdFile === 'design-calcs.md' ? designCalcsJump?.section ?? null : null}
+                  scrollNonce={selectedMdFile === 'design-calcs.md' ? designCalcsJump?.nonce ?? 0 : 0}
+                />
               ) : (
                 <pre className="p-4 text-[12px] leading-relaxed font-mono text-slate-200 overflow-x-auto whitespace-pre-wrap max-h-[68vh] overflow-y-auto">
                   {activeMdDoc.content}
